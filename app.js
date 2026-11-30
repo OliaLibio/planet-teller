@@ -769,7 +769,10 @@ function termHitsFood(term, food, label) {
 function termFromWord(word) {
   const stem = avoidStem(word);
   if (stem.length < 2 || AVOID_STOP.has(normalizeSearchText(word))) return null;
-  const family = AVOID_FAMILIES.find(f => f.triggers.some(t => stem === t || (t.length >= 4 && stem.startsWith(t))));
+  const family = AVOID_FAMILIES.find(f => f.triggers.some(raw => {
+    const t = avoidStem(raw);
+    return stem === t || (t.length >= 4 && stem.startsWith(t));
+  }));
   if (family) {
     return {key: family.label, label: family.label, words: (family.words || []).map(avoidStem), groups: family.groups, flag: family.flag,
             exclude: (family.exclude || []).map(x => normalizeSearchText(x))};
@@ -813,10 +816,35 @@ function parseHealthNote(text) {
   return {meiden, vorsichtig};
 }
 
-let avoidCache = {note: null, result: {meiden: [], vorsichtig: []}};
+// Die erkannten Wörter (nicht die Notiz) liegen in „mein-tag-meiden“ und werden mit den anderen
+// Geräten abgeglichen: {meiden: ["Zwiebeln", …], vorsichtig: ["Brot"], geaendert: Zeitpunkt}.
+// Wer die Notiz zuletzt geändert hat – egal auf welchem Gerät –, bestimmt die Liste.
+const AVOID_KEY = "mein-tag-meiden";
+
+function readAvoidList() {
+  const v = readJson(AVOID_KEY, null);
+  return v && Array.isArray(v.meiden) ? v : null;
+}
+
+// Nach einer Änderung der Notiz: Liste neu schreiben (nur wenn sich etwas geändert hat)
+function saveAvoidListFromNote() {
+  const parsed = parseHealthNote((profile && profile.healthNote) || "");
+  const next = {meiden: parsed.meiden.map(t => t.label), vorsichtig: parsed.vorsichtig.map(t => t.label)};
+  const current = readAvoidList();
+  if (current && JSON.stringify([current.meiden, current.vorsichtig]) === JSON.stringify([next.meiden, next.vorsichtig])) return;
+  writeStoredValue(AVOID_KEY, JSON.stringify({...next, geaendert: Date.now()}));
+}
+
+let avoidCache = {raw: null, result: {meiden: [], vorsichtig: []}};
 function avoidTerms() {
-  const note = (profile && profile.healthNote) || "";
-  if (avoidCache.note !== note) avoidCache = {note, result: parseHealthNote(note)};
+  const list = readAvoidList();
+  const raw = list ? JSON.stringify([list.meiden, list.vorsichtig]) : "note:" + ((profile && profile.healthNote) || "");
+  if (avoidCache.raw !== raw) {
+    const fromWords = words => words.map(termFromWord).filter(Boolean);
+    avoidCache = {raw, result: list
+      ? {meiden: fromWords(list.meiden), vorsichtig: fromWords(list.vorsichtig)}
+      : parseHealthNote((profile && profile.healthNote) || "")};
+  }
   return avoidCache.result;
 }
 
@@ -878,7 +906,11 @@ function renderNoteUnderstanding() {
   if (!box) return;
   const a = avoidTerms();
   const note = (profile && profile.healthNote) || "";
-  if (!note.trim()) {
+  const parsed = parseHealthNote(note);
+  const differs = JSON.stringify([parsed.meiden.map(t => t.label), parsed.vorsichtig.map(t => t.label)]) !==
+                  JSON.stringify([a.meiden.map(t => t.label), a.vorsichtig.map(t => t.label)]);
+  const otherDevice = differs ? '<br><span class="note-small">Zuletzt auf deinem anderen Gerät geändert. Tippst du hier in die Notiz, gilt wieder diese Notiz.</span>' : "";
+  if (!note.trim() && !a.meiden.length && !a.vorsichtig.length) {
     box.innerHTML = 'Die App liest hier, was du meiden willst. Beispiel: <em>„Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen.“</em>';
     return;
   }
@@ -890,7 +922,8 @@ function renderNoteUnderstanding() {
   box.innerHTML = "Die App hat verstanden: " +
     (a.meiden.length ? `<span class="note-level">meiden</span> ${chips(a.meiden, "avoid")} ` : "") +
     (a.vorsichtig.length ? `<span class="note-level">vorsichtig testen</span> ${chips(a.vorsichtig, "caution")}` : "") +
-    '<br><span class="note-small">Gemiedenes wird aus Rezepten genommen und nicht mehr vorgeschlagen. Zum Aufheben das Wort löschen oder „… darf ich wieder essen“ schreiben.</span>';
+    '<br><span class="note-small">Gemiedenes wird aus Rezepten genommen und nicht mehr vorgeschlagen. Zum Aufheben das Wort löschen oder „… darf ich wieder essen“ schreiben. ' +
+    'Nur diese Wörter (nicht die Notiz) werden mit deinem anderen Gerät abgeglichen und den KI-Rezepten mitgegeben.</span>' + otherDevice;
 }
 
 
@@ -2012,6 +2045,8 @@ function cookContext() {
     tagesziele: {kcal: targets.kcal, protein_g: targets.prot, co2_g: targets.co2},
     ernaehrungsweise: diets[profile.diet] || "isst alles",
     meiden_allergien: (profile.avoid || []).map(id => (ALLERGENS.find(a => a.id === id) || {}).label).filter(Boolean),
+    meiden_streng_auch_alle_sorten: avoidTerms().meiden.map(t => t.label),
+    nur_vorsichtig_kleine_menge: avoidTerms().vorsichtig.map(t => t.label),
     vorlieben: prefs.map(groupLabel),
     luecken_diese_woche: gaps,
     zuletzt_oft_gegessen: often
@@ -2759,6 +2794,7 @@ function setupListeners() {
     updateCalculatedPreview(calculateTargetsFromProfile(profile));
     await saveProfile(profile);
     if (e && e.target && e.target.id === "healthNoteIn") {
+      saveAvoidListFromNote();
       renderNoteUnderstanding();
       // Rezepte und Vorschläge kurz nach dem Tippen neu berechnen
       clearTimeout(noteTimer);
