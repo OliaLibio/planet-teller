@@ -69,6 +69,18 @@ function mergeRecipeStore(local, remote) {
   return {rezepte, geloescht};
 }
 
+// Gemerkte Rezepte: je Rezeptname gilt die zuletzt ausgeführte Aktion (merken oder entfernen).
+function mergeMerkliste(local, remote) {
+  const a = local && typeof local === "object" ? local : {};
+  const b = remote && typeof remote === "object" ? remote : {};
+  const newest = (x, y) => {
+    const out = {...(x || {})};
+    Object.entries(y || {}).forEach(([name, ts]) => { if (!(out[name] >= ts)) out[name] = ts; });
+    return out;
+  };
+  return {liste: newest(a.liste, b.liste), entfernt: newest(a.entfernt, b.entfernt)};
+}
+
 function stripPrivate(key, value) {
   if (key === PROFILE_KEY && value && typeof value === "object") {
     const copy = {...value};
@@ -208,6 +220,8 @@ const PlanetSync = {
         next = {...(row.value || {}), ...(local || {})};
       } else if (row.key === RECIPE_STORE_KEY) {
         next = mergeRecipeStore(local, row.value); // KI-Rezepte beider Geräte vereinigen
+      } else if (row.key === MERK_KEY) {
+        next = mergeMerkliste(local, row.value); // gemerkte Rezepte beider Geräte
       } else if (row.key.startsWith(KEY_PREFIX)) {
         next = mergeDayLists(row.key, local, row.value, readTombstones());
       } else if (!firstSync && dirty[row.key]) {

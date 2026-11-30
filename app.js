@@ -17,7 +17,7 @@ const DEFAULT_TARGETS = {kcal: 1800, prot: 60, co2: 2500};
 const DEFAULT_PREFS = ["gemuese", "obst", "huelsen", "getreide"];
 const DEFAULT_PROFILE = {
   age: 30, weight: 50, height: 165, activity: 1.45, proteinFactor: 1.2, planetMode: 2500,
-  healthNote: "", sex: "w", diet: "alles", avoid: []
+  healthNote: "", sex: "w", diet: "alles", avoid: [], kochPortionen: 4
 };
 const ALL_GROUPS = [...FOOD_GROUPS, ...OTHER_GROUPS];
 
@@ -364,7 +364,8 @@ function makeCustomFood(obj) {
     tags: recipe ? obj.zutaten.map(z => z.n).join(" ") : "",
     src: recipe ? "rezept" : (obj.src === "online" ? "online" : "eigen"),
     zutaten: recipe ? obj.zutaten.map(z => ({n: String(z.n), g: num(z.g)})) : undefined,
-    port: recipe ? Math.max(1, num(obj.port) || 1) : undefined
+    port: recipe ? Math.max(1, num(obj.port) || 1) : undefined,
+    gekocht: recipe && num(obj.gekocht) > 0 ? Math.round(num(obj.gekocht)) : undefined
   });
 }
 
@@ -382,7 +383,7 @@ function persistCustomFoods() {
       n: f.n, group: f.group, k100: f.k100, p100: f.p100, co2: f.co2, co2est: f.co2est ? 1 : 0,
       flags: f.flags, g: f.g, src: f.src
     };
-    if (f.src === "rezept") { row.zutaten = f.zutaten; row.port = f.port; }
+    if (f.src === "rezept") { row.zutaten = f.zutaten; row.port = f.port; if (f.gekocht) row.gekocht = f.gekocht; }
     return row;
   });
   writeStoredValue(CUSTOM_KEY, JSON.stringify(plain));
@@ -622,6 +623,7 @@ function fillProfileForm() {
   document.getElementById("sexIn").value = profile.sex === "m" ? "m" : "w";
   document.getElementById("dietIn").value = profile.diet || "alles";
   document.getElementById("healthNoteIn").value = profile.healthNote || "";
+  document.getElementById("kochPortionenIn").value = String(kochPortionen());
   updateCalculatedPreview(calculateTargetsFromProfile(profile));
 }
 
@@ -636,7 +638,8 @@ function readProfileForm() {
     sex: document.getElementById("sexIn").value === "m" ? "m" : "w",
     diet: document.getElementById("dietIn").value || "alles",
     avoid: Array.isArray(profile.avoid) ? profile.avoid : [],
-    healthNote: document.getElementById("healthNoteIn").value.trim()
+    healthNote: document.getElementById("healthNoteIn").value.trim(),
+    kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 4
   };
 }
 
@@ -947,7 +950,8 @@ function searchScore(food, queryNorm, terms) {
   let score = 20;
   if (food.nameNorm === queryNorm) score = 100;
   else if (food.nameNorm.startsWith(queryNorm)) score = 80;
-  else if (food.nameNorm.split(/[^a-z0-9]+/).some(word => word.startsWith(terms[0]))) score = 60;
+  // Wortanfang oder Wortende zählen gleich: „Joghurt“ findet „Naturjoghurt“ so weit oben wie „Griechischer Joghurt“.
+  else if (food.nameNorm.split(/[^a-z0-9]+/).some(word => word.startsWith(terms[0]) || (terms[0].length >= 4 && word.endsWith(terms[0])))) score = 60;
   else if (terms.every(term => termMatches(food.nameNorm, term))) score = 40;
   score += Math.min(10, (freqMap[food.n] || 0) * 2);
   if (food.saved) score += 5;
@@ -1445,19 +1449,32 @@ function dishFlags(items) {
   return [...set].join("");
 }
 
-function buildDish(name, items, portionsCount) {
+// cooked = Gewicht des fertigen Gerichts (optional). Ist es angegeben, beziehen sich die Werte
+// je 100 g und die Portion auf das gekochte Gericht – so passt es zum gewogenen Teller.
+function buildDish(name, items, portionsCount, cooked) {
   const t = dishTotals(items);
-  const total = Math.max(1, t.g);
+  const total = Math.max(1, cooked > 0 ? cooked : t.g);
   return makeCustomFood({
     n: name, src: "rezept",
     k100: t.k / total * 100, p100: t.p / total * 100, co2: t.c / total, co2est: t.est,
     flags: dishFlags(items), g: Math.round(total / portionsCount),
-    zutaten: items.map(({food, grams}) => ({n: food.n, g: grams})), port: portionsCount
+    zutaten: items.map(({food, grams}) => ({n: food.n, g: grams})), port: portionsCount,
+    gekocht: cooked > 0 ? cooked : undefined
   });
 }
 
 function dishPortionsCount() {
   return Math.min(20, Math.max(1, parseInt(document.getElementById("dishPortions").value) || 1));
+}
+
+function dishCookedWeight() {
+  return Math.max(0, Math.round(parseFloat(document.getElementById("dishCooked").value) || 0));
+}
+
+// „1 Stück = 60 g“, wenn das Lebensmittel eine Stück-Angabe hat
+function pieceHint(food) {
+  const piece = (food.portions || []).find(p => /^1 (Stück|Scheibe|Ei|Zehe|Päckchen|Becher|Dose)/.test(p.label || ""));
+  return piece ? ` · ${piece.short || piece.label.replace(/\s*\(.*\)$/, "")} = ${piece.g} ${food.liquid ? "ml" : "g"}` : "";
 }
 
 function renderDishBuilder() {
@@ -1466,7 +1483,7 @@ function renderDishBuilder() {
     <div class="dish-item">
       <div>
         <div class="d-name">${escapeHtml(food.n)}</div>
-        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${(food.p100 * grams / 100).toFixed(1)} g P · ${Math.round(food.co2 * grams)} g CO₂</div>
+        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${(food.p100 * grams / 100).toFixed(1)} g P · ${Math.round(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
       </div>
       <input type="number" min="1" step="1" value="${Math.round(grams)}" data-dish-grams="${i}" aria-label="Menge ${escapeHtml(food.n)}">
       <span class="d-unit">${food.liquid ? "ml" : "g"}</span>
@@ -1486,9 +1503,12 @@ function updateDishPreview() {
   }
   const t = dishTotals(dishItems);
   const n = dishPortionsCount();
+  const cooked = dishCookedWeight();
+  const weight = cooked || t.g;
   const est = t.est ? "≈ " : "";
-  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g · ${Math.round(t.k)} kcal · ${t.p.toFixed(1)} g Protein · ${est}${Math.round(t.c)} g CO₂. ` +
-    `1 Portion (${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(1)} g Protein · ${est}${Math.round(t.c / n)} g CO₂.`;
+  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${t.p.toFixed(1)} g Protein · ${est}${Math.round(t.c)} g CO₂. ` +
+    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(1)} g Protein · ${est}${Math.round(t.c / n)} g CO₂. ` +
+    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${(t.p / weight * 100).toFixed(1).replace(".", ",")} g Protein · ${est}${Math.round(t.c / weight * 100)} g CO₂.`;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(dishItems)});
   warn.textContent = conflicts.length ? `Hinweis: ${conflictText(conflicts)}.` : "";
   warn.style.display = conflicts.length ? "" : "none";
@@ -1499,14 +1519,14 @@ function renderDishResults(query) {
   const q = String(query || "").trim();
   if (q.length < 2) { box.style.display = "none"; box.innerHTML = ""; return; }
   const pool = [...customFoods.filter(f => f.nameNorm !== dishEditing), ...FOODS];
-  const hits = rankFoods(pool, q).slice(0, 6);
+  const hits = rankFoods(pool, q).slice(0, 8);
   box.style.display = "";
   box.innerHTML = hits.length
     ? hits.map(f => `
       <div class="food-item" data-dish-add="${escapeHtml(f.n)}">
         <div>
           <div class="name">${escapeHtml(f.n)}</div>
-          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${f.p100.toFixed(1)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
+          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${f.p100.toFixed(1)} g P · ${Math.round(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
         </div>
         <div class="add">+</div>
       </div>`).join("")
@@ -1526,7 +1546,7 @@ function renderDishList() {
     <div class="entry dish-entry">
       <div>
         <div class="e-name">${escapeHtml(f.n)}</div>
-        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${(f.p100 * f.g / 100).toFixed(1)} g P · ${Math.round(f.co2 * f.g)} g CO₂</div>
+        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${(f.p100 * f.g / 100).toFixed(1)} g P · ${Math.round(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${f.p100.toFixed(1)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
       </div>
       <div class="e-vals">
         <button type="button" class="btn" data-dish-use="${escapeHtml(f.n)}">Eintragen</button>
@@ -1541,7 +1561,8 @@ function resetDish(message) {
   dishEditing = null;
   document.getElementById("dishName").value = "";
   document.getElementById("dishSearch").value = "";
-  document.getElementById("dishPortions").value = 2;
+  document.getElementById("dishPortions").value = kochPortionen();
+  document.getElementById("dishCooked").value = "";
   document.getElementById("dishStatus").textContent = message || "";
   renderDishResults("");
   renderDishBuilder();
@@ -1557,6 +1578,7 @@ function editDish(food) {
   dishEditing = food.nameNorm;
   document.getElementById("dishName").value = food.n;
   document.getElementById("dishPortions").value = food.port || 1;
+  document.getElementById("dishCooked").value = food.gekocht || "";
   document.getElementById("dishStatus").textContent = missing.length
     ? `„${food.n}“ wird bearbeitet. Nicht mehr gefunden: ${missing.join(", ")} – bitte neu hinzufügen.`
     : `„${food.n}“ wird bearbeitet. Ändere Zutaten oder Mengen und speichere dann.`;
@@ -1571,7 +1593,7 @@ async function saveDish(addPortion) {
   if (!dishItems.length) { status.textContent = "Bitte füge mindestens eine Zutat hinzu."; return; }
   // Gleicher Name wie ein Eintrag der festen Liste? Dann eindeutig machen.
   if (FOOD_BY_NAME.has(normalizeFoodName(name))) name += " (mein Gericht)";
-  const dish = buildDish(name, dishItems, dishPortionsCount());
+  const dish = buildDish(name, dishItems, dishPortionsCount(), dishCookedWeight());
   const replaced = customFoods.some(f => f.nameNorm === dish.nameNorm || f.nameNorm === dishEditing);
   customFoods = [dish, ...customFoods.filter(f => f.nameNorm !== dish.nameNorm && f.nameNorm !== dishEditing)];
   persistCustomFoods();
@@ -1605,44 +1627,154 @@ function recipeUsing(foodName) {
   return hit ? hit[0] : null;
 }
 
+// Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 4).
+function kochPortionen() {
+  return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 4));
+}
+
+// „1 rote Paprika“ × 2 → „2 rote Paprika“, „½ Gurke“ × 2 → „1 Gurke“, „1 Dose Tomaten“ × 2 → „2 Dosen Tomaten“.
+const PLURALS = {Zwiebel: "Zwiebeln", Zehe: "Zehen", Karotte: "Karotten", Dose: "Dosen", Gurke: "Gurken",
+  Kartoffel: "Kartoffeln", Aubergine: "Auberginen", Ei: "Eier", Apfel: "Äpfel", Avocado: "Avocados",
+  Zitrone: "Zitronen", Tomate: "Tomaten", Scheibe: "Scheiben", Packung: "Packungen", Banane: "Bananen"};
+function scaleLabel(label, factor) {
+  if (!label || factor === 1) return label;
+  const match = label.match(/^(Saft\s+)?(\d+)?\s*([½¼¾])?(?=\s|$)/);
+  if (!match || (!match[2] && !match[3])) return label;
+  const fractions = {"½": 0.5, "¼": 0.25, "¾": 0.75};
+  const value = (match[2] ? parseInt(match[2]) : 0) + (match[3] ? fractions[match[3]] : 0);
+  const scaled = Math.round(value * factor * 4) / 4;
+  const whole = Math.floor(scaled);
+  const rest = {0: "", 0.25: "¼", 0.5: "½", 0.75: "¾"}[Math.round((scaled - whole) * 100) / 100] ?? "";
+  const text = whole === 0 && rest ? rest : `${whole}${rest}`;
+  let tail = label.slice(match[0].length);
+  if (scaled > 1 && value <= 1) {
+    // erstes Hauptwort (nach z. B. „kleine“, „rote“) in die Mehrzahl setzen
+    tail = tail.replace(/^(\s+(?:kleine|große|rote|gelbe|mittlere)?\s*)([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, pre, word) => pre + (PLURALS[word] || word));
+  }
+  return (match[1] || "") + text + tail;
+}
+// Werte je 100 g (für den gewogenen Teller)
+function per100Text(k, p, c, grams) {
+  if (!grams) return "";
+  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${(p / grams * 100).toFixed(1).replace(".", ",")} g Protein · ${Math.round(c / grams * 100)} g CO₂`;
+}
+
 function recipeHtml(name) {
   const recipe = recipeFor(name);
   if (!recipe) return "";
   const items = recipeItems(recipe);
   const t = dishTotals(items);
   const n = recipe.portionen;
+  const kp = kochPortionen();
+  const factor = kp / n;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(items)});
   const line = ({food, grams, label}) => {
-    const amount = `${Math.round(grams)} ${food.liquid ? "ml" : "g"}`;
+    const amount = `${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
     // Steht im Rezept nur eine Menge („1 Zehe“, „1½ EL“), den Namen der Zutat ergänzen.
     const onlyAmount = label && /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim());
     const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
-    const text = onlyAmount ? `${label} ${shortName}` : label;
+    const scaledLabel = scaleLabel(label, factor);
+    const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
     return label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`;
   };
+  const saved = isRecipeSaved(name);
   return `
     <details class="recipe">
-      <summary>Rezept ansehen · ${n} Portionen · ${escapeHtml(recipe.zeit)}</summary>
+      <summary>Rezept ansehen · für ${kp} ${kp === 1 ? "Portion" : "Portionen"} · ${escapeHtml(recipe.zeit)}</summary>
       ${recipe.art ? `<p class="recipe-note">${escapeHtml(recipe.art)}</p>` : ""}
+      ${factor !== 1 ? `<p class="recipe-note">Umgerechnet von ${n} auf ${kp} Portionen. Mengenangaben in den Schritten beziehen sich auf das Originalrezept für ${n}.</p>` : ""}
       <div class="recipe-head">Zutaten</div>
       <ul class="recipe-ing">${items.map(item => `<li>${line(item)}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
-      <p class="recipe-values">1 Portion laut Rezept: ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${Math.round(t.c / n)} g CO₂</p>
+      <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${Math.round(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
-      <button type="button" class="btn ghost" data-recipe-adopt="${escapeHtml(name)}">Als mein Gericht übernehmen</button>
+      <div class="recipe-actions">
+        <button type="button" class="btn ghost ${saved ? "saved-on" : ""}" data-recipe-save="${escapeHtml(name)}">${saved ? "★ Gemerkt" : "☆ Für später merken"}</button>
+        <button type="button" class="btn ghost" data-recipe-adopt="${escapeHtml(name)}">Als mein Gericht übernehmen</button>
+      </div>
     </details>`;
+}
+
+// ---------- Rezepte für später merken (abgeglichen über mein-tag-merkliste) ----------
+// {liste: {Name: Zeitpunkt}, entfernt: {Name: Zeitpunkt}} – die jeweils letzte Aktion gilt.
+const MERK_KEY = "mein-tag-merkliste";
+const lastRecipeListKey = {saved: "", all: ""};
+
+function readMerkliste() {
+  const m = readJson(MERK_KEY, null);
+  return {liste: (m && m.liste) || {}, entfernt: (m && m.entfernt) || {}};
+}
+
+function isRecipeSaved(name) {
+  const m = readMerkliste();
+  return !!m.liste[name] && (!m.entfernt[name] || m.liste[name] > m.entfernt[name]);
+}
+
+function toggleRecipeSaved(name) {
+  const m = readMerkliste();
+  const now = Date.now();
+  if (isRecipeSaved(name)) m.entfernt[name] = now;
+  else m.liste[name] = now;
+  writeStoredValue(MERK_KEY, JSON.stringify(m));
+  const saved = isRecipeSaved(name);
+  document.querySelectorAll("[data-recipe-save]").forEach(button => {
+    if (button.dataset.recipeSave !== name) return;
+    button.textContent = saved ? "★ Gemerkt" : "☆ Für später merken";
+    button.classList.toggle("saved-on", saved);
+  });
+  renderRecipeLists();
+  showToast(saved ? `★ „${name}“ für später gemerkt` : `„${name}“ nicht mehr gemerkt`);
+}
+
+function recipeListItem(name) {
+  const recipe = recipeFor(name);
+  const sub = recipe ? `${escapeHtml(recipe.zeit)}${recipe.art ? " · " + escapeHtml(recipe.art) : ""}` : "";
+  return `<div class="recipe-list-item"><strong>${escapeHtml(name)}</strong><div class="recipe-sub">${sub}</div>${recipeHtml(name)}</div>`;
+}
+
+// Gemerkte Rezepte oben in „Neues entdecken“ und die Liste aller Rezepte unten.
+function renderRecipeLists() {
+  const box = document.getElementById("savedRecipesBox");
+  const all = document.getElementById("allRecipesList");
+  if (typeof RECIPES === "undefined") return;
+  const names = Object.keys(RECIPES);
+  // Nur neu zeichnen, wenn sich etwas geändert hat – sonst klappen offene Rezepte zu.
+  const baseKey = JSON.stringify([kochPortionen(), profile && profile.avoid, profile && profile.diet, customFoods.length]);
+  const m = readMerkliste();
+  const saved = names.filter(isRecipeSaved).sort((a, b) => (m.liste[b] || 0) - (m.liste[a] || 0));
+  const savedKey = baseKey + JSON.stringify(saved);
+  if (box && savedKey !== lastRecipeListKey.saved) {
+    lastRecipeListKey.saved = savedKey;
+    box.innerHTML = saved.length
+      ? `<div class="saved-recipes"><div class="field-title">★ Für später gemerkt (${saved.length})</div><div class="recipe-list">${saved.map(recipeListItem).join("")}</div></div>`
+      : "";
+  }
+  if (all && baseKey !== lastRecipeListKey.all) {
+    lastRecipeListKey.all = baseKey;
+    document.querySelector("#allRecipes > summary").textContent = `Alle Rezepte ansehen (${names.length})`;
+    all.innerHTML = names.slice().sort((a, b) => a.localeCompare(b, "de")).map(recipeListItem).join("");
+  }
+  // Merken-Knöpfe aktuell halten (z. B. nach dem Abgleich mit dem anderen Gerät)
+  document.querySelectorAll("[data-recipe-save]").forEach(button => {
+    const on = saved.includes(button.dataset.recipeSave);
+    if (button.classList.contains("saved-on") === on) return;
+    button.textContent = on ? "★ Gemerkt" : "☆ Für später merken";
+    button.classList.toggle("saved-on", on);
+  });
 }
 
 // Lädt ein Rezept in „Gericht“, damit man Zutaten und Mengen an die eigene Zubereitung anpassen kann.
 function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
-  dishItems = recipeItems(recipe).map(({food, grams}) => ({food, grams}));
+  const factor = kochPortionen() / recipe.portionen;
+  dishItems = recipeItems(recipe).map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
-  document.getElementById("dishPortions").value = recipe.portionen;
+  document.getElementById("dishPortions").value = kochPortionen();
+  document.getElementById("dishCooked").value = "";
   showTab("dish");
   document.getElementById("dishStatus").textContent =
     "Rezept übernommen. Passe Zutaten und Mengen an deine Zubereitung an und speichere es – danach findest du es unter „Aus Liste“.";
@@ -1727,6 +1859,13 @@ function prepareCookRecipe(raw) {
   return recipe;
 }
 
+// Der eigene Wunsch plus die Portionenzahl aus dem Profil (Mengen fürs ganze Rezept).
+function cookWishText() {
+  const own = document.getElementById("cookWish").value.trim().slice(0, 150);
+  const kp = kochPortionen();
+  return `${own ? own + ". " : ""}Rezept für ${kp} ${kp === 1 ? "Portion" : "Portionen"}.`;
+}
+
 async function suggestRecipes() {
   const box = document.getElementById("cookResults");
   const pantryText = document.getElementById("pantryIn").value.trim();
@@ -1742,7 +1881,7 @@ async function suggestRecipes() {
   try {
     const namen = [...new Set([...FOODS, ...customFoods.filter(f => f.src !== "rezept")].map(f => f.n))];
     const {data, error} = await PlanetSync.client.functions.invoke("rezept-vorschlag", {
-      body: {vorrat: pantryText, wunsch: document.getElementById("cookWish").value.trim(), kontext: cookContext(), namen}
+      body: {vorrat: pantryText, wunsch: cookWishText(), kontext: cookContext(), namen}
     });
     if (error) {
       let message = "Die Rezeptvorschläge sind gerade nicht erreichbar.";
@@ -1784,10 +1923,13 @@ function cookCardHtml(r, withDelete) {
       <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol>${r.schritte.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
-      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂</div>
+      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${d.p100.toFixed(1).replace(".", ",")} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
+      <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
+        <input type="number" class="cook-grams" min="1" step="5" value="${d.g}" data-cook-grams="${escapeHtml(r.id)}" aria-label="Gramm auf dem Teller"> g
+        <button type="button" class="btn" data-cook-add="${escapeHtml(r.id)}">Eintragen</button>
+      </div>
       <div class="backup-row">
-        <button type="button" class="btn" data-cook-add="${escapeHtml(r.id)}">1 Portion eintragen</button>
         <button type="button" class="btn ghost" data-cook-adopt="${escapeHtml(r.id)}">Als mein Gericht übernehmen</button>
         ${withDelete ? `<button type="button" class="btn ghost" data-cook-delete="${escapeHtml(r.id)}">Löschen</button>` : ""}
       </div>
@@ -1823,10 +1965,11 @@ function renderSavedRecipes() {
   }).join("");
 }
 
-async function addCookPortion(id) {
+async function addCookPortion(id, grams) {
   const r = cookById.get(id);
   if (!r) return;
-  await addEntry({...scaleFood(r.dish, r.dish.g), src: "rezept-ki"});
+  const g = grams > 0 ? Math.round(grams) : r.dish.g;
+  await addEntry({...scaleFood(r.dish, g), src: "rezept-ki"});
 }
 
 function deleteSavedRecipe(id) {
@@ -1849,6 +1992,7 @@ function adoptCookRecipe(id) {
   dishEditing = null;
   document.getElementById("dishName").value = r.titel;
   document.getElementById("dishPortions").value = r.portionen;
+  document.getElementById("dishCooked").value = "";
   renderCategoryChips();
   showTab("dish");
   document.getElementById("dishStatus").textContent = "Rezept übernommen. Passe Mengen an und speichere es – danach findest du es unter „Aus Liste“.";
@@ -2179,6 +2323,7 @@ function discoverPicks() {
 function renderDiscover() {
   const grid = document.getElementById("discoverGrid");
   if (!grid) return;
+  renderRecipeLists();
   const picks = discoverPicks();
   if (!picks.length) {
     grid.innerHTML = '<div class="analysis-card"><strong>Alles schon probiert</strong><p>Du hast in den letzten Wochen sehr abwechslungsreich gegessen — oder deine Einschränkungen lassen gerade nichts Neues aus der Liste zu.</p></div>';
@@ -2415,6 +2560,11 @@ function setupListeners() {
     updateCalculatedPreview(calculateTargetsFromProfile(profile));
     await saveProfile(profile);
   };
+  document.getElementById("kochPortionenIn").addEventListener("change", async () => {
+    profile = readProfileForm();
+    await saveProfile(profile);
+    renderDiscover(); // Rezepte auf die neue Portionenzahl umrechnen
+  });
   ["ageIn", "weightIn", "heightIn", "activityIn", "proteinFactorIn", "planetModeIn", "sexIn", "healthNoteIn"].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener("input", profileChanged);
@@ -2492,7 +2642,10 @@ function setupListeners() {
     const add = e.target.closest("[data-cook-add]");
     const adopt = e.target.closest("[data-cook-adopt]");
     const del = e.target.closest("[data-cook-delete]");
-    if (add) await addCookPortion(add.dataset.cookAdd);
+    if (add) {
+      const field = add.parentElement.querySelector("[data-cook-grams]");
+      await addCookPortion(add.dataset.cookAdd, field ? parseFloat(field.value) : 0);
+    }
     if (adopt) adoptCookRecipe(adopt.dataset.cookAdopt);
     if (del) deleteSavedRecipe(del.dataset.cookDelete);
   };
@@ -2504,6 +2657,8 @@ function setupListeners() {
   document.addEventListener("click", e => {
     const button = e.target.closest("[data-recipe-adopt]");
     if (button) adoptRecipe(button.dataset.recipeAdopt);
+    const save = e.target.closest("[data-recipe-save]");
+    if (save) toggleRecipeSaved(save.dataset.recipeSave);
   });
 
   // Eigenes Gericht
@@ -2538,6 +2693,7 @@ function setupListeners() {
     renderDishBuilder();
   });
   document.getElementById("dishPortions").addEventListener("input", updateDishPreview);
+  document.getElementById("dishCooked").addEventListener("input", updateDishPreview);
   document.getElementById("dishSave").addEventListener("click", () => saveDish(false));
   document.getElementById("dishSaveAdd").addEventListener("click", () => saveDish(true));
   document.getElementById("dishReset").addEventListener("click", () => resetDish(""));

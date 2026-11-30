@@ -336,6 +336,23 @@
   .search-row input[type="text"] { padding-right: 46px; }
   .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--line-soft); color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; }
   .search-clear:hover { background: var(--line); color: var(--ink); }
+  .dish-cooked { width: 110px !important; }
+  .recipe-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .recipe-list-item { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 14px; }
+  .recipe-list-item > strong { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
+  .recipe-list-item .recipe-sub { font-size: 11px; color: var(--ink-faint); }
+  .saved-recipes { margin-bottom: 16px; }
+  .saved-recipes .field-title { margin-bottom: 8px; }
+  .all-recipes { margin-top: 18px; }
+  .all-recipes > summary { cursor: pointer; font-family: 'Fraunces', serif; font-size: 16px; color: var(--leaf); list-style: none; padding: 6px 0; }
+  .all-recipes > summary::-webkit-details-marker { display: none; }
+  .all-recipes > summary::before { content: '▸ '; }
+  .all-recipes[open] > summary::before { content: '▾ '; }
+  .recipe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .recipe-actions .btn { margin-top: 0 !important; }
+  .btn.saved-on { border-color: var(--earth); color: var(--earth); }
+  .cook-grams { width: 90px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; background: var(--bg-card); }
+  .gram-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
   .notice { margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(199,95,104,0.35); background: var(--bg-card); font-size: 12px; color: var(--rose); line-height: 1.45; }
 
   @media (max-width: 480px) {
@@ -492,7 +509,9 @@
         <input type="text" id="dishSearch" placeholder="Zutat suchen: Bananenblüte, Kokosmilch, Zwiebeln …">
         <div class="food-list dish-results" id="dishResults" style="display:none;"></div>
         <div class="dish-items" id="dishItems"></div>
-        <label class="dish-portions">Das ergibt <input type="number" id="dishPortions" min="1" max="20" step="1" value="2"> Portionen</label>
+        <label class="dish-portions">Das ergibt <input type="number" id="dishPortions" min="1" max="20" step="1" value="4"> Portionen</label>
+        <label class="dish-portions">Fertiges Gericht wiegt <input type="number" id="dishCooked" min="0" step="10" placeholder="optional" class="dish-cooked"> g</label>
+        <div class="hint">Tipp: Wiege das fertige Gericht ohne Topf. Dann stimmen die Werte genau für die Gramm auf deinem Teller – beim Kochen verdampft Wasser oder Nudeln saugen es auf.</div>
         <div class="free-preview" id="dishPreview"></div>
         <div class="portion-warn" id="dishWarn" style="display:none;"></div>
         <div class="backup-row">
@@ -564,8 +583,13 @@
   <div class="section" id="discoverSection" data-bereich="entdecken">
     <h2>Neues <span class="accent">entdecken</span></h2>
     <p class="lead">Meist isst man immer wieder das Gleiche. Hier stehen jeden Tag drei Ideen, die du in den letzten Wochen nicht eingetragen hast — leicht für die Erde und passend zu deinen Angaben oben.</p>
+    <div id="savedRecipesBox"></div>
     <div class="analysis-grid" id="discoverGrid"></div>
     <button class="btn ghost" id="discoverMore" style="margin-top:12px;">Andere Ideen zeigen</button>
+    <details class="all-recipes" id="allRecipes">
+      <summary>Alle Rezepte ansehen</summary>
+      <div class="recipe-list" id="allRecipesList"></div>
+    </details>
   </div>
 
   <div class="section" id="weeklySection" data-bereich="woche">
@@ -626,6 +650,17 @@
           <option value="1800">streng: 1,8 kg CO₂/Tag</option>
           <option value="2500" selected>balanciert: 2,5 kg CO₂/Tag</option>
           <option value="3200">sanft starten: 3,2 kg CO₂/Tag</option>
+        </select>
+      </label>
+      <label class="half">Ich koche meist für
+        <select id="kochPortionenIn">
+          <option value="1">1 Portion</option>
+          <option value="2">2 Portionen</option>
+          <option value="3">3 Portionen</option>
+          <option value="4" selected>4 Portionen</option>
+          <option value="5">5 Portionen</option>
+          <option value="6">6 Portionen</option>
+          <option value="8">8 Portionen</option>
         </select>
       </label>
       <div class="wide">
@@ -699,9 +734,9 @@
   </footer>
 </div>
 
-<script src="./foods.js?v=11"></script>
+<script src="./foods.js?v=12"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=24"></script>
-<script src="./sync.js?v=9"></script>
+<script src="./app.js?v=25"></script>
+<script src="./sync.js?v=10"></script>
 </body>
 </html>
