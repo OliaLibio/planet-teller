@@ -337,6 +337,18 @@
   .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--line-soft); color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; }
   .search-clear:hover { background: var(--line); color: var(--ink); }
   .dish-cooked { width: 110px !important; }
+  .note-parsed { font-size: 13px; color: var(--ink-soft); line-height: 1.7; margin-top: -4px; }
+  .note-parsed em { color: var(--ink); }
+  .note-level { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-faint); margin: 0 4px 0 6px; }
+  .note-chip { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; margin: 0 3px 3px 0; }
+  .note-chip.avoid { background: #f6e1dc; color: #8a3b2a; }
+  .note-chip.caution { background: #f8efd4; color: #7a5a12; }
+  .meta.caution { color: #7a5a12; }
+  .note-small { font-size: 11px; color: var(--ink-faint); }
+  .recipe-adapt { font-size: 12.5px; color: var(--leaf); background: #e6efe5; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+  .recipe-caution { font-size: 12.5px; color: #7a5a12; margin: 6px 0; }
+  .caution-tag { font-size: 10.5px; background: #f8efd4; color: #7a5a12; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+  .avoid-strike { color: var(--ink-faint); text-decoration-color: #b0503a; }
   .recipe-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .recipe-list-item { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 14px; }
   .recipe-list-item > strong { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
@@ -668,7 +680,8 @@
         <div class="chip-row" id="avoidGrid"></div>
         <div class="field-hint">Markierte Zutaten werden in der Liste gekennzeichnet und nicht mehr vorgeschlagen. Die Angaben sind Richtwerte — bei einer Allergie bitte immer die Packung prüfen.</div>
       </div>
-      <label class="wide">Gesundheitliche Notiz, nur lokal gespeichert<textarea id="healthNoteIn" placeholder="z. B. Eisen beachten, ärztliche Hinweise ..."></textarea></label>
+      <label class="wide">Gesundheitliche Notiz, bleibt nur auf diesem Gerät<textarea id="healthNoteIn" placeholder="z. B. Reizdarm. Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen."></textarea></label>
+      <div class="wide note-parsed" id="healthNoteParsed"></div>
     </div>
     <div class="profile-result" aria-live="polite">
       <div class="result-item">
@@ -736,7 +749,7 @@
 
 <script src="./foods.js?v=12"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=25"></script>
+<script src="./app.js?v=26"></script>
 <script src="./sync.js?v=10"></script>
 </body>
 </html>

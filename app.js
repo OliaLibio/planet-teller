@@ -624,6 +624,7 @@ function fillProfileForm() {
   document.getElementById("dietIn").value = profile.diet || "alles";
   document.getElementById("healthNoteIn").value = profile.healthNote || "";
   document.getElementById("kochPortionenIn").value = String(kochPortionen());
+  renderNoteUnderstanding();
   updateCalculatedPreview(calculateTargetsFromProfile(profile));
 }
 
@@ -663,7 +664,7 @@ function explainProfileCalculation(p, nextTargets) {
   const note = [];
   note.push(`Berechnet aus ${p.weight} kg, ${p.height} cm, ${p.age} Jahren und Aktivität.`);
   note.push(`Protein: ${p.proteinFactor.toString().replace(".", ",")} g pro kg Körpergewicht.`);
-  if (p.healthNote) note.push("Gesundheitliche Notizen werden gespeichert, aber nicht automatisch ausgewertet.");
+  if (p.healthNote) note.push("Was du laut Notiz meidest, nimmt die App aus Rezepten und Vorschlägen.");
   note.push(`Gespeichert: ${nextTargets.kcal} kcal, ${nextTargets.prot} g Protein, ${nextTargets.co2} g CO₂ pro Tag.`);
   return note.join(" ");
 }
@@ -695,17 +696,203 @@ function foodConflicts(food) {
   if (profile.diet === "vegan" && animal) reasons.push("nicht vegan");
   else if (profile.diet === "vegetarisch" && (meat || fish)) reasons.push("nicht vegetarisch");
   else if (profile.diet === "pescetarisch" && meat) reasons.push("enthält Fleisch");
+  avoidHits(food).meiden.forEach(label => reasons.push("meiden: " + label));
   return reasons;
 }
 
 function conflictText(reasons) {
-  const allergens = reasons.filter(r => !/^(nicht|enthält)/.test(r));
+  const allergens = reasons.filter(r => !/^(nicht|enthält|meiden: )/.test(r));
   const diet = reasons.filter(r => /^(nicht|enthält)/.test(r));
+  const avoid = reasons.filter(r => r.startsWith("meiden: ")).map(r => r.slice(8));
   const parts = [];
   if (allergens.length) parts.push(`enthält ${allergens.join(", ")}`);
   parts.push(...diet);
+  if (avoid.length) parts.push(`laut deiner Notiz meiden: ${[...new Set(avoid)].join(", ")}`);
   return parts.join(" · ");
 }
+
+// ---------- Meiden laut Gesundheitsnotiz ----------
+// Die Notiz wird nur hier auf dem Gerät gelesen (sie verlässt das Gerät nie).
+// Aus Sätzen wie „Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen.“ entstehen
+// zwei Listen: „meiden“ (Zutat fliegt aus Rezepten und Vorschlägen) und „vorsichtig“ (bleibt, mit Hinweis).
+// Ein Wort meint die ganze Familie: „Zwiebel“ trifft auch rote Zwiebel, Frühlingszwiebeln, Schalotten.
+const AVOID_FAMILIES = [
+  {label: "Zwiebeln", triggers: ["zwiebel", "schalotte"], words: ["zwiebel", "schalotte"]},
+  {label: "Knoblauch", triggers: ["knoblauch"], words: ["knoblauch"]},
+  {label: "Pilze", triggers: ["pilz", "champignon"], words: ["pilz", "champignon", "pfifferling", "shiitake", "seitling", "morchel", "truffel", "trueffel"]},
+  {label: "Lauch", triggers: ["lauch", "porree"], words: ["lauch", "porree"], exclude: ["knoblauch", "schnittlauch", "baerlauch"]},
+  {label: "Brot", triggers: ["brot"], words: ["brot", "broetchen", "toast", "baguette", "ciabatta", "semmel", "pita"], exclude: ["brotaufstrich"]},
+  {label: "Weizen", triggers: ["weizen"], words: ["weizen", "nudel", "spaghetti", "fusilli", "penne", "pasta", "couscous", "bulgur", "seitan", "brot", "broetchen", "toast", "baguette", "ciabatta", "croissant"]},
+  {label: "Kohl", triggers: ["kohl"], words: ["kohl", "brokkoli", "broccoli", "wirsing", "kraut"], exclude: ["kraeuter"]},
+  {label: "Hülsenfrüchte", triggers: ["huelsenfrucht", "huelsenfruecht"], groups: ["huelsen"]},
+  {label: "Milchprodukte", triggers: ["milch", "milchprodukt", "laktos", "lactos"], groups: ["milch"], words: ["milch"], exclude: ["kokosmilch", "hafermilch", "sojamilch", "mandelmilch", "reismilch"]},
+  {label: "Eier", triggers: ["ei", "eier"], groups: ["ei"], flag: "E"},
+  {label: "Fleisch", triggers: ["fleisch"], groups: ["fleisch"], flag: "T"},
+  {label: "Fisch", triggers: ["fisch"], groups: ["fisch"], flag: "F"},
+  {label: "Nüsse", triggers: ["nuss", "nuess"], groups: ["nuesse"], flag: "N"},
+  {label: "Äpfel", triggers: ["apfel", "aepfel"], words: ["apfel", "aepfel"]},
+  {label: "Scharfes", triggers: ["scharf", "chili"], words: ["chili", "peperoni", "sriracha", "harissa", "jalapeno"]},
+  {label: "Alkohol", triggers: ["alkohol"], words: ["wein", "bier", "sekt", "likoer", "schnaps"], exclude: ["weinbeere", "weintraube", "weinessig", "weinstein"]},
+  {label: "Kaffee", triggers: ["kaffee"], words: ["kaffee", "espresso", "cappuccino", "latte"]}
+];
+const AVOID_STOP = new Set(["meiden", "vermeiden", "weglassen", "keine", "kein", "ohne", "nicht", "vorsichtig", "testen", "probieren",
+  "erstmal", "gerade", "momentan", "weile", "bitte", "wieder", "darf", "essen", "esse", "trinken", "roh", "rohe", "frisch", "gekocht",
+  "fett", "fettig", "natur", "light", "sorte", "sorten", "menge", "mengen", "kleine", "grosse", "alle", "alles", "nur", "auch", "und", "oder"]);
+
+function avoidStem(word) {
+  const w = normalizeSearchText(word);
+  for (const end of ["en", "n", "e", "s"]) if (w.length > 4 && w.endsWith(end)) return w.slice(0, -end.length);
+  return w;
+}
+
+function nameWords(text) {
+  return normalizeSearchText(text).split(/[^a-z0-9]+/).filter(Boolean).map(avoidStem);
+}
+
+function termHitsWord(term, w) {
+  if ((term.exclude || []).some(x => w.startsWith(x) || w.endsWith(x))) return false;
+  return term.words.some(s => s.length < 4 ? w === s : (w.startsWith(s) || w.endsWith(s)));
+}
+
+function termHitsText(term, text) {
+  return nameWords(text).some(w => termHitsWord(term, w));
+}
+
+function termHitsFood(term, food, label) {
+  if (!food) return label ? termHitsText(term, label) : false;
+  if ((term.groups || []).includes(food.group)) return true;
+  if (term.flag && String(food.flags || "").includes(term.flag)) return true;
+  if (termHitsText(term, food.n) || (label && termHitsText(term, label))) return true;
+  return Array.isArray(food.zutaten) && food.zutaten.some(z => termHitsText(term, z.n));
+}
+
+function termFromWord(word) {
+  const stem = avoidStem(word);
+  if (stem.length < 2 || AVOID_STOP.has(normalizeSearchText(word))) return null;
+  const family = AVOID_FAMILIES.find(f => f.triggers.some(t => stem === t || (t.length >= 4 && stem.startsWith(t))));
+  if (family) {
+    return {key: family.label, label: family.label, words: (family.words || []).map(avoidStem), groups: family.groups, flag: family.flag,
+            exclude: (family.exclude || []).map(x => normalizeSearchText(x))};
+  }
+  if (stem.length < 4) return null;
+  // Sonst jedes Wort, das zu einem Lebensmittel der Liste passt („Mango“, „Bohnen“, „Paprika“)
+  const term = {key: stem, label: word.charAt(0).toUpperCase() + word.slice(1), words: [stem]};
+  return FOODS.some(f => termHitsText(term, f.n)) ? term : null;
+}
+
+// Liest die Notiz Satz für Satz. Ohne Signalwort gilt das Wort danach im selben Satz
+// („Brot und Nudeln vorsichtig testen“), sonst das davor, sonst „meiden“.
+// Was später in der Notiz steht, gilt („… Zwiebel darf ich wieder essen“ hebt das Meiden auf).
+function parseHealthNote(text) {
+  const state = new Map(); // key → {term, level}
+  const modeOf = part => {
+    const p = normalizeSearchText(part);
+    if (/vorsicht|testen|probier|wenig|ab und zu|langsam|wieder einfuehr|in kleinen/.test(p)) return "vorsichtig";
+    if (/meid|verzicht|weglass|weg lassen|\bkein|\bohne\b|\bnicht\b|streich|vertraegt|unvertraeg|\braus\b|\bstopp|\bnie\b/.test(p)) return "meiden";
+    if (/\bdarf\b|erlaubt|wieder|vertraeglich|geht gut|problemlos|kein problem/.test(p)) return "frei";
+    return null;
+  };
+  let carry = null;
+  String(text || "").split(/[.!?;\n]+/).forEach(sentence => {
+    const parts = sentence.split(/,|\bsowie\b/);
+    const modes = parts.map(modeOf);
+    parts.forEach((part, i) => {
+      const mode = modes[i] || modes.slice(i + 1).find(Boolean) || modes.slice(0, i).reverse().find(Boolean) || carry || "meiden";
+      (part.match(/[A-Za-zÄÖÜäöüß]+/g) || []).forEach(word => {
+        const term = termFromWord(word);
+        if (!term) return;
+        if (mode === "frei") state.delete(term.key);
+        else state.set(term.key, {term, level: mode});
+      });
+    });
+    const last = modes.filter(Boolean).pop();
+    carry = sentence.trim().endsWith(":") ? (last || carry) : null;
+  });
+  const meiden = [], vorsichtig = [];
+  state.forEach(({term, level}) => (level === "meiden" ? meiden : vorsichtig).push(term));
+  return {meiden, vorsichtig};
+}
+
+let avoidCache = {note: null, result: {meiden: [], vorsichtig: []}};
+function avoidTerms() {
+  const note = (profile && profile.healthNote) || "";
+  if (avoidCache.note !== note) avoidCache = {note, result: parseHealthNote(note)};
+  return avoidCache.result;
+}
+
+function avoidKey() {
+  const a = avoidTerms();
+  return a.meiden.map(t => t.key).join(",") + "|" + a.vorsichtig.map(t => t.key).join(",");
+}
+
+// Welche Begriffe der Notiz ein Lebensmittel trifft
+function avoidHits(food, label) {
+  const a = avoidTerms();
+  return {
+    meiden: a.meiden.filter(t => termHitsFood(t, food, label)).map(t => t.label),
+    vorsichtig: a.vorsichtig.filter(t => termHitsFood(t, food, label)).map(t => t.label)
+  };
+}
+
+// Rezept-Zutaten aufteilen: was bleibt, was laut Notiz rausfliegt, was „vorsichtig“ ist.
+// Macht das Rausgenommene mehr als ein Drittel des Gewichts aus, passt das Rezept gerade nicht.
+function adaptRecipeItems(items) {
+  const kept = [], removed = [], removedTerms = new Set(), cautionTerms = new Set();
+  items.forEach(item => {
+    const hits = avoidHits(item.food, item.label || item.anzeige);
+    if (hits.meiden.length) { removed.push(item); hits.meiden.forEach(t => removedTerms.add(t)); return; }
+    hits.vorsichtig.forEach(t => cautionTerms.add(t));
+    kept.push({...item, vorsichtig: hits.vorsichtig});
+  });
+  const total = items.reduce((s, x) => s + x.grams, 0) || 1;
+  const removedGrams = removed.reduce((s, x) => s + x.grams, 0);
+  return {kept, removed, removedTerms: [...removedTerms], cautionTerms: [...cautionTerms],
+          unfit: removedGrams / total > 0.34 || !kept.length};
+}
+
+// In Schritten die rausgenommenen Zutaten durchstreichen (Text wird vorher maskiert).
+function strikeAvoided(stepHtml) {
+  const terms = avoidTerms().meiden;
+  if (!terms.length) return stepHtml;
+  return stepHtml.replace(/[A-Za-zÄÖÜäöüß]+/g, word => {
+    const w = avoidStem(word);
+    return terms.some(t => t.words && t.words.length && termHitsWord(t, w)) ? `<s class="avoid-strike">${word}</s>` : word;
+  });
+}
+
+function adaptNoteHtml(adapt) {
+  const parts = [];
+  if (adapt.unfit) parts.push(`<p class="recipe-warn">Passt gerade nicht zu deiner Notiz: Hauptzutat ${escapeHtml(adapt.removedTerms.join(", "))}.</p>`);
+  else if (adapt.removed.length) parts.push(`<p class="recipe-adapt">Für dich angepasst: ohne ${escapeHtml(adapt.removedTerms.join(", "))} (laut deiner Notiz). Durchgestrichenes in den Schritten einfach weglassen – die Werte sind schon ohne gerechnet.</p>`);
+  if (adapt.cautionTerms.length) parts.push(`<p class="recipe-caution">Vorsichtig testen: ${escapeHtml(adapt.cautionTerms.join(", "))}.</p>`);
+  return parts.join("");
+}
+
+function recipeFits(recipe) {
+  return !adaptRecipeItems(recipeItems(recipe)).unfit;
+}
+
+// Anzeige unter der Notiz: was die App verstanden hat
+function renderNoteUnderstanding() {
+  const box = document.getElementById("healthNoteParsed");
+  if (!box) return;
+  const a = avoidTerms();
+  const note = (profile && profile.healthNote) || "";
+  if (!note.trim()) {
+    box.innerHTML = 'Die App liest hier, was du meiden willst. Beispiel: <em>„Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen.“</em>';
+    return;
+  }
+  if (!a.meiden.length && !a.vorsichtig.length) {
+    box.innerHTML = "Darin habe ich keine Lebensmittel zum Meiden erkannt. Schreib z. B. <em>„Meiden: Zwiebel, Knoblauch“</em>.";
+    return;
+  }
+  const chips = (list, cls) => list.map(t => `<span class="note-chip ${cls}">${escapeHtml(t.label)}</span>`).join("");
+  box.innerHTML = "Die App hat verstanden: " +
+    (a.meiden.length ? `<span class="note-level">meiden</span> ${chips(a.meiden, "avoid")} ` : "") +
+    (a.vorsichtig.length ? `<span class="note-level">vorsichtig testen</span> ${chips(a.vorsichtig, "caution")}` : "") +
+    '<br><span class="note-small">Gemiedenes wird aus Rezepten genommen und nicht mehr vorgeschlagen. Zum Aufheben das Wort löschen oder „… darf ich wieder essen“ schreiben.</span>';
+}
+
 
 // ---------- Wochenration ----------
 function weeklyTargetFor(group) {
@@ -1050,6 +1237,7 @@ function renderFoodList(query) {
   }
   div.innerHTML = currentList.map((f, i) => {
     const conflicts = foodConflicts(f);
+    const caution = conflicts.length ? [] : avoidHits(f).vorsichtig;
     const badges = [];
     if (!q && i < frequentCount) badges.push('<span class="food-source">oft</span>');
     if (f.src === "online") badges.push(`<span class="food-source">${f.saved ? "gemerkt" : "online"}</span>`);
@@ -1061,6 +1249,7 @@ function renderFoodList(query) {
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
         <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${(f.p100 * f.g / 100).toFixed(1)} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂</div>
         ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
+        ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
       </div>
       <div class="add">+</div>
     </div>`;
@@ -1263,8 +1452,10 @@ function selectFood(food) {
   document.getElementById("portionUnit").textContent = food.liquid ? "ml getrunken" : "Gramm gegessen";
   const conflicts = foodConflicts(food);
   const warn = document.getElementById("portionWarn");
-  warn.textContent = conflicts.length ? `Achtung: ${conflictText(conflicts)}. Bitte prüfe im Zweifel die Packung.` : "";
-  warn.style.display = conflicts.length ? "" : "none";
+  const caution = avoidHits(food).vorsichtig;
+  warn.textContent = conflicts.length ? `Achtung: ${conflictText(conflicts)}. Bitte prüfe im Zweifel die Packung.`
+    : caution.length ? `Laut deiner Notiz vorsichtig testen: ${caution.join(", ")}. Vielleicht erst eine kleine Menge?` : "";
+  warn.style.display = conflicts.length || caution.length ? "" : "none";
 
   const chips = food.portions.map(p => `<button type="button" class="pref-chip" data-grams="${p.g}">${escapeHtml(p.short)}</button>`);
   chips.push('<button type="button" class="pref-chip" data-factor="0.5">halbe Menge</button>');
@@ -1623,7 +1814,7 @@ function recipeUsing(foodName) {
   const hit = Object.entries(RECIPES).find(([dish, recipe]) =>
     recipe.zutaten.some(z => z[0] === foodName || (key.length >= 4 && firstWord(z[0]) === key)) &&
     foodConflicts({group: "gericht", flags: dishFlags(recipeItems(recipe))}).length === 0 &&
-    !freqMap[dish]);
+    recipeFits(recipe) && !freqMap[dish]);
   return hit ? hit[0] : null;
 }
 
@@ -1662,20 +1853,22 @@ function per100Text(k, p, c, grams) {
 function recipeHtml(name) {
   const recipe = recipeFor(name);
   if (!recipe) return "";
-  const items = recipeItems(recipe);
+  const adapt = adaptRecipeItems(recipeItems(recipe));
+  const items = adapt.kept;
   const t = dishTotals(items);
   const n = recipe.portionen;
   const kp = kochPortionen();
   const factor = kp / n;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(items)});
-  const line = ({food, grams, label}) => {
+  const line = ({food, grams, label, vorsichtig}) => {
     const amount = `${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
     // Steht im Rezept nur eine Menge („1 Zehe“, „1½ EL“), den Namen der Zutat ergänzen.
     const onlyAmount = label && /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim());
     const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
     const scaledLabel = scaleLabel(label, factor);
     const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
-    return label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`;
+    const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : "";
+    return (label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`) + caution;
   };
   const saved = isRecipeSaved(name);
   return `
@@ -1683,10 +1876,11 @@ function recipeHtml(name) {
       <summary>Rezept ansehen · für ${kp} ${kp === 1 ? "Portion" : "Portionen"} · ${escapeHtml(recipe.zeit)}</summary>
       ${recipe.art ? `<p class="recipe-note">${escapeHtml(recipe.art)}</p>` : ""}
       ${factor !== 1 ? `<p class="recipe-note">Umgerechnet von ${n} auf ${kp} Portionen. Mengenangaben in den Schritten beziehen sich auf das Originalrezept für ${n}.</p>` : ""}
+      ${adaptNoteHtml(adapt)}
       <div class="recipe-head">Zutaten</div>
       <ul class="recipe-ing">${items.map(item => `<li>${line(item)}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
-      <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+      <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
       <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${Math.round(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
@@ -1741,7 +1935,7 @@ function renderRecipeLists() {
   if (typeof RECIPES === "undefined") return;
   const names = Object.keys(RECIPES);
   // Nur neu zeichnen, wenn sich etwas geändert hat – sonst klappen offene Rezepte zu.
-  const baseKey = JSON.stringify([kochPortionen(), profile && profile.avoid, profile && profile.diet, customFoods.length]);
+  const baseKey = JSON.stringify([kochPortionen(), profile && profile.avoid, profile && profile.diet, customFoods.length, avoidKey()]);
   const m = readMerkliste();
   const saved = names.filter(isRecipeSaved).sort((a, b) => (m.liste[b] || 0) - (m.liste[a] || 0));
   const savedKey = baseKey + JSON.stringify(saved);
@@ -1770,7 +1964,7 @@ function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
   const factor = kochPortionen() / recipe.portionen;
-  dishItems = recipeItems(recipe).map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
+  dishItems = adaptRecipeItems(recipeItems(recipe)).kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
   document.getElementById("dishPortions").value = kochPortionen();
@@ -1853,8 +2047,10 @@ function prepareCookRecipe(raw) {
   });
   const portionen = Math.max(1, Math.round(num(raw.portionen) || 2));
   const titel = String(raw.titel || "Rezept");
+  const adapt = adaptRecipeItems(items); // laut Gesundheitsnotiz Gemiedenes rausnehmen
+  const kept = adapt.kept.length ? adapt.kept : items;
   const recipe = {id: raw.id, datum: raw.datum, titel, warum: String(raw.warum || ""), zeit: Math.round(num(raw.zeit_minuten)),
-                  portionen, items, schritte: (raw.schritte || []).map(String), dish: buildDish(titel, items, portionen)};
+                  portionen, items: kept, adapt, schritte: (raw.schritte || []).map(String), dish: buildDish(titel, kept, portionen)};
   cookById.set(recipe.id, recipe);
   return recipe;
 }
@@ -1913,16 +2109,17 @@ async function suggestRecipes() {
 function cookCardHtml(r, withDelete) {
   const d = r.dish;
   const conflicts = foodConflicts(d);
-  const missing = r.items.filter(item => !item.vorhanden);
+  const missing = r.items.filter(item => !item.vorhanden && !(r.adapt && r.adapt.removed.includes(item)));
   return `
     <div class="cook-card">
       <h3>${escapeHtml(r.titel)}</h3>
       <div class="cook-meta">${r.zeit ? `ca. ${r.zeit} Min. · ` : ""}${r.portionen} ${r.portionen === 1 ? "Portion" : "Portionen"}${missing.length ? ` · ${missing.length} Zutat${missing.length === 1 ? "" : "en"} einkaufen` : " · alles im Vorrat"}</div>
       ${r.warum ? `<div>${escapeHtml(r.warum)}</div>` : ""}
+      ${r.adapt ? adaptNoteHtml(r.adapt) : ""}
       <div class="recipe-head">Zutaten</div>
-      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}</li>`).join("")}</ul>
+      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
-      <ol>${r.schritte.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+      <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
       <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${d.p100.toFixed(1).replace(".", ",")} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
       <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
@@ -2308,6 +2505,7 @@ const DISCOVER_REASONS = {
 function discoverPicks() {
   const candidates = FOODS.filter(f => {
     if (freqMap[f.n] || foodConflicts(f).length) return false;
+    if (recipeFor(f.n) && !recipeFits(recipeFor(f.n))) return false; // Hauptzutat wird gerade gemieden
     if (f.k100 >= 700 || /trocken|Proteinpulver/.test(f.n)) return false;
     if (f.group === "gericht") return f.co2 <= 1.5;
     return ["huelsen", "gemuese", "obst", "getreide", "nuesse"].includes(f.group) && f.co2 <= 2;
@@ -2555,10 +2753,22 @@ function setupListeners() {
   });
 
   // Profil
-  const profileChanged = async () => {
+  let noteTimer = null;
+  const profileChanged = async e => {
     profile = readProfileForm();
     updateCalculatedPreview(calculateTargetsFromProfile(profile));
     await saveProfile(profile);
+    if (e && e.target && e.target.id === "healthNoteIn") {
+      renderNoteUnderstanding();
+      // Rezepte und Vorschläge kurz nach dem Tippen neu berechnen
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => {
+        render();
+        renderFoodList(document.getElementById("search").value);
+        renderSavedRecipes();
+        if (selectedFood) selectFood(selectedFood);
+      }, 600);
+    }
   };
   document.getElementById("kochPortionenIn").addEventListener("change", async () => {
     profile = readProfileForm();
