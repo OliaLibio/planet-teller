@@ -17,7 +17,7 @@ const DEFAULT_TARGETS = {kcal: 1800, prot: 60, co2: 2500};
 const DEFAULT_PREFS = ["gemuese", "obst", "huelsen", "getreide"];
 const DEFAULT_PROFILE = {
   age: 30, weight: 50, height: 165, activity: 1.45, proteinFactor: 1.2, planetMode: 2500,
-  healthNote: "", sex: "w", diet: "alles", avoid: [], kochPortionen: 4
+  healthNote: "", sex: "w", diet: "alles", avoid: [], kochPortionen: 3, kpStand: 3
 };
 const ALL_GROUPS = [...FOOD_GROUPS, ...OTHER_GROUPS];
 
@@ -337,6 +337,9 @@ async function loadProfile() {
   const stored = readJson(PROFILE_KEY, {});
   const merged = {...DEFAULT_PROFILE, ...stored};
   if (!Array.isArray(merged.avoid)) merged.avoid = [];
+  // 30.11.2026: Standard von 4 auf 3 Portionen (Wunsch der Nutzerin). Einmalig umstellen;
+  // gespeichert wird es mit der nächsten Profiländerung (kpStand merkt, dass es erledigt ist).
+  if (stored.kpStand !== 3) { merged.kochPortionen = 3; merged.kpStand = 3; }
   return merged;
 }
 async function saveProfile(p) { writeStoredValue(PROFILE_KEY, JSON.stringify(p)); }
@@ -640,7 +643,8 @@ function readProfileForm() {
     diet: document.getElementById("dietIn").value || "alles",
     avoid: Array.isArray(profile.avoid) ? profile.avoid : [],
     healthNote: document.getElementById("healthNoteIn").value.trim(),
-    kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 4
+    kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 3,
+    kpStand: 3
   };
 }
 
@@ -1853,7 +1857,7 @@ function recipeUsing(foodName) {
 
 // Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 4).
 function kochPortionen() {
-  return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 4));
+  return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 3));
 }
 
 // „1 rote Paprika“ × 2 → „2 rote Paprika“, „½ Gurke“ × 2 → „1 Gurke“, „1 Dose Tomaten“ × 2 → „2 Dosen Tomaten“.
