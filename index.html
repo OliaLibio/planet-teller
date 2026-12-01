@@ -42,6 +42,7 @@
   .datenav { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 999px; }
   .datenav button { background: none; border: none; font-size: 18px; color: var(--ink-soft); cursor: pointer; padding: 4px 10px; border-radius: 999px; transition: all 0.2s; }
   .datenav button:hover { background: var(--line-soft); color: var(--ink); }
+  .datenav .to-today { font-size: 12px !important; border: 1px solid var(--leaf-soft) !important; color: var(--leaf) !important; padding: 4px 12px !important; white-space: nowrap; }
   .datenav .label { flex: 1; text-align: center; font-family: 'Fraunces', serif; font-size: 14px; color: var(--ink); }
 
   /* Rings */
@@ -410,6 +411,7 @@
     <button id="prevDay" title="Vorheriger Tag">‹</button>
     <div class="label" id="dateLabel">Heute</div>
     <button id="nextDay" title="Nächster Tag">›</button>
+    <button type="button" class="to-today" id="toToday" style="display:none;">Zu heute</button>
   </div>
   <div class="sync-badge" id="syncBadge" style="display:none;"></div>
 
@@ -423,7 +425,7 @@
   <nav class="quickbar" id="quickbar" aria-label="Navigation">
     <button type="button" class="qb-menu" id="menuToggle" aria-expanded="false" aria-controls="menuPanel">☰ Menü</button>
     <button type="button" class="qb-main" data-go="eintragen">＋ Essen eintragen</button>
-    <button type="button" data-go="teller">Heute</button>
+    <button type="button" data-go="heute">Heute</button>
     <div class="menu-panel" id="menuPanel" hidden>
       <button type="button" data-view-go="heute"><span class="mi">🍽️</span><span><strong>Heute</strong><small>Essen eintragen &amp; mein Teller</small></span></button>
       <button type="button" data-view-go="kochen"><span class="mi">🍳</span><span><strong>Was koche ich heute?</strong><small>Rezepte aus deinem Vorrat</small></span></button>
@@ -563,7 +565,7 @@
   </div>
 
   <div class="section" id="tellerSection" data-bereich="heute">
-    <h2>Heute auf meinem <span class="accent">Teller</span></h2>
+    <h2><span id="tellerDay">Heute</span> auf meinem <span class="accent">Teller</span></h2>
     <div class="entries" id="entries"></div>
     <div class="summary" id="summary"></div>
     <div class="balance-panel">
@@ -749,7 +751,7 @@
 
 <script src="./foods.js?v=12"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=28"></script>
+<script src="./app.js?v=29"></script>
 <script src="./sync.js?v=10"></script>
 </body>
 </html>

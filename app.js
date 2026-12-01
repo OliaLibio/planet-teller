@@ -480,6 +480,10 @@ function updateDateLabel() {
   else if (diff === 1) label = "Morgen";
   else label = currentDate.toLocaleDateString("de-DE", opts);
   document.getElementById("dateLabel").textContent = label;
+  document.getElementById("toToday").style.display = diff === 0 ? "none" : "";
+  const tellerDay = document.getElementById("tellerDay");
+  if (tellerDay) tellerDay.textContent = diff === 0 ? "Heute" : diff === -1 ? "Gestern" : `Am ${currentDate.toLocaleDateString("de-DE", {day: "numeric", month: "long"})}`;
+  shownToday = dateKey(new Date());
   document.getElementById("todayLabel").textContent = currentDate.toLocaleDateString("de-DE", opts);
 }
 
@@ -1561,7 +1565,7 @@ function showView(view, scroll) {
   document.querySelectorAll("[data-bereich]").forEach(el => { el.style.display = el.dataset.bereich === view ? "" : "none"; });
   if (view === "einstellungen") document.querySelectorAll('details[data-bereich="einstellungen"]').forEach(d => { d.open = true; });
   document.querySelectorAll("#menuPanel [data-view-go]").forEach(b => b.classList.toggle("current", b.dataset.viewGo === view));
-  document.querySelector('#quickbar [data-go="teller"]').classList.toggle("active-view", view === "heute");
+  document.querySelector('#quickbar [data-go="heute"]').classList.toggle("active-view", view === "heute");
   try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ohne Merken weiter */ }
   if (view === "einstellungen") renderBackupInfo();
   if (scroll) {
@@ -1579,7 +1583,22 @@ function toggleMenu(open) {
   button.setAttribute("aria-expanded", String(show));
 }
 
+// Auf den heutigen Tag springen (z. B. wenn vorher ältere Tage angesehen wurden
+// oder die App über Nacht offen war) und nach oben zu den Ringen.
+let shownToday = null; // welcher Tag beim letzten Anzeigen „heute“ war
+async function jumpToToday() {
+  toggleMenu(false);
+  if (dateKey(currentDate) !== dateKey(new Date())) {
+    currentDate = new Date();
+    await refreshDay();
+  }
+  showView("heute");
+  window.scrollTo(0, 0);
+  document.getElementById("toast").classList.remove("show");
+}
+
 function goTo(target) {
+  if (target === "heute") { jumpToToday(); return; }
   const ids = {eintragen: "inputSection", gericht: "inputSection", teller: "tellerSection", woche: "weeklySection"};
   const section = document.getElementById(ids[target]);
   if (!section) return;
@@ -2867,7 +2886,8 @@ function setupListeners() {
     const item = e.target.closest("[data-view-go]");
     if (!item) return;
     toggleMenu(false);
-    showView(item.dataset.viewGo, true);
+    if (item.dataset.viewGo === "heute") jumpToToday();
+    else showView(item.dataset.viewGo, true);
   });
   document.addEventListener("click", e => {
     if (!e.target.closest("#quickbar")) toggleMenu(false);
@@ -3050,6 +3070,7 @@ function setupListeners() {
     currentDate.setDate(currentDate.getDate() + 1);
     await refreshDay();
   });
+  document.getElementById("toToday").addEventListener("click", jumpToToday);
 
   // Tagesziele von Hand
   ["tKcalIn", "tProtIn", "tCO2In"].forEach(id => {
@@ -3118,8 +3139,15 @@ function showVersion() {
   if (el) el.textContent = `Fassung ${LOADED_VERSION || "?"}`;
 }
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checkForUpdate();
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  checkForUpdate();
+  // Über Nacht offen gelassen? Wer „heute“ angesehen hat, landet am neuen Tag auch wieder auf heute.
+  const today = dateKey(new Date());
+  if (shownToday && shownToday !== today) {
+    if (dateKey(currentDate) === shownToday) { currentDate = new Date(); await refreshDay(); }
+    else updateDateLabel();
+  }
 });
 
 init();
