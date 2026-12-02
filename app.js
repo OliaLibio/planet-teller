@@ -549,10 +549,10 @@ function render() {
   } else {
     eDiv.className = "entries";
     eDiv.innerHTML = entries.map((e, i) => `
-      <div class="entry">
+      <div class="entry ${editingEntryId === e.id ? "editing" : ""}" data-entry="${i}" title="Antippen zum Ändern">
         <div>
           <div class="e-name">${escapeHtml(e.n)}</div>
-          <div class="e-meta">${escapeHtml(e.u || "")} · ${escapeHtml(groupLabel(e.group))}</div>
+          <div class="e-meta">${escapeHtml(e.u || "")} · ${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}</div>
         </div>
         <div class="e-vals">
           <div class="e-val">${Math.round(e.k)}<span>kcal</span></div>
@@ -560,7 +560,7 @@ function render() {
           <div class="e-val" ${e.est ? 'title="CO₂ geschätzt"' : ""}>${e.est ? "≈" : ""}${Math.round(e.c)}<span>g CO₂</span></div>
           <button class="del" data-i="${i}" title="Löschen">×</button>
         </div>
-      </div>`).join("");
+      </div>${editingEntryId === e.id ? entryEditHtml(e, i) : ""}`).join("");
   }
 
   document.getElementById("summary").textContent = makeSummary(total.k, total.p, total.c);
@@ -1533,6 +1533,95 @@ function updatePortionPreview() {
       ? ` · mein Gericht aus ${selectedFood.zutaten.map(z => z.n).join(", ")}`
       : "";
   document.getElementById("portionPreview").textContent = `${Math.round(grams)} ${unit}: ${formatFoodValues(selectedFood, grams)}${source}`;
+}
+
+// ---------- Eintrag nachträglich ändern ----------
+// Eintrag antippen → Name, Menge, kcal, Protein und CO₂ lassen sich ändern.
+// Kennung und Zeitpunkt bleiben; „m“ (geändert am) sorgt beim Abgleich dafür, dass die neuere Fassung gilt.
+let editingEntryId = null;
+
+// „9,5“ und „9.5“ verstehen
+function decimalValue(text) {
+  const n = parseFloat(String(text || "").trim().replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+}
+
+function entryUnit(e) {
+  return /\bml\b/.test(String(e.u || "")) || e.group === "getraenk" ? "ml" : "g";
+}
+
+function entryEditHtml(e, i) {
+  const unit = entryUnit(e);
+  const field = (name, label, value, step) =>
+    `<label>${label}<input type="text" inputmode="decimal" data-edit-field="${name}" value="${String(value).replace(".", ",")}"></label>`;
+  return `
+    <div class="entry-edit" data-edit-index="${i}">
+      <label class="wide">Name<input type="text" data-edit-field="n" value="${escapeHtml(e.n)}"></label>
+      ${field("grams", `Menge (${unit})`, Math.round(e.grams || 0), 1)}
+      ${field("k", "kcal", Math.round(e.k), 1)}
+      ${field("p", "Protein (g)", Math.round(e.p * 10) / 10, 0.1)}
+      ${field("c", "CO₂ (g)", Math.round(e.c), 1)}
+      <div class="hint wide">Änderst du nur die Menge, rechnet die App kcal, Protein und CO₂ passend um. Du kannst die Werte aber auch selbst eintragen.</div>
+      <div class="wide edit-actions">
+        <button type="button" class="btn" data-edit-save>Speichern</button>
+        <button type="button" class="btn ghost" data-edit-cancel>Abbrechen</button>
+      </div>
+    </div>`;
+}
+
+function openEntryEdit(i) {
+  const e = entries[i];
+  if (!e) return;
+  editingEntryId = editingEntryId === e.id ? null : e.id;
+  render();
+  const box = document.querySelector(".entry-edit");
+  if (box) box.scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+// Menge geändert → Werte im selben Verhältnis mitrechnen (solange sie nicht selbst geändert wurden)
+function onEntryEditInput(ev) {
+  const box = ev.target.closest(".entry-edit");
+  const field = ev.target.dataset.editField;
+  if (!box || !field) return;
+  if (field !== "grams") { ev.target.dataset.touched = "1"; return; }
+  const e = entries[parseInt(box.dataset.editIndex)];
+  const grams = decimalValue(ev.target.value);
+  if (!e || !(grams > 0) || !(e.grams > 0)) return;
+  const f = grams / e.grams;
+  const set = (name, value) => {
+    const input = box.querySelector(`[data-edit-field="${name}"]`);
+    if (input && !input.dataset.touched) input.value = value;
+  };
+  set("k", Math.round(e.k * f));
+  set("p", String(Math.round(e.p * f * 10) / 10).replace(".", ","));
+  set("c", Math.round(e.c * f));
+}
+
+async function saveEntryEdit(box) {
+  const i = parseInt(box.dataset.editIndex);
+  const old = entries[i];
+  if (!old) return;
+  const val = name => box.querySelector(`[data-edit-field="${name}"]`).value;
+  const grams = Math.max(0, decimalValue(val("grams")));
+  const unit = entryUnit(old);
+  const free = /frei eingegeben/.test(String(old.u || ""));
+  const gramsChanged = Math.round(grams) !== Math.round(old.grams || 0);
+  const updated = {
+    ...old,
+    n: val("n").trim() || old.n,
+    grams,
+    k: Math.max(0, decimalValue(val("k"))),
+    p: Math.max(0, decimalValue(val("p"))),
+    c: Math.max(0, decimalValue(val("c"))),
+    u: free ? `${Math.round(grams)} ${unit} · frei eingegeben` : gramsChanged ? `${Math.round(grams)} ${unit}` : old.u,
+    m: Date.now()
+  };
+  if (box.querySelector('[data-edit-field="c"]').dataset.touched) updated.est = false;
+  entries[i] = updated;
+  editingEntryId = null;
+  await saveDay(currentDate, entries);
+  render();
+  showToast(`✓ ${updated.n} geändert`);
 }
 
 async function addEntry(entry) {
@@ -2801,9 +2890,20 @@ function setupListeners() {
 
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
 
+  document.getElementById("entries").addEventListener("input", onEntryEditInput);
   document.getElementById("entries").addEventListener("click", async e => {
+    const editBox = e.target.closest(".entry-edit");
+    if (editBox) {
+      if (e.target.closest("[data-edit-save]")) await saveEntryEdit(editBox);
+      if (e.target.closest("[data-edit-cancel]")) { editingEntryId = null; render(); }
+      return;
+    }
     const button = e.target.closest(".del");
-    if (!button) return;
+    if (!button) {
+      const row = e.target.closest("[data-entry]");
+      if (row) openEntryEdit(parseInt(row.dataset.entry));
+      return;
+    }
     const [removed] = entries.splice(parseInt(button.dataset.i), 1);
     rememberDeleted(removed); // damit der Eintrag auch auf dem anderen Gerät verschwindet
     await saveDay(currentDate, entries);

@@ -42,12 +42,18 @@ function rawJson(key) {
 function sameJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 // Tage zusammenführen: Vereinigung über die Kennung, Gelöschtes raus, sortiert nach Zeitpunkt.
+// Gibt es denselben Eintrag zweimal, gilt die zuletzt geänderte Fassung („m“).
 function mergeDayLists(storageKey, local, remote, tombs) {
   const result = [];
-  const seen = new Set();
+  const seen = new Map(); // id → Position in result
   const add = list => ensureEntryIds(storageKey, Array.isArray(list) ? list : []).forEach((e, i) => {
-    if (!e || !e.id || seen.has(e.id) || tombs[e.id]) return;
-    seen.add(e.id);
+    if (!e || !e.id || tombs[e.id]) return;
+    if (seen.has(e.id)) {
+      const slot = result[seen.get(e.id)];
+      if ((e.m || 0) > (slot.e.m || 0)) slot.e = e;
+      return;
+    }
+    seen.set(e.id, result.length);
     result.push({e, order: result.length});
   });
   add(local);

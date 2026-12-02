@@ -162,6 +162,16 @@
   .entries.empty { padding: 24px 0; text-align: center; }
   .entries.empty .e-empty { font-family: 'Fraunces', serif; font-style: italic; color: var(--ink-faint); font-size: 14px; }
   .entry { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line-soft); }
+  .entry { cursor: pointer; }
+  .entry.editing { border-color: var(--leaf-soft); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .entry-edit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: -8px; padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--leaf-soft); border-top: none; border-radius: 0 0 12px 12px; }
+  .entry-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--ink-faint); letter-spacing: 0.04em; }
+  .entry-edit .wide { grid-column: 1 / -1; }
+  .entry-edit input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; background: var(--bg-card); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .entry-edit .hint { font-size: 12px; color: var(--ink-faint); line-height: 1.4; }
+  .entry-edit .edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .entry-edit .edit-actions .btn { margin-top: 0 !important; }
+  @media (max-width: 520px) { .entry-edit { grid-template-columns: repeat(2, 1fr); } }
   .entry .e-name { font-size: 14px; color: var(--ink); }
   .entry .e-meta { font-size: 11px; color: var(--ink-faint); margin-top: 3px; letter-spacing: 0.04em; }
   .entry .e-vals { display: flex; gap: 14px; align-items: center; }
@@ -751,7 +761,7 @@
 
 <script src="./foods.js?v=12"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=29"></script>
-<script src="./sync.js?v=10"></script>
+<script src="./app.js?v=30"></script>
+<script src="./sync.js?v=11"></script>
 </body>
 </html>
