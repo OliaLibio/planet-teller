@@ -233,6 +233,10 @@ function scaleFood(food, grams) {
     src: food.src || "liste"
   };
   if (food.co2est) entry.est = 1;
+  // Bei Gerichten die Zusammensetzung mitspeichern – so zählt es in der Woche auch dann noch,
+  // wenn das Gericht später geändert oder gelöscht wird (z. B. KI-Rezepte).
+  const shares = dishGroupShares(food);
+  if (shares) entry.anteile = shares;
   return entry;
 }
 
@@ -507,6 +511,52 @@ function buildFrequencyMap() {
   return map;
 }
 
+// ---------- Gerichte auf die Wochengruppen verteilen ----------
+// Ein Gericht („Gemüsesuppe“) zählt in der Woche anteilig bei Gemüse, Getreide usw.
+// Anteile kommen aus den eigenen Zutaten, aus recipes.js oder aus DISH_SHARES (geschätzt).
+function dryFactor(name) {
+  // Trockene Nudeln, Reis, Linsen wiegen gekocht etwa das 2,5-Fache – so passen sie zu den Wochenmengen.
+  return /\(trocken\)/.test(String(name)) ? 2.5 : 1;
+}
+
+function dishGroupShares(food) {
+  if (!food || food.group !== "gericht") return null;
+  let list = null;
+  if (Array.isArray(food.zutaten) && food.zutaten.length) list = food.zutaten.map(z => [z.n, z.g]);
+  else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) list = RECIPES[food.n].zutaten.map(z => [z[0], z[1]]);
+  else if (typeof DISH_SHARES !== "undefined" && DISH_SHARES[food.n]) return DISH_SHARES[food.n];
+  if (!list) return null;
+  const sums = {};
+  let all = 0;
+  list.forEach(([name, grams]) => {
+    const ingredient = foodByName(name);
+    const group = ingredient ? ingredient.group : inferGroup(name);
+    const amount = num(grams) * dryFactor(name);
+    all += amount;
+    if (FOOD_GROUPS.some(g => g.id === group)) sums[group] = (sums[group] || 0) + amount;
+  });
+  const total = Math.max(1, num(food.gekocht) || all);
+  const counted = Object.values(sums).reduce((a, b) => a + b, 0);
+  const scale = counted > total ? total / counted : 1; // nie mehr als das Gericht selbst wiegt
+  const shares = {};
+  Object.entries(sums).forEach(([group, amount]) => { shares[group] = Math.round(amount / total * scale * 1000) / 1000; });
+  return Object.keys(shares).length ? shares : null;
+}
+
+// Gramm je Wochengruppe für einen Eintrag; Gerichte ohne bekannte Zusammensetzung bleiben „gericht“.
+function entryGroupGrams(e) {
+  if (e.group !== "gericht") return {[e.group]: e.grams};
+  const shares = e.anteile || dishGroupShares(foodForEntryName(e.n));
+  if (!shares) return {gericht: e.grams};
+  const out = {};
+  Object.entries(shares).forEach(([group, share]) => { out[group] = e.grams * num(share); });
+  return out;
+}
+
+function addGroupGrams(totals, e) {
+  Object.entries(entryGroupGrams(e)).forEach(([group, grams]) => { totals[group] = (totals[group] || 0) + grams; });
+}
+
 function weeklyTotals() {
   const totals = {};
   const start = startOfWeek(currentDate);
@@ -514,7 +564,7 @@ function weeklyTotals() {
     const d = new Date(start);
     d.setDate(start.getDate() + offset);
     readDayEntries(d).forEach(e => {
-      totals[e.group] = (totals[e.group] || 0) + e.grams;
+      addGroupGrams(totals, e);
     });
   }
   return totals;
@@ -1056,7 +1106,7 @@ function buildNutritionAnalysis(days) {
     totals.k += e.k;
     totals.p += e.p;
     totals.c += e.c;
-    groups[e.group] = (groups[e.group] || 0) + e.grams;
+    addGroupGrams(groups, e);
     names[name] = (names[name] || 0) + 1;
     co2ByName[name] = (co2ByName[name] || 0) + e.c;
     nutrientSignalsFor(name).forEach(signal => nutrientSignals[signal]++);

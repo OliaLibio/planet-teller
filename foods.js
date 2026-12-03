@@ -495,6 +495,49 @@ const FOOD_ROWS = [
   ["Kreatin (Pulver)", "sonst", 0, 0, 2, "1 Portion=5", "", "kreatin creatin monohydrat creapure pulver"]
 ];
 
+// Woraus ein Gericht ungefähr besteht (Anteil am Gewicht, wie gegessen) – damit es in der Woche
+// bei Gemüse, Getreide & Co. mitzählt. Gerichte mit Rezept in recipes.js rechnen sich aus den
+// Zutaten; hier stehen nur die übrigen. Grobe Schätzwerte; der Rest ist Soße, Brühe, Fett usw.
+const DISH_SHARES = {
+  "Spaghetti Bolognese (Rind)": {getreide: .45, fleisch: .2, gemuese: .3},
+  "Spaghetti Carbonara": {getreide: .6, fleisch: .12, ei: .1, milch: .1},
+  "Lasagne (Rind)": {getreide: .2, fleisch: .2, gemuese: .25, milch: .25},
+  "Gemüselasagne": {getreide: .2, gemuese: .45, milch: .25},
+  "Tortellini mit Käsefüllung": {getreide: .6, milch: .15, ei: .05, gemuese: .1},
+  "Maultaschen": {getreide: .45, fleisch: .25, ei: .05, gemuese: .1},
+  "Käsespätzle": {getreide: .55, milch: .3, ei: .05, gemuese: .05},
+  "Pizza Margherita": {getreide: .55, milch: .2, gemuese: .15},
+  "Pizza Salami": {getreide: .5, milch: .2, fleisch: .12, gemuese: .12},
+  "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
+  "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
+  "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
+  "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
+  "Currywurst mit Pommes": {getreide: .55, fleisch: .3, gemuese: .05},
+  "Schnitzel mit Pommes": {getreide: .55, fleisch: .35, ei: .03},
+  "Hähnchen mit Reis und Gemüse": {getreide: .4, fleisch: .25, gemuese: .35},
+  "Hähnchen-Curry mit Reis": {getreide: .4, fleisch: .2, gemuese: .25, nuesse: .05},
+  "Rindergulasch mit Nudeln": {getreide: .45, fleisch: .3, gemuese: .15},
+  "Chili con Carne": {fleisch: .2, huelsen: .25, gemuese: .4},
+  "Tofu-Gemüse-Pfanne mit Reis": {getreide: .4, huelsen: .2, gemuese: .35},
+  "Hühnersuppe mit Nudeln": {fleisch: .1, getreide: .15, gemuese: .15},
+  "Risotto mit Pilzen": {getreide: .55, gemuese: .25, milch: .08},
+  "Gemüseauflauf mit Käse": {gemuese: .55, getreide: .15, milch: .2},
+  "Quiche (Gemüse)": {getreide: .25, gemuese: .35, ei: .15, milch: .2},
+  "Lachs mit Kartoffeln und Gemüse": {fisch: .3, getreide: .4, gemuese: .3},
+  "Sushi (gemischt)": {getreide: .7, fisch: .2, gemuese: .05},
+  "Bowl mit Tofu, Reis und Gemüse": {getreide: .35, huelsen: .2, gemuese: .4},
+  "Bowl mit Lachs (Poké)": {getreide: .35, fisch: .2, gemuese: .35},
+  "Wrap mit Hähnchen": {getreide: .35, fleisch: .25, gemuese: .3, milch: .05},
+  "Caesar Salad mit Hähnchen": {gemuese: .5, fleisch: .25, getreide: .1, milch: .05},
+  "Griechischer Salat (mit Feta)": {gemuese: .75, milch: .15},
+  "Belegtes Brötchen mit Käse": {getreide: .6, milch: .3, gemuese: .05},
+  "Belegtes Brötchen mit Wurst": {getreide: .6, fleisch: .3, gemuese: .05},
+  "Brot mit Käse": {getreide: .6, milch: .35},
+  "Brot mit Avocado": {getreide: .5, gemuese: .45},
+  "Brot mit Butter und Marmelade": {getreide: .7, milch: .1},
+  "Müsli mit Joghurt und Obst": {getreide: .2, milch: .5, obst: .25, nuesse: .03}
+};
+
 // Ab hier: aus den Zeilen werden Objekte gebaut.
 function parsePortions(spec, liquid) {
   const unit = liquid ? "ml" : "g";
