@@ -382,10 +382,10 @@ const FOOD_ROWS = [
   ["Kokosdrink", "getraenk", 20, 0.2, 0.7, "1 Glas=200", "", "kokosmilch zum trinken kokos pflanzendrink pflanzenmilch vegan"],
   ["Sojadrink", "getraenk", 40, 3.3, 0.98, "1 Glas=200", "S", "sojamilch pflanzendrink pflanzenmilch vegan"],
   ["Mandeldrink", "getraenk", 25, 0.5, 0.7, "1 Glas=200", "N", "mandelmilch pflanzendrink pflanzenmilch vegan"],
-  // Barista-Drinks: Packungswerte je 100 ml (Richtwerte), CO₂ wie der jeweilige Pflanzendrink.
+  // Barista-Drinks: Herstellerangaben je 100 ml (Alpro-/Oatly-Seiten, REWE, Stand 12/2026), CO₂ wie der jeweilige Pflanzendrink.
   ["Alpro Barista Soja", "getraenk", 42, 3.3, 0.98, "1 Schuss=30;1 Tasse=150;1 Glas=200", "S", "alpro barista soja soya sojadrink sojamilch kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
   ["Alpro Barista Kokos", "getraenk", 33, 1.5, 0.8, "1 Schuss=30;1 Tasse=150;1 Glas=200", "S", "alpro barista coconut kokos kokosdrink soja kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
-  ["Oatly Barista (Haferdrink)", "getraenk", 59, 1.1, 0.8, "1 Schuss=30;1 Tasse=150;1 Glas=200", "G", "oatly barista edition hafer haferdrink hafermilch kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
+  ["Oatly Barista (Haferdrink)", "getraenk", 61, 1.1, 0.8, "1 Schuss=30;1 Tasse=150;1 Glas=200", "G", "oatly barista edition hafer haferdrink hafermilch kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
   ["Reisdrink", "getraenk", 50, 0.1, 1.2, "1 Glas=200", "", "reismilch pflanzendrink pflanzenmilch vegan"],
   ["Kakao / Trinkschokolade", "getraenk", 80, 3.5, 3.4, "1 Tasse=200", "M", "heisse schokolade"],
   ["Wasser (Leitung)", "getraenk", 0, 0, 0, "1 Glas=250", "", "leitungswasser"],
