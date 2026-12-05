@@ -545,11 +545,16 @@ function dishGroupShares(food) {
 
 // Gramm je Wochengruppe für einen Eintrag; Gerichte ohne bekannte Zusammensetzung bleiben „gericht“.
 function entryGroupGrams(e) {
+  if (e.anteile) return sharesToGrams(e.anteile, e.grams); // auch selbst aufgeteilte Einträge
   if (e.group !== "gericht") return {[e.group]: e.grams};
-  const shares = e.anteile || dishGroupShares(foodForEntryName(e.n));
+  const shares = dishGroupShares(foodForEntryName(e.n));
   if (!shares) return {gericht: e.grams};
+  return sharesToGrams(shares, e.grams);
+}
+
+function sharesToGrams(shares, grams) {
   const out = {};
-  Object.entries(shares).forEach(([group, share]) => { out[group] = e.grams * num(share); });
+  Object.entries(shares).forEach(([group, share]) => { if (num(share) > 0) out[group] = grams * num(share); });
   return out;
 }
 
@@ -1612,11 +1617,26 @@ function entryEditHtml(e, i) {
       ${field("p", "Protein (g)", Math.round(e.p * 10) / 10, 0.1)}
       ${field("c", "CO₂ (g)", Math.round(e.c), 1)}
       <div class="hint wide">Änderst du nur die Menge, rechnet die App kcal, Protein und CO₂ passend um. Du kannst die Werte aber auch selbst eintragen.</div>
+      ${entrySplitHtml(e)}
       <div class="wide edit-actions">
         <button type="button" class="btn" data-edit-save>Speichern</button>
         <button type="button" class="btn ghost" data-edit-cancel>Abbrechen</button>
       </div>
     </div>`;
+}
+
+// Gemischte Mahlzeiten (Meze, Teller vom Buffet …): wie viel Gramm zählen in der Woche bei Fleisch, Gemüse usw.?
+function entrySplitHtml(e) {
+  const now = entryGroupGrams(e);
+  const inputs = FOOD_GROUPS.map(g =>
+    `<label>${escapeHtml(g.label)} (g)<input type="text" inputmode="decimal" data-split-group="${g.id}" value="${Math.round(now[g.id] || 0)}"></label>`).join("");
+  const rest = Math.round(now.gericht || 0);
+  return `
+      <details class="wide entry-split">
+        <summary>Aufteilung für die Woche${e.anteile ? " (selbst aufgeteilt)" : ""}</summary>
+        <div class="hint">Bei gemischten Mahlzeiten trägst du hier ein, wie viel davon Fleisch, Gemüse, Brot usw. war. Das ändert nur die Wochenübersicht, nicht kcal, Protein oder CO₂.${rest ? ` Gerade zählen ${rest} g keiner Gruppe.` : ""}</div>
+        <div class="split-grid">${inputs}</div>
+      </details>`;
 }
 
 function openEntryEdit(i) {
@@ -1632,7 +1652,8 @@ function openEntryEdit(i) {
 function onEntryEditInput(ev) {
   const box = ev.target.closest(".entry-edit");
   const field = ev.target.dataset.editField;
-  if (!box || !field) return;
+  if (!box || (!field && !ev.target.dataset.splitGroup)) return;
+  if (ev.target.dataset.splitGroup) { box.dataset.splitTouched = "1"; return; }
   if (field !== "grams") { ev.target.dataset.touched = "1"; return; }
   const e = entries[parseInt(box.dataset.editIndex)];
   const grams = decimalValue(ev.target.value);
@@ -1667,6 +1688,22 @@ async function saveEntryEdit(box) {
     m: Date.now()
   };
   if (box.querySelector('[data-edit-field="c"]').dataset.touched) updated.est = false;
+  if (box.dataset.splitTouched && grams > 0) {
+    // Selbst eingetragene Aufteilung als Anteile speichern (so passt sie auch bei geänderter Menge).
+    const shares = {};
+    box.querySelectorAll("[data-split-group]").forEach(input => {
+      const g = Math.max(0, decimalValue(input.value));
+      if (g > 0) shares[input.dataset.splitGroup] = Math.round(g / grams * 1000) / 1000;
+    });
+    const groups = Object.keys(shares);
+    if (groups.length) {
+      updated.anteile = shares;
+      if (groups.length > 1 && updated.group !== "gericht") updated.group = "gericht";
+      if (groups.length === 1 && FOOD_GROUPS.some(g => g.id === updated.group) && updated.group !== groups[0]) updated.group = groups[0];
+    } else {
+      delete updated.anteile;
+    }
+  }
   entries[i] = updated;
   editingEntryId = null;
   await saveDay(currentDate, entries);

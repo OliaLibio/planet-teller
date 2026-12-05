@@ -171,6 +171,10 @@
   .entry-edit .hint { font-size: 12px; color: var(--ink-faint); line-height: 1.4; }
   .entry-edit .edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .entry-edit .edit-actions .btn { margin-top: 0 !important; }
+  .entry-split summary { cursor: pointer; font-size: 13px; color: var(--ink-soft, var(--ink)); padding: 4px 0; }
+  .entry-split .hint { margin: 6px 0 8px; }
+  .entry-split .split-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 520px) { .entry-split .split-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 520px) { .entry-edit { grid-template-columns: repeat(2, 1fr); } }
   .entry .e-name { font-size: 14px; color: var(--ink); }
   .entry .e-meta { font-size: 11px; color: var(--ink-faint); margin-top: 3px; letter-spacing: 0.04em; }
@@ -759,9 +763,9 @@
   </footer>
 </div>
 
-<script src="./foods.js?v=15"></script>
+<script src="./foods.js?v=16"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=31"></script>
+<script src="./app.js?v=32"></script>
 <script src="./sync.js?v=11"></script>
 </body>
 </html>
