@@ -594,18 +594,9 @@ function render() {
   const total = dayTotals();
   freqMap = buildFrequencyMap();
 
-  document.getElementById("vKcal").textContent = Math.round(total.k);
-  document.getElementById("vProt").textContent = Math.round(total.p);
-  document.getElementById("vCO2").textContent = Math.round(total.c);
-  document.getElementById("tKcal").textContent = targets.kcal;
-  document.getElementById("tProt").textContent = targets.prot;
-  document.getElementById("tCO2").textContent = targets.co2;
+  renderRings();
   updateCalculatedPreview(calculateTargetsFromProfile(profile));
   renderTargetsNote();
-
-  setRing("ringKcal", total.k / targets.kcal, false);
-  setRing("ringProt", total.p / targets.prot, false);
-  setRing("ringCO2", total.c / targets.co2, true); // CO₂: weniger ist besser
 
   const eDiv = document.getElementById("entries");
   if (entries.length === 0) {
@@ -634,6 +625,52 @@ function render() {
   renderWeeklyPlan();
   renderLongTermAnalysis();
   renderDiscover();
+}
+
+// ---------- Ringe oben: Tag oder Woche ----------
+// In „Meine Woche“ und „Auswertung“ zeigen die Ringe den Durchschnitt pro Tag der Woche
+// (Montag bis Sonntag rund um den gewählten Tag), sonst den gewählten Tag.
+const WEEK_RING_VIEWS = ["woche", "auswertung"];
+
+function weekAverages() {
+  const start = startOfWeek(currentDate);
+  const sum = {k: 0, p: 0, c: 0};
+  let days = 0;
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + offset);
+    const list = dateKey(d) === dateKey(currentDate) ? entries : readDayEntries(d);
+    if (!list.length) continue; // Tage ohne Einträge (z. B. die noch kommenden) zählen nicht mit
+    days++;
+    list.forEach(e => { sum.k += e.k; sum.p += e.p; sum.c += e.c; });
+  }
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  const n = Math.max(1, days);
+  return {k: sum.k / n, p: sum.p / n, c: sum.c / n, days, start, end};
+}
+
+function renderRings() {
+  const weekly = WEEK_RING_VIEWS.includes(currentView);
+  const t = weekly ? weekAverages() : dayTotals();
+  document.getElementById("vKcal").textContent = Math.round(t.k);
+  document.getElementById("vProt").textContent = Math.round(t.p);
+  document.getElementById("vCO2").textContent = Math.round(t.c);
+  document.getElementById("tKcal").textContent = targets.kcal;
+  document.getElementById("tProt").textContent = targets.prot;
+  document.getElementById("tCO2").textContent = targets.co2;
+  setRing("ringKcal", t.k / targets.kcal, false);
+  setRing("ringProt", t.p / targets.prot, false);
+  setRing("ringCO2", t.c / targets.co2, true); // CO₂: weniger ist besser
+  const caption = document.getElementById("ringsCaption");
+  if (!caption) return;
+  caption.style.display = weekly ? "" : "none";
+  if (weekly) {
+    const fmt = d => d.toLocaleDateString("de-DE", {day: "numeric", month: "numeric"});
+    caption.textContent = t.days
+      ? `Ø pro Tag in der Woche ${fmt(t.start)}–${fmt(t.end)} · aus ${t.days} ${t.days === 1 ? "Tag" : "Tagen"} mit Einträgen`
+      : `Woche ${fmt(t.start)}–${fmt(t.end)}: noch keine Einträge`;
+  }
 }
 
 function setRing(id, frac, inverse) {
@@ -1753,6 +1790,7 @@ function showView(view, scroll) {
   document.querySelectorAll("#menuPanel [data-view-go]").forEach(b => b.classList.toggle("current", b.dataset.viewGo === view));
   document.querySelector('#quickbar [data-go="heute"]').classList.toggle("active-view", view === "heute");
   try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ohne Merken weiter */ }
+  renderRings(); // Ringe zeigen je nach Bereich den Tag oder den Wochenschnitt
   if (view === "einstellungen") renderBackupInfo();
   if (scroll) {
     const rings = document.querySelector(".rings");
