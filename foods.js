@@ -415,6 +415,8 @@ const FOOD_ROWS = [
   ["Pizza Margherita", "gericht", 240, 10, 2.8, "1 Pizza=330;1 Stück=110", "GM", "vegetarisch"],
   ["Pizza Salami", "gericht", 260, 11, 4.4, "1 Pizza=350;1 Stück=115", "GMT", "wurst", "Pizza Gemüse|Pizza Margherita"],
   ["Pizza Gemüse", "gericht", 220, 9, 2.6, "1 Pizza=380;1 Stück=125", "GM", "vegetarisch verdura"],
+  // Zypriotische/griechische Fleisch-Meze: Grillfleisch, Halloumi, Salat, Dips, Pita (geschätzt)
+  ["Meze mit Fleisch", "gericht", 220, 15, 9, "1 Portion=400;200", "GMT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch halloumi tzatziki pita fleischmeze"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 220, 8, 1.3, "1 Stück=300", "GX", "falafel wrap duerum vegan"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
@@ -516,6 +518,7 @@ const DISH_SHARES = {
   "Pizza Margherita": {getreide: .55, milch: .2, gemuese: .15},
   "Pizza Salami": {getreide: .5, milch: .2, fleisch: .12, gemuese: .12},
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
+  "Meze mit Fleisch": {fleisch: .6, gemuese: .15, getreide: .12, milch: .08},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
