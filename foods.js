@@ -415,8 +415,10 @@ const FOOD_ROWS = [
   ["Pizza Margherita", "gericht", 240, 10, 2.8, "1 Pizza=330;1 Stück=110", "GM", "vegetarisch"],
   ["Pizza Salami", "gericht", 260, 11, 4.4, "1 Pizza=350;1 Stück=115", "GMT", "wurst", "Pizza Gemüse|Pizza Margherita"],
   ["Pizza Gemüse", "gericht", 220, 9, 2.6, "1 Pizza=380;1 Stück=125", "GM", "vegetarisch verdura"],
-  // Zypriotische/griechische Fleisch-Meze: Grillfleisch, Halloumi, Salat, Dips, Pita (geschätzt)
-  ["Meze mit Fleisch", "gericht", 220, 15, 9, "1 Portion=400;200", "GMT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch halloumi tzatziki pita fleischmeze"],
+  // Meze mit Fleisch: 60 % Grillfleisch (Schwein/Hähnchen), 20 % Gemüse/Salat, 20 % Pita.
+  // Werte je 100 g aus diesen Anteilen: 0,6 × (220 kcal, 25 g P, 11 kg CO₂) + 0,2 × Gemüse (60 kcal, 1,5 g P, 0,6)
+  // + 0,2 × Pita (275 kcal, 9 g P, 1,3) ≈ 200 kcal, 17 g Protein, 7 kg CO₂ je kg.
+  ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 220, 8, 1.3, "1 Stück=300", "GX", "falafel wrap duerum vegan"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
@@ -518,7 +520,7 @@ const DISH_SHARES = {
   "Pizza Margherita": {getreide: .55, milch: .2, gemuese: .15},
   "Pizza Salami": {getreide: .5, milch: .2, fleisch: .12, gemuese: .12},
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
-  "Meze mit Fleisch": {fleisch: .6, gemuese: .15, getreide: .12, milch: .08},
+  "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
@@ -547,6 +549,12 @@ const DISH_SHARES = {
   "Brot mit Butter und Marmelade": {getreide: .7, milch: .1},
   "Müsli mit Joghurt und Obst": {getreide: .2, milch: .5, obst: .25, nuesse: .03}
 };
+
+// Eigene oder ältere Einträge mit anderem Namen, die wie ein Gericht aufgeteilt werden sollen
+// (z. B. „Metze“, als Fleisch eingetragen → zählt in der Woche wie „Meze mit Fleisch“).
+const DISH_ALIASES = [
+  [/^(fleisch[ -]?)?me[tz]?z+e(des)?($|[ ,(])/, "Meze mit Fleisch"]
+];
 
 // Ab hier: aus den Zeilen werden Objekte gebaut.
 function parsePortions(spec, liquid) {

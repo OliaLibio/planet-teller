@@ -235,7 +235,7 @@ function scaleFood(food, grams) {
   if (food.co2est) entry.est = 1;
   // Bei Gerichten die Zusammensetzung mitspeichern – so zählt es in der Woche auch dann noch,
   // wenn das Gericht später geändert oder gelöscht wird (z. B. KI-Rezepte).
-  const shares = dishGroupShares(food);
+  const shares = dishGroupShares(food) || aliasShares(food.n);
   if (shares) entry.anteile = shares;
   return entry;
 }
@@ -543,9 +543,19 @@ function dishGroupShares(food) {
   return Object.keys(shares).length ? shares : null;
 }
 
+// Anteile über einen anderen Namen („Metze“ → „Meze mit Fleisch“), siehe DISH_ALIASES in foods.js.
+function aliasShares(name) {
+  if (typeof DISH_ALIASES === "undefined") return null;
+  const key = normalizeFoodName(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
+  const hit = DISH_ALIASES.find(([pattern]) => pattern.test(key));
+  return hit ? dishGroupShares(foodByName(hit[1])) : null;
+}
+
 // Gramm je Wochengruppe für einen Eintrag; Gerichte ohne bekannte Zusammensetzung bleiben „gericht“.
 function entryGroupGrams(e) {
   if (e.anteile) return sharesToGrams(e.anteile, e.grams); // auch selbst aufgeteilte Einträge
+  const alias = aliasShares(e.n);
+  if (alias) return sharesToGrams(alias, e.grams);
   if (e.group !== "gericht") return {[e.group]: e.grams};
   const shares = dishGroupShares(foodForEntryName(e.n));
   if (!shares) return {gericht: e.grams};
