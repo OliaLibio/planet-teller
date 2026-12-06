@@ -164,7 +164,7 @@ function inferGroup(name) {
   if (/lachs|forelle|hering|thun|fisch|\bfish|garnele|makrele|sardine|seafood/.test(t)) return "fisch";
   if (/joghurt|yogurt|yoghurt|quark|skyr|milch|milk|kaese|cheese|feta|mozzarella|butter|sahne|dairy|dairies/.test(t)) return "milch";
   if (/linse|kicher|bohne|hummus|falafel|legume|lentil|\bbeans?\b|huelsenfr/.test(t)) return "huelsen";
-  if (/schoko|chocolate|keks|kuchen|bonbon|gummi|\beis\b|eiscreme|zucker|sugar|riegel|chips|snack|suessigkeit|sweet|marmelade|honig|dessert|pudding/.test(t)) return "suess";
+  if (/schoko|chocolate|keks|kuchen|waffel|pancake|pfannkuchen|crepe|muffin|bonbon|gummi|\beis\b|eiscreme|zucker|sugar|riegel|chips|snack|suessigkeit|sweet|marmelade|honig|dessert|pudding/.test(t)) return "suess";
   if (/brot|broetchen|toast|\breis|rice|pasta|nudel|spaghetti|kartoffel|potato|hafer|quinoa|muesli|cereal|mehl|couscous|bulgur|hirse|getreide|bread/.test(t)) return "getreide";
   if (/apfel|banane|beere|orange|birne|traube|kiwi|mango|ananas|pfirsich|pflaume|kirsche|melone|obst|frucht|fruit/.test(t)) return "obst";
   if (/gemuese|salat|tomate|gurke|brokkoli|zucchini|paprika|spinat|karotte|moehre|kohl|pilz|champignon|zwiebel|kuerbis|vegetable|aubergine|spargel|avocado|mais|erbse/.test(t)) return "gemuese";
@@ -403,6 +403,17 @@ function rememberFood(food) {
     co2est: food.co2est, flags: food.flags, g: food.g, src: food.src
   }));
   persistCustomFoods();
+}
+
+// Eigenes Lebensmittel speichern; gibt es schon eins mit dem Namen, werden seine Werte ersetzt.
+// Eigene Gerichte (mit Zutaten) und Lebensmittel der App-Liste bleiben unangetastet.
+function saveOwnFood(food) {
+  if (FOOD_BY_NAME.has(food.nameNorm)) return false;
+  const existing = customFoods.find(f => f.nameNorm === food.nameNorm);
+  if (existing && existing.src === "rezept") return false;
+  customFoods = customFoods.filter(f => f.nameNorm !== food.nameNorm);
+  rememberFood(food);
+  return true;
 }
 
 function forgetFood(food) {
@@ -1847,7 +1858,10 @@ function updateFreePreview() {
   const grams = parseFloat(document.getElementById("fGrams").value) || 100;
   const match = name ? bestLocalMatch(name) : null;
   const preview = document.getElementById("freePreview");
-  if (match) {
+  const ownKcal = Number.isFinite(parseFloat(document.getElementById("fKcal").value));
+  if (match && ownKcal && normalizeFoodName(name) !== match.nameNorm) {
+    preview.textContent = `Mit deinen eigenen Werten wird „${name}“ als eigenes Lebensmittel gemerkt.`;
+  } else if (match) {
     preview.textContent = `Erkannt als ${match.n}. Bei ${Math.round(grams)} g: ${formatFoodValues(match, grams)}.`;
   } else if (name) {
     preview.textContent = `„${name}“ kenne ich noch nicht. CO₂ schätze ich grob; bitte trage kcal und Protein ein, sonst zählt der Eintrag mit 0. Mit eigenen Werten merke ich mir das Lebensmittel für die Suche.`;
@@ -1856,7 +1870,43 @@ function updateFreePreview() {
   }
 }
 
+function freeFoodFrom(name, group, grams, kcal, protein, co2Grams, manualCo2) {
+  return prepareFood({
+    n: name, group, k100: kcal / grams * 100, p100: (Number.isFinite(protein) ? protein : 0) / grams * 100,
+    co2: co2Grams / grams, co2est: !manualCo2, flags: "", g: Math.round(grams), src: "eigen"
+  });
+}
+
+// „Nur in meine Liste speichern“: Werte merken, ohne etwas als gegessen einzutragen
+// (z. B. selbst gebackene Zitronenwaffeln, Werte je 100 g).
+function saveFreeFoodOnly() {
+  const name = document.getElementById("fName").value.trim();
+  const status = document.getElementById("freeSaveStatus");
+  const kInput = parseFloat(document.getElementById("fKcal").value);
+  if (!name || !Number.isFinite(kInput)) {
+    status.textContent = "Bitte mindestens Name und kcal eintragen (bei leerer Grammzahl gelten die Werte für 100 g).";
+    return;
+  }
+  const grams = parseFloat(document.getElementById("fGrams").value) || 100;
+  const pInput = parseFloat(document.getElementById("fProt").value);
+  const cInput = parseFloat(document.getElementById("fCO2").value);
+  const manualCo2 = Number.isFinite(cInput);
+  const co2Grams = manualCo2 ? cInput : estimateCO2PerKg(name) * grams;
+  const food = freeFoodFrom(name, inferGroup(name), grams, kInput, pInput, co2Grams, manualCo2);
+  if (!saveOwnFood(food)) {
+    status.textContent = `„${name}“ gibt es schon in der App-Liste oder als eigenes Gericht – bitte einen anderen Namen wählen, z. B. „${name} (selbst gemacht)“.`;
+    return;
+  }
+  renderCategoryChips();
+  renderFoodList(document.getElementById("search").value);
+  ["fName", "fGrams", "fKcal", "fProt", "fCO2"].forEach(id => { document.getElementById(id).value = ""; });
+  updateFreePreview();
+  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${food.p100.toFixed(1).replace(".", ",")} g Protein · ${Math.round(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
+  showToast(`✓ ${name} in deiner Liste gespeichert`);
+}
+
 async function addFreeEntry() {
+  document.getElementById("freeSaveStatus").textContent = "";
   const name = document.getElementById("fName").value.trim();
   if (!name) return;
   const grams = parseFloat(document.getElementById("fGrams").value) || 100;
@@ -1866,10 +1916,12 @@ async function addFreeEntry() {
   const pInput = parseFloat(document.getElementById("fProt").value);
   const cInput = parseFloat(document.getElementById("fCO2").value);
   const manualCo2 = Number.isFinite(cInput);
-  const group = match ? match.group : inferGroup(name);
   const sameName = match && normalizeFoodName(name) === match.nameNorm;
+  // Eigene kcal zu einem neuen Namen („Zitronenwaffel“) = eigenes Lebensmittel, nicht das ähnliche aus der Liste.
+  const own = Number.isFinite(kInput) && !sameName;
+  const group = match && !own ? match.group : inferGroup(name);
   const entry = {
-    n: match && !sameName ? `${name} (${match.n})` : (match ? match.n : name),
+    n: own ? name : (match && !sameName ? `${name} (${match.n})` : (match ? match.n : name)),
     u: `${Math.round(grams)} g · frei eingegeben`,
     k: Number.isFinite(kInput) ? kInput : (scaled ? scaled.k : 0),
     p: Number.isFinite(pInput) ? pInput : (scaled ? scaled.p : 0),
@@ -1877,13 +1929,10 @@ async function addFreeEntry() {
     group, grams, v: ENTRY_VERSION, src: "frei"
   };
   if (manualCo2) entry.man = 1;
-  else if (!match) entry.est = 1;
-  // Unbekanntes Lebensmittel mit eigenen Werten für die nächste Suche merken.
-  if (!match && Number.isFinite(kInput) && grams > 0) {
-    rememberFood(prepareFood({
-      n: name, group, k100: kInput / grams * 100, p100: (Number.isFinite(pInput) ? pInput : 0) / grams * 100,
-      co2: entry.c / grams, co2est: !manualCo2, flags: "", g: Math.round(grams), src: "eigen"
-    }));
+  else if (!match || own) entry.est = 1;
+  // Lebensmittel mit eigenen Werten für die nächste Suche merken.
+  if (own && grams > 0) {
+    saveOwnFood(freeFoodFrom(name, group, grams, kInput, pInput, entry.c, manualCo2));
     renderCategoryChips();
     renderFoodList(document.getElementById("search").value);
   }
@@ -3020,8 +3069,9 @@ function setupListeners() {
     renderFoodList(document.getElementById("search").value);
   });
 
-  ["fName", "fGrams"].forEach(id => document.getElementById(id).addEventListener("input", updateFreePreview));
+  ["fName", "fGrams", "fKcal"].forEach(id => document.getElementById(id).addEventListener("input", updateFreePreview));
   document.getElementById("addFree").addEventListener("click", addFreeEntry);
+  document.getElementById("saveFreeOnly").addEventListener("click", saveFreeFoodOnly);
 
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
 

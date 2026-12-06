@@ -527,8 +527,13 @@
           <input type="number" id="fCO2" placeholder="CO₂ g" min="0">
         </div>
         <div class="free-preview" id="freePreview">Wenn der Name bekannt ist, rechne ich kcal, Protein und CO₂ aus der Grammzahl automatisch aus.</div>
-        <div class="hint">Du kannst kcal, Protein oder CO₂ auch selbst überschreiben. Leere Felder werden geschätzt.</div>
-        <button class="btn" id="addFree">Hinzufügen</button>
+        <div class="hint">Du kannst kcal, Protein oder CO₂ auch selbst überschreiben. Leere Felder werden geschätzt. Mit eigenen kcal merkt sich die App das Lebensmittel für die Suche.</div>
+        <div class="backup-row">
+          <button class="btn" id="addFree">Hinzufügen</button>
+          <button class="btn ghost" id="saveFreeOnly">Nur in meine Liste speichern</button>
+        </div>
+        <div class="hint">„Nur speichern“ trägt nichts als gegessen ein – praktisch für Selbstgemachtes: Werte z. B. für 100 g eintragen und später aus der Liste mit deiner Menge wählen.</div>
+        <div class="free-preview" id="freeSaveStatus" aria-live="polite"></div>
       </div>
     </div>
 
@@ -767,7 +772,7 @@
 
 <script src="./foods.js?v=17"></script>
 <script src="./recipes.js?v=9"></script>
-<script src="./app.js?v=34"></script>
+<script src="./app.js?v=35"></script>
 <script src="./sync.js?v=11"></script>
 </body>
 </html>
