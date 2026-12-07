@@ -133,6 +133,7 @@ const FOOD_ROWS = [
   ["Buttermilch", "milch", 37, 3.3, 3.15, "1 Glas=200", "l", "", "milchdrink"],
   ["Kefir", "milch", 50, 3.3, 3.15, "1 Glas=200", "l", "ayran", "milchdrink"],
   ["Sahne", "milch", 290, 2.4, 6, "1 EL=15;50", "l", "schlagsahne kochsahne", "sahne"],
+  ["Smetana 30 %", "milch", 295, 2.4, 6, "1 EL=20;50;100", "", "smetana sauerrahm saure sahne russisch vollfett 30", "sahne"],
   ["Smetana 20 %", "milch", 205, 2.6, 4.5, "1 EL=20;50;100", "", "smetana smetana sauerrahm saure sahne russisch", "sahne"],
   ["Smetana 15 %", "milch", 160, 2.7, 4, "1 EL=20;50;100", "", "smetana sauerrahm saure sahne russisch leicht", "sahne"],
   ["Schmand / Crème fraîche", "milch", 270, 2.5, 6, "1 EL=20", "", "creme fraiche saure sahne", "sahne"],
