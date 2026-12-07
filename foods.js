@@ -222,6 +222,9 @@ const FOOD_ROWS = [
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
   ["Gurke", "gemuese", 12, 0.67, 0.53, "150", "", "salatgurke"],
+  ["Gewürzgurken (Glas)", "gemuese", 25, 0.5, 0.8, "1 Gurke=60;100;3 Gurken=180", "", "essiggurken saure gurken gurken eingelegt pickles cornichons salzgurken glas"],
+  // Emelja „Chrustjaschie“, eingelegt, leicht gesalzen: Packungswerte je 100 g (31 kcal, 0,5 g Eiweiß, 0,9 g Salz); CO₂ wie Gewürzgurken.
+  ["Emelja Gurken leicht gesalzen (Chrustjaschie)", "gemuese", 31, 0.5, 0.8, "1 Gurke=60;100;3 Gurken=180", "", "emelja emela jemelja chrustjaschie khrustjaschie ogurzy malosolnye salzgurken saure gurken gewuerzgurken essiggurken eingelegt russisch glas"],
   ["Salat (Blattsalat)", "gemuese", 14, 1, 0.53, "100", "", "kopfsalat eisbergsalat gruener salat"],
   ["Brokkoli, gegart", "gemuese", 33.3, 2.67, 0.53, "150", "", "broccoli"],
   ["Zucchini", "gemuese", 16.7, 1.33, 0.53, "150", "", ""],
