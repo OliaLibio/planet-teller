@@ -165,6 +165,9 @@ const FOOD_ROWS = [
   ["Veganes Hack (Soja)", "huelsen", 180, 17, 3, "100;1 Portion=125", "S", "fleischersatz hackfleisch vegan"],
   ["Veggie-Burger-Patty", "huelsen", 200, 15, 3, "1 Stück=100", "GS", "fleischersatz vegan vegetarisch bratling"],
   ["Vegane Bratwurst", "huelsen", 220, 15, 3, "1 Stück=80", "GS", "fleischersatz wurst vegan"],
+  // Eigenes Rezept: 200 g rote Linsen, 500 ml Wasser, 100 g Karotte, 50 g Zwiebel, 60 g Kräuter, 80 g Vollkornmehl,
+  // Gewürze, 2 EL Öl → ca. 800 g Masse, 12 Koteletts. Werte je 100 g ohne Herd-Strom (mit Herd ≈ 95 g CO₂).
+  ["Linsen-Kotelett (rote Linsen)", "gericht", 155, 7.7, 0.6, "1 Kotelett=67;2 Koteletts=133;3 Koteletts=200;100", "G", "linsenkotelett linsenbratling bratling frikadelle buletten linsenfrikadelle rote linsen vegan selbst gemacht"],
   ["Falafel", "huelsen", 330, 13, 1.5, "4 Stück=70;100", "GX", "kichererbsen baellchen"],
   ["Sojajoghurt natur", "huelsen", 50, 4, 1.2, "150", "S", "joghurt vegan pflanzlich sojaghurt"],
   ["Proteinpulver (Erbse, vegan)", "huelsen", 380, 78, 4, "1 Portion=30", "", "eiweisspulver shake vegan"],
@@ -530,6 +533,7 @@ const DISH_SHARES = {
   "Pizza Margherita": {getreide: .55, milch: .2, gemuese: .15},
   "Pizza Salami": {getreide: .5, milch: .2, fleisch: .12, gemuese: .12},
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
+  "Linsen-Kotelett (rote Linsen)": {huelsen: .6, gemuese: .25, getreide: .1},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
