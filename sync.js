@@ -1,4 +1,4 @@
-// Planet Teller – Abgleich zwischen Mac und Handy über Supabase.
+// Planet Plate – Abgleich zwischen Mac und Handy über Supabase.
 // -----------------------------------------------------------------------------
 // Jeder Speicherwert der App („mein-tag:2026-11-23“, Profil, Ziele …) wird als eine Zeile
 // in der Tabelle planet_daten gespeichert. Nur die angemeldete Person kann ihre Zeilen

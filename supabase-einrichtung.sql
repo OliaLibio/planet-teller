@@ -1,4 +1,4 @@
--- Planet Teller – einmalige Einrichtung in Supabase
+-- Planet Plate – einmalige Einrichtung in Supabase
 -- In Supabase: links „SQL Editor“ öffnen, alles hier einfügen und auf „Run“ klicken.
 
 -- Eine Tabelle für alle gespeicherten Werte der App (ein Tag = eine Zeile, Profil = eine Zeile …)

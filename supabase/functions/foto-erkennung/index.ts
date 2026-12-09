@@ -1,4 +1,4 @@
-// Planet Teller – Fotoerkennung (Supabase Edge Function, Deno)
+// Planet Plate – Fotoerkennung (Supabase Edge Function, Deno)
 // -----------------------------------------------------------------------------
 // Die App schickt ein verkleinertes Tellerfoto hierher. Die Funktion prüft, ob die
 // Anfrage von einer angemeldeten Person kommt, und fragt dann Claude: Was liegt auf

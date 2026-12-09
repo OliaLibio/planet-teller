@@ -1,4 +1,4 @@
-// Planet Teller – Rezeptvorschläge aus dem Vorrat (Supabase Edge Function, Deno)
+// Planet Plate – Rezeptvorschläge aus dem Vorrat (Supabase Edge Function, Deno)
 // -----------------------------------------------------------------------------
 // Die App schickt, was zu Hause ist, und eine kurze Zusammenfassung des Tages:
 // offene kcal und Protein, CO₂-Rest, Ernährungsweise, Allergien, Vorlieben,

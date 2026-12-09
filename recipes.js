@@ -1,4 +1,4 @@
-// Planet Teller – kurze Rezepte zu den Gerichten, die die App vorschlägt.
+// Planet Plate – kurze Rezepte zu den Gerichten, die die App vorschlägt.
 // -----------------------------------------------------------------------------
 // Schlüssel = Name des Gerichts in foods.js.
 // zutaten: [Name in foods.js, Menge in g/ml für das ganze Rezept, Anzeige (optional)]

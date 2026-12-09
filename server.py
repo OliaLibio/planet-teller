@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planet Teller – kleiner lokaler Server (nur Python-Standardbibliothek).
+"""Planet Plate – kleiner lokaler Server (nur Python-Standardbibliothek).
 
 Start im Projektordner:
     python3 server.py            -> http://127.0.0.1:4173/index.html
@@ -29,7 +29,7 @@ SEARCH_FIELDS = (
     "product_name,product_name_de,brands,nutriments,categories_tags,"
     "allergens_tags,serving_quantity,ecoscore_data,countries_tags"
 )
-USER_AGENT = "PlanetTeller/0.2 (lokale Ernaehrungs-App)"
+USER_AGENT = "PlanetPlate/0.2 (lokale Ernaehrungs-App)"
 CACHE_SECONDS = 24 * 3600
 CACHE_MAX = 300
 _cache = {}
@@ -123,7 +123,7 @@ def main():
     host = "0.0.0.0" if ("--lan" in sys.argv or online_port) else "127.0.0.1"
     handler = partial(Handler, directory=str(ROOT))
     with ThreadingHTTPServer((host, port), handler) as httpd:
-        print(f"Planet Teller läuft: http://127.0.0.1:{port}/index.html  (Beenden mit Strg+C)", flush=True)
+        print(f"Planet Plate läuft: http://127.0.0.1:{port}/index.html  (Beenden mit Strg+C)", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
