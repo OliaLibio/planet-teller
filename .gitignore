@@ -6,4 +6,5 @@ data/
 .claude/
 __pycache__/
 planet-teller-sicherung-*.json
+planet-plate-sicherung-*.json
 .DS_Store

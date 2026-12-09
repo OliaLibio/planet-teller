@@ -1,15 +1,15 @@
-// Planet Teller – Offline-Unterstützung.
+// Planet Plate – Offline-Unterstützung.
 // Online wird immer zuerst die aktuelle Datei geholt (Änderungen sind sofort sichtbar);
 // nur ohne Netz kommt die zuletzt gespeicherte Fassung aus dem Cache.
 // Bei Änderungen an den App-Dateien: CACHE_NAME und das "?v=" in index.html gemeinsam erhöhen.
-const CACHE_NAME = "planet-teller-v49";
+const CACHE_NAME = "planet-plate-v50";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./foods.js?v=21",
-  "./recipes.js?v=9",
-  "./app.js?v=36",
-  "./sync.js?v=11",
+  "./foods.js?v=22",
+  "./recipes.js?v=10",
+  "./app.js?v=37",
+  "./sync.js?v=12",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-180.png",

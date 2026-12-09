@@ -1,4 +1,4 @@
-// Planet Teller – App-Logik (Vanilla JS, kein Build).
+// Planet Plate – App-Logik (Vanilla JS, kein Build).
 // Die Lebensmittel-Daten stehen in foods.js und werden vor dieser Datei geladen.
 
 // ---------- Speicher ----------
@@ -2932,7 +2932,7 @@ function collectBackup() {
     const raw = readStoredValue(key);
     try { data[key] = JSON.parse(raw); } catch (e) { data[key] = raw; }
   });
-  return {app: "planet-teller", format: 1, exportedAt: new Date().toISOString(), data};
+  return {app: "planet-plate", format: 1, exportedAt: new Date().toISOString(), data};
 }
 
 function backupSummary(data) {
@@ -2978,7 +2978,7 @@ function exportBackup() {
   const stamp = dateKey(new Date()).slice(KEY_PREFIX.length);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `planet-teller-sicherung-${stamp}.json`;
+  link.download = `planet-plate-sicherung-${stamp}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -2989,7 +2989,7 @@ function exportBackup() {
 
 function parseBackup(text) {
   const obj = JSON.parse(text);
-  const data = obj && obj.app === "planet-teller" && obj.data ? obj.data : obj;
+  const data = obj && ["planet-plate", "planet-teller"].includes(obj.app) && obj.data ? obj.data : obj; // auch alte Sicherungen (vor der Umbenennung)
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Datei hat nicht das erwartete Format.");
   const clean = {};
   Object.keys(data).forEach(key => {
@@ -3001,7 +3001,7 @@ function parseBackup(text) {
       clean[key] = value;
     }
   });
-  if (!Object.keys(clean).length) throw new Error("In der Datei sind keine Planet-Teller-Daten.");
+  if (!Object.keys(clean).length) throw new Error("In der Datei sind keine Planet-Plate-Daten.");
   return clean;
 }
 

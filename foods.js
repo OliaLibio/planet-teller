@@ -1,4 +1,4 @@
-// Planet Teller – Lebensmittel-Daten
+// Planet Plate – Lebensmittel-Daten
 // -----------------------------------------------------------------------------
 // Jede Zeile: [Name, Gruppe, kcal je 100 g, Protein g je 100 g, kg CO₂e je kg,
 //              Portionen, Merkmale, Suchwörter, Alternativen]

@@ -1,4 +1,4 @@
-# Planet Teller – Online-Betrieb (z. B. Railway).
+# Planet Plate – Online-Betrieb (z. B. Railway).
 # Nur die App-Dateien kommen ins Abbild; Notizen, Sicherungen und Übergabe-Dateien bleiben lokal.
 FROM python:3.12-slim
 WORKDIR /app
