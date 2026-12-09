@@ -152,9 +152,24 @@ function baseEntryName(name) {
 }
 
 // ---------- Gruppen und CO₂ schätzen (nur für freie Einträge und Online-Produkte) ----------
+// Getränke-Wörter nur als ganze Wörter bzw. ohne Fehltreffer: „Chocolate“ enthält „cola“,
+// „Käseplatte“ enthält „latte“, „Wassermelone“ enthält „wasser“ – das sind keine Getränke.
+const DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|\blatte\b|tee\b|saft(?!ig)|juice|wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|\bbier|beer|\bwein|rotwein|weisswein|\bwine|smoothie|beverage|getraenk|drink/;
+// So sah die Erkennung früher aus – damit lassen sich alte Fehltreffer finden und korrigieren.
+const OLD_DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|beer|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/;
+
+// Wurde etwas früher fälschlich als Getränk erkannt (z. B. „Chocolate Cake“), die richtige Gruppe liefern.
+function correctedDrinkGroup(group, name) {
+  if (group !== "getraenk") return null;
+  const t = normalizeSearchText(name);
+  if (!OLD_DRINK_RE.test(t) || DRINK_RE.test(t)) return null;
+  const fixed = inferGroup(name);
+  return fixed !== "getraenk" ? fixed : null;
+}
+
 function inferGroup(name) {
   const t = normalizeSearchText(name);
-  if (/hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|beer|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/.test(t)) return "getraenk";
+  if (DRINK_RE.test(t)) return "getraenk";
   if (/suppe|eintopf|pizza|burger|lasagne|curry|auflauf|\bbowl|\bwrap|sandwich|doener|sushi|fertiggericht|\bmeals?\b|soup/.test(t)) return "gericht";
   if (/tofu|tempeh|seitan/.test(t)) return "huelsen"; // vor den Nüssen: „Räuchertofu Mandel-Sesam“ ist Tofu
   if (/erdnuss|peanut|mandel|almond|walnuss|walnuesse|cashew|haselnuss|haselnuesse|pistaz|pekannuss|macadamia|paranuss|\bnuss|nuesse|\bnuts?\b|chia|leinsamen|kuerbiskern|sonnenblumenkern|sesam|oel\b|margarine|tahin|nussmus/.test(t)) return "nuesse";
@@ -255,6 +270,11 @@ function normalizeEntry(entry) {
   if (!entry || typeof entry !== "object") return null;
   const out = {...entry, n: String(entry.n || "Eintrag"), k: num(entry.k), p: num(entry.p), c: num(entry.c)};
   out.grams = num(entry.grams) || inferGrams(entry.u);
+  const fixedGroup = correctedDrinkGroup(out.group, baseEntryName(out.n));
+  if (fixedGroup) { // z. B. „Chocolate Cake“ war als Getränk in ml gespeichert
+    out.group = fixedGroup;
+    out.u = String(out.u || "").replace(/\bml\b/g, "g");
+  }
   if (num(entry.v) >= ENTRY_VERSION) {
     if (!out.group) out.group = "sonst";
     return out;
@@ -378,7 +398,13 @@ function makeCustomFood(obj) {
 
 function loadCustomFoods() {
   const stored = readJson(CUSTOM_KEY, []);
-  customFoods = Array.isArray(stored) ? stored.filter(o => o && o.n).map(makeCustomFood) : [];
+  let fixed = false;
+  customFoods = Array.isArray(stored) ? stored.filter(o => o && o.n).map(o => {
+    const group = o.src !== "rezept" ? correctedDrinkGroup(o.group, o.n) : null;
+    if (group) { fixed = true; return makeCustomFood({...o, group}); } // war fälschlich ein Getränk (ml)
+    return makeCustomFood(o);
+  }) : [];
+  if (fixed) persistCustomFoods();
 }
 
 function persistCustomFoods() {
