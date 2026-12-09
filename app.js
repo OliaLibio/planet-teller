@@ -21,6 +21,11 @@ const DEFAULT_PROFILE = {
 };
 const ALL_GROUPS = [...FOOD_GROUPS, ...OTHER_GROUPS];
 
+// Eine Nachkommastelle mit deutschem Komma (z. B. „22,5 g Protein“).
+function dec1(x) {
+  return (Number(x) || 0).toFixed(1).replace(".", ",");
+}
+
 function readStoredValue(key) {
   try {
     const value = localStorage.getItem(key);
@@ -257,7 +262,7 @@ function scaleFood(food, grams) {
 
 function formatFoodValues(food, grams) {
   const scaled = scaleFood(food, grams);
-  return `${Math.round(scaled.k)} kcal · ${scaled.p.toFixed(1)} g Protein · ${food.co2est ? "≈ " : ""}${Math.round(scaled.c)} g CO₂`;
+  return `${Math.round(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${Math.round(scaled.c)} g CO₂`;
 }
 
 // Bringt einen gespeicherten Eintrag in die aktuelle Form.
@@ -649,7 +654,7 @@ function render() {
         </div>
         <div class="e-vals">
           <div class="e-val">${Math.round(e.k)}<span>kcal</span></div>
-          <div class="e-val">${e.p.toFixed(1)}<span>g P</span></div>
+          <div class="e-val">${dec1(e.p)}<span>g P</span></div>
           <div class="e-val" ${e.est ? 'title="CO₂ geschätzt"' : ""}>${e.est ? "≈" : ""}${Math.round(e.c)}<span>g CO₂</span></div>
           <button class="del" data-i="${i}" title="Löschen">×</button>
         </div>
@@ -1169,7 +1174,7 @@ function buildNutritionAnalysis(days) {
   const activeDays = history.filter(day => day.entries.length > 0);
   if (activeDays.length < 3) {
     return {
-      rangeText: `${activeDays.length} gespeicherte Tage in den letzten ${days} Tagen.`,
+      rangeText: `${activeDays.length} ${activeDays.length === 1 ? "gespeicherter Tag" : "gespeicherte Tage"} in den letzten ${days} Tagen.`,
       cards: [
         {
           title: "Noch zu wenig Verlauf",
@@ -1278,7 +1283,7 @@ function buildNutritionAnalysis(days) {
     tone: ""
   });
 
-  return {rangeText: `${activeDays.length} gespeicherte Tage in den letzten ${days} Tagen ausgewertet.`, cards};
+  return {rangeText: `${activeDays.length} ${activeDays.length === 1 ? "gespeicherter Tag" : "gespeicherte Tage"} in den letzten ${days} Tagen ausgewertet.`, cards};
 }
 
 function nextRationIdeas(groups, signals) {
@@ -1427,7 +1432,7 @@ function renderFoodList(query) {
     <div class="food-item" data-i="${i}">
       <div>
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${(f.p100 * f.g / 100).toFixed(1)} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂</div>
+        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂</div>
         ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
         ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
       </div>
@@ -1889,6 +1894,8 @@ function updateFreePreview() {
     preview.textContent = `Mit deinen eigenen Werten wird „${name}“ als eigenes Lebensmittel gemerkt.`;
   } else if (match) {
     preview.textContent = `Erkannt als ${match.n}. Bei ${Math.round(grams)} g: ${formatFoodValues(match, grams)}.`;
+  } else if (name && ownKcal) {
+    preview.textContent = `„${name}“ wird mit deinen Werten eingetragen und für die Suche gemerkt. CO₂ schätze ich grob, wenn du keinen Wert einträgst.`;
   } else if (name) {
     preview.textContent = `„${name}“ kenne ich noch nicht. CO₂ schätze ich grob; bitte trage kcal und Protein ein, sonst zählt der Eintrag mit 0. Mit eigenen Werten merke ich mir das Lebensmittel für die Suche.`;
   } else {
@@ -1927,7 +1934,7 @@ function saveFreeFoodOnly() {
   renderFoodList(document.getElementById("search").value);
   ["fName", "fGrams", "fKcal", "fProt", "fCO2"].forEach(id => { document.getElementById(id).value = ""; });
   updateFreePreview();
-  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${food.p100.toFixed(1).replace(".", ",")} g Protein · ${Math.round(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
+  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g Protein · ${Math.round(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
   showToast(`✓ ${name} in deiner Liste gespeichert`);
 }
 
@@ -2029,7 +2036,7 @@ function renderDishBuilder() {
     <div class="dish-item">
       <div>
         <div class="d-name">${escapeHtml(food.n)}</div>
-        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${(food.p100 * grams / 100).toFixed(1)} g P · ${Math.round(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
+        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${dec1((food.p100 * grams / 100))} g P · ${Math.round(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
       </div>
       <input type="number" min="1" step="1" value="${Math.round(grams)}" data-dish-grams="${i}" aria-label="Menge ${escapeHtml(food.n)}">
       <span class="d-unit">${food.liquid ? "ml" : "g"}</span>
@@ -2052,9 +2059,9 @@ function updateDishPreview() {
   const cooked = dishCookedWeight();
   const weight = cooked || t.g;
   const est = t.est ? "≈ " : "";
-  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${t.p.toFixed(1)} g Protein · ${est}${Math.round(t.c)} g CO₂. ` +
-    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(1)} g Protein · ${est}${Math.round(t.c / n)} g CO₂. ` +
-    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${(t.p / weight * 100).toFixed(1).replace(".", ",")} g Protein · ${est}${Math.round(t.c / weight * 100)} g CO₂.`;
+  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${dec1(t.p)} g Protein · ${est}${Math.round(t.c)} g CO₂. ` +
+    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${dec1((t.p / n))} g Protein · ${est}${Math.round(t.c / n)} g CO₂. ` +
+    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${dec1((t.p / weight * 100))} g Protein · ${est}${Math.round(t.c / weight * 100)} g CO₂.`;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(dishItems)});
   warn.textContent = conflicts.length ? `Hinweis: ${conflictText(conflicts)}.` : "";
   warn.style.display = conflicts.length ? "" : "none";
@@ -2072,7 +2079,7 @@ function renderDishResults(query) {
       <div class="food-item" data-dish-add="${escapeHtml(f.n)}">
         <div>
           <div class="name">${escapeHtml(f.n)}</div>
-          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${f.p100.toFixed(1)} g P · ${Math.round(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
+          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
         </div>
         <div class="add">+</div>
       </div>`).join("")
@@ -2092,7 +2099,7 @@ function renderDishList() {
     <div class="entry dish-entry">
       <div>
         <div class="e-name">${escapeHtml(f.n)}</div>
-        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${(f.p100 * f.g / 100).toFixed(1)} g P · ${Math.round(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${f.p100.toFixed(1)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
+        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${Math.round(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
       </div>
       <div class="e-vals">
         <button type="button" class="btn" data-dish-use="${escapeHtml(f.n)}">Eintragen</button>
@@ -2202,7 +2209,7 @@ function scaleLabel(label, factor) {
 // Werte je 100 g (für den gewogenen Teller)
 function per100Text(k, p, c, grams) {
   if (!grams) return "";
-  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${(p / grams * 100).toFixed(1).replace(".", ",")} g Protein · ${Math.round(c / grams * 100)} g CO₂`;
+  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${Math.round(c / grams * 100)} g CO₂`;
 }
 
 function recipeHtml(name) {
@@ -2477,7 +2484,7 @@ function cookCardHtml(r, withDelete) {
       <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
-      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${d.p100.toFixed(1).replace(".", ",")} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * 100)} g CO₂</div>
+      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
       <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
         <input type="number" class="cook-grams" min="1" step="5" value="${d.g}" data-cook-grams="${escapeHtml(r.id)}" aria-label="Gramm auf dem Teller"> g
@@ -2498,7 +2505,7 @@ function renderCookRecipes(data) {
   }
   const cost = num(data.kosten_usd);
   box.innerHTML = cookRecipes.map(r => cookCardHtml(r, false)).join("") +
-  `<div class="pr-meta">${escapeHtml(data.hinweis || "")}${cost ? ` Dieser Vorschlag kostete etwa ${(cost * 100).toFixed(1).replace(".", ",")} US-Cent.` : ""} Werte sind aus den Zutaten berechnet; bei Zutaten außerhalb deiner Liste hat die KI geschätzt. Die Rezepte sind unten unter „Meine Rezeptvorschläge“ gespeichert – auch auf deinen anderen Geräten.</div>`;
+  `<div class="pr-meta">${escapeHtml(data.hinweis || "")}${cost ? ` Dieser Vorschlag kostete etwa ${dec1((cost * 100))} US-Cent.` : ""} Werte sind aus den Zutaten berechnet; bei Zutaten außerhalb deiner Liste hat die KI geschätzt. Die Rezepte sind unten unter „Meine Rezeptvorschläge“ gespeichert – auch auf deinen anderen Geräten.</div>`;
 }
 
 // Liste aller gespeicherten Vorschläge (neueste zuerst), jeweils zum Aufklappen.
@@ -2673,7 +2680,7 @@ function renderPhotoSuggestions(data) {
         <input type="checkbox" data-pr-check="${i}" ${item.on ? "checked" : ""}>
         <div>
           <div class="pr-name">${escapeHtml(item.name)}</div>
-          <div class="pr-info" data-pr-info="${i}">${Math.round(v.k)} kcal · ${v.p.toFixed(1)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${source}${unsure}</div>
+          <div class="pr-info" data-pr-info="${i}">${Math.round(v.k)} kcal · ${dec1(v.p)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${source}${unsure}</div>
           ${item.hinweis ? `<div class="pr-info">${escapeHtml(item.hinweis)}</div>` : ""}
           ${conflicts.length ? `<div class="pr-info pr-unsure">Achtung: ${escapeHtml(conflictText(conflicts))}</div>` : ""}
         </div>
@@ -2685,7 +2692,7 @@ function renderPhotoSuggestions(data) {
       <button type="button" class="btn" id="photoAddAll">Ausgewählte eintragen</button>
       <button type="button" class="btn ghost" id="photoDiscard">Verwerfen</button>
     </div>
-    <div class="pr-meta">Mengen sind Schätzungen – bitte anpassen, wenn du mehr oder weniger gegessen hast.${cost ? ` Diese Erkennung kostete etwa ${cost < 0.01 ? "unter 1 Cent" : (cost * 100).toFixed(1).replace(".", ",") + " US-Cent"}.` : ""}</div>`;
+    <div class="pr-meta">Mengen sind Schätzungen – bitte anpassen, wenn du mehr oder weniger gegessen hast.${cost ? ` Diese Erkennung kostete etwa ${cost < 0.01 ? "unter 1 Cent" : dec1((cost * 100)) + " US-Cent"}.` : ""}</div>`;
   updatePhotoTotals();
 }
 
@@ -2696,13 +2703,13 @@ function updatePhotoTotals() {
     const info = document.querySelector(`[data-pr-info="${i}"]`);
     if (info) {
       const rest = info.innerHTML.split(" · ").slice(3).join(" · ");
-      info.innerHTML = `${Math.round(v.k)} kcal · ${v.p.toFixed(1)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${rest}`;
+      info.innerHTML = `${Math.round(v.k)} kcal · ${dec1(v.p)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${rest}`;
     }
     if (!item.on) return;
     k += v.k; p += v.p; c += v.c; count++;
   });
   const totals = document.getElementById("photoTotals");
-  if (totals) totals.textContent = `Zusammen (${count} ausgewählt): ${Math.round(k)} kcal · ${p.toFixed(1)} g Protein · ${Math.round(c)} g CO₂`;
+  if (totals) totals.textContent = `Zusammen (${count} ausgewählt): ${Math.round(k)} kcal · ${dec1(p)} g Protein · ${Math.round(c)} g CO₂`;
 }
 
 async function addPhotoSuggestions() {
@@ -2842,7 +2849,7 @@ function renderBalanceSuggestions() {
       <p>${escapeHtml(meal.note)}</p>
       ${BALANCE_HOWTO[meal.title] ? `<p class="recipe-note">So geht's: ${escapeHtml(BALANCE_HOWTO[meal.title])}</p>` : ""}
       <div class="suggestion-foot">
-        <div class="suggestion-values">${Math.round(meal.k)} kcal · ${meal.p.toFixed(1)} g Protein · ${Math.round(meal.c)} g CO₂
+        <div class="suggestion-values">${Math.round(meal.k)} kcal · ${dec1(meal.p)} g Protein · ${Math.round(meal.c)} g CO₂
           <span class="${meal.fits ? "fit-ok" : "fit-over"}">${meal.fits ? "· passt in dein CO₂-Budget" : `· ${meal.over} g über deinem CO₂-Rest`}</span></div>
         <button class="btn add-suggestion" data-i="${index}">Übernehmen</button>
       </div>
