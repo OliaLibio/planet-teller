@@ -227,6 +227,10 @@ const FOOD_ROWS = [
   // Eigenes Rezept: ~400 g Kartoffeln, ~400 g Süßkartoffeln, etwas Karotte, Zwiebel, Knoblauch, ~3 EL Olivenöl,
   // im Ofen gebacken (~20 % Wasserverlust). Werte je 100 g fertig.
   ["Ofenkartoffeln & Süßkartoffeln", "gericht", 125, 2, 0.75, "1 Portion=250;100", "", "ofenkartoffeln suesskartoffeln kartoffeln aus dem ofen ofengemuese wedges blech olivenoel vegan selbst gemacht"],
+  // Eigenes Rezept (Dezember 2026): 500 g Garnelen (Cocktail Shrimps, geschält), ~500 g gekochte Kartoffeln, ~200 g gekochte Karotten,
+  // ~250 g Emelja-Gurken, 1 Dose Erbsen (~265 g abgetropft), 4 gekochte Eier, ~200 g Hellmann's Light. Zusammen ~2,15 kg.
+  // Werte aus den Zutaten der Liste; das CO₂ kommt zu ~80 % von den Garnelen.
+  ["Olivier mit Garnelen", "gericht", 96, 7, 5.7, "1 Portion=250;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
   ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes kartoffel karotten zucchini olivenoel"],
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
@@ -322,6 +326,8 @@ const FOOD_ROWS = [
   ["Sonnenblumenöl", "nuesse", 900, 0, 3.6, "1 EL=10;1 TL=4", "l", "oel pflanzenoel"],
   ["Margarine", "nuesse", 720, 0.2, 2.5, "10", "", "pflanzliche butter streichfett"],
   ["Mayonnaise", "nuesse", 700, 1, 3.5, "1 EL=15", "E", "mayo remoulade"],
+  // Hellmann's Light: Packungswerte je 100 g (264 kcal, unter 0,5 g Eiweiß); CO₂ geschätzt (etwa halb so viel Öl wie normale Mayo).
+  ["Mayonnaise light (Hellmann's Light)", "nuesse", 264, 0.5, 2, "1 EL=15;100", "E", "mayo light leicht hellmanns hellmann salatmayonnaise remoulade"],
   ["Kokosmilch (Dose)", "nuesse", 190, 1.8, 2.5, "100;1 Dose=400", "l", "kokos kokosmilch dose cremig vollfett kochen"],
   ["Kokosmilch light (Dose)", "nuesse", 75, 0.7, 1.5, "100;1 Dose=400", "l", "kokos kokosmilch leicht fettreduziert dose kochen"],
   ["Oliven", "nuesse", 145, 1, 1.5, "30", "", ""],
@@ -541,6 +547,7 @@ const DISH_SHARES = {
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
   "Linsen-Kotelett (rote Linsen)": {huelsen: .6, gemuese: .25, getreide: .1},
   "Ofenkartoffeln & Süßkartoffeln": {getreide: .8, gemuese: .15, nuesse: .04},
+  "Olivier mit Garnelen": {gemuese: .33, fisch: .23, getreide: .23, ei: .11, nuesse: .09},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
