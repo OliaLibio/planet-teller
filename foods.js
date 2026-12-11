@@ -102,7 +102,8 @@ const FOOD_ROWS = [
   ["Fischstäbchen", "fisch", 200, 12, 1.8, "1 Stück=30;5 Stück=150", "G", ""],
   ["Makrele, geräuchert", "fisch", 300, 21, 1.5, "100", "", ""],
   ["Sardinen (Dose)", "fisch", 210, 24, 1.5, "100;1 Dose=90", "", ""],
-  ["Garnelen", "fisch", 90, 19, 5, "100", "K", "shrimps krabben scampi"],
+  // Garnelen bewusst höher (10): Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet.
+  ["Garnelen", "fisch", 90, 19, 10, "100", "K", "shrimps krabben scampi"],
 
   // ---------------- Eier ----------------
   ["Ei, gekocht (1 Stück, ~60 g)", "ei", 150, 11.7, 4.7, "1 Stück=60", "", "eier fruehstuecksei hartgekocht"],
@@ -230,8 +231,8 @@ const FOOD_ROWS = [
   ["Ofenkartoffeln & Süßkartoffeln", "gericht", 125, 2, 0.75, "1 Portion=250;100", "", "ofenkartoffeln suesskartoffeln kartoffeln aus dem ofen ofengemuese wedges blech olivenoel vegan selbst gemacht"],
   // Eigenes Rezept (Dezember 2026): 500 g Garnelen (Cocktail Shrimps, geschält), ~500 g gekochte Kartoffeln, ~200 g gekochte Karotten,
   // ~250 g Emelja-Gurken, 1 Dose Erbsen (~265 g abgetropft), 4 gekochte Eier, ~200 g Hellmann's Light. Zusammen ~2,15 kg.
-  // Werte aus den Zutaten der Liste (Garnelen mit 5 kg CO₂/kg); das CO₂ kommt gut zur Hälfte von den Garnelen. Ergibt ~8 Portionen.
-  ["Olivier mit Garnelen", "gericht", 96, 7, 2.2, "1 Portion=270;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
+  // Werte aus den Zutaten der Liste (Garnelen mit 10 kg CO₂/kg); das CO₂ kommt zu ~70 % von den Garnelen. Ergibt ~8 Portionen.
+  ["Olivier mit Garnelen", "gericht", 96, 7, 3.4, "1 Portion=270;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
   ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes kartoffel karotten zucchini olivenoel"],
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
