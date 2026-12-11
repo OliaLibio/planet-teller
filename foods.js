@@ -50,7 +50,7 @@ const ALLERGENS = [
 
 // Wofür ein Lebensmittel steht – daraus entstehen die Tauschideen.
 const ALT_ROLES = {
-  protein: ["Linsen, gekocht", "Tofu, natur", "Kichererbsen, gekocht", "Räuchertofu", "Kidneybohnen (Dose)", "Tempeh", "Seitan", "Ei, gekocht (1 Stück, ~60 g)"],
+  protein: ["Linsen, gekocht", "Tofu, natur", "Seelachsfilet, gebraten", "Kichererbsen, gekocht", "Räuchertofu", "Kidneybohnen (Dose)", "Tempeh", "Seitan", "Ei, gekocht (1 Stück, ~60 g)"],
   aufschnitt: ["Hummus", "Räuchertofu", "Avocado", "Erdnussbutter", "Ei, gekocht (1 Stück, ~60 g)"],
   fisch: ["Räuchertofu", "Tofu, natur", "Linsen, gekocht", "Walnüsse", "Leinsamen"],
   milchdrink: ["Hafermilch", "Sojadrink", "Mandeldrink"],
@@ -92,16 +92,18 @@ const FOOD_ROWS = [
   ["Ente, gebraten", "fleisch", 340, 19, 9.9, "100;1 Portion=150", "", "gefluegel gans"],
 
   // ---------------- Fisch ----------------
-  ["Lachs, gebraten", "fisch", 200, 25, 8, "100;1 Filet=150", "", "lachsfilet"],
-  ["Forelle", "fisch", 120, 21, 5, "100;1 Filet=150", "", ""],
-  ["Hering", "fisch", 200, 18, 5, "100", "", "matjes bismarck"],
-  ["Thunfisch (Dose)", "fisch", 130, 26, 8, "100;1 Dose=130", "", "tuna"],
-  ["Räucherlachs", "fisch", 180, 22, 8, "50", "", "lachs geraeuchert"],
-  ["Seelachsfilet, gebraten", "fisch", 110, 22, 5, "100;1 Filet=150", "", "kabeljau dorsch weissfisch"],
-  ["Fischstäbchen", "fisch", 200, 12, 5, "1 Stück=30;5 Stück=150", "G", ""],
-  ["Makrele, geräuchert", "fisch", 300, 21, 5, "100", "", ""],
-  ["Sardinen (Dose)", "fisch", 210, 24, 5, "100;1 Dose=90", "", ""],
-  ["Garnelen", "fisch", 90, 19, 20, "100", "K", "shrimps krabben scampi"],
+  // Fisch & Meeresfrüchte: CO₂ bewusst am unteren Ende der Studien (Fokus der App: Flächen und Wälder; Fisch braucht kaum Ackerland).
+  ["Lachs, gebraten", "fisch", 200, 25, 4, "100;1 Filet=150", "", "lachsfilet"],
+  ["Forelle", "fisch", 120, 21, 3, "100;1 Filet=150", "", ""],
+  ["Hering", "fisch", 200, 18, 1.3, "100", "", "matjes bismarck"],
+  ["Thunfisch (Dose)", "fisch", 130, 26, 2.5, "100;1 Dose=130", "", "tuna"],
+  ["Räucherlachs", "fisch", 180, 22, 4.5, "50", "", "lachs geraeuchert"],
+  ["Seelachsfilet, gebraten", "fisch", 110, 22, 1.8, "100;1 Filet=150", "", "kabeljau dorsch weissfisch"],
+  ["Fischstäbchen", "fisch", 200, 12, 1.8, "1 Stück=30;5 Stück=150", "G", ""],
+  ["Makrele, geräuchert", "fisch", 300, 21, 1.5, "100", "", ""],
+  ["Sardinen (Dose)", "fisch", 210, 24, 1.5, "100;1 Dose=90", "", ""],
+  // Garnelen bewusst höher (10): Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet.
+  ["Garnelen", "fisch", 90, 19, 10, "100", "K", "shrimps krabben scampi"],
 
   // ---------------- Eier ----------------
   ["Ei, gekocht (1 Stück, ~60 g)", "ei", 150, 11.7, 4.7, "1 Stück=60", "", "eier fruehstuecksei hartgekocht"],
@@ -229,8 +231,8 @@ const FOOD_ROWS = [
   ["Ofenkartoffeln & Süßkartoffeln", "gericht", 125, 2, 0.75, "1 Portion=250;100", "", "ofenkartoffeln suesskartoffeln kartoffeln aus dem ofen ofengemuese wedges blech olivenoel vegan selbst gemacht"],
   // Eigenes Rezept (Dezember 2026): 500 g Garnelen (Cocktail Shrimps, geschält), ~500 g gekochte Kartoffeln, ~200 g gekochte Karotten,
   // ~250 g Emelja-Gurken, 1 Dose Erbsen (~265 g abgetropft), 4 gekochte Eier, ~200 g Hellmann's Light. Zusammen ~2,15 kg.
-  // Werte aus den Zutaten der Liste; das CO₂ kommt zu ~80 % von den Garnelen.
-  ["Olivier mit Garnelen", "gericht", 96, 7, 5.7, "1 Portion=250;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
+  // Werte aus den Zutaten der Liste (Garnelen mit 10 kg CO₂/kg); das CO₂ kommt zu ~70 % von den Garnelen. Ergibt ~8 Portionen.
+  ["Olivier mit Garnelen", "gericht", 96, 7, 3.4, "1 Portion=270;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
   ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes kartoffel karotten zucchini olivenoel"],
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
@@ -471,11 +473,11 @@ const FOOD_ROWS = [
   ["Quiche (Gemüse)", "gericht", 230, 7.5, 3, "1 Stück=150", "GME", "gemuesequiche tarte"],
   ["Kartoffeln mit Kräuterquark", "gericht", 95, 5.5, 1.45, "1 Teller=400", "M", "pellkartoffeln quark"],
   ["Kartoffelpuffer", "gericht", 200, 3, 1, "1 Stück=60", "GE", "reibekuchen roesti"],
-  ["Lachs mit Kartoffeln und Gemüse", "gericht", 120, 8.5, 3, "1 Teller=400", "F", "fisch"],
-  ["Sushi (gemischt)", "gericht", 150, 6, 3, "1 Portion=240;1 Stück=30", "FS", "fisch reis maki nigiri", "Sushi vegetarisch"],
+  ["Lachs mit Kartoffeln und Gemüse", "gericht", 120, 8.5, 1.8, "1 Teller=400", "F", "fisch"],
+  ["Sushi (gemischt)", "gericht", 150, 6, 2.2, "1 Portion=240;1 Stück=30", "FS", "fisch reis maki nigiri", "Sushi vegetarisch"],
   ["Sushi vegetarisch", "gericht", 140, 3, 1.3, "1 Portion=240;1 Stück=30", "GS", "gurke avocado maki vegan"],
   ["Bowl mit Tofu, Reis und Gemüse", "gericht", 130, 6, 1.6, "1 Schale=400", "SX", "buddha bowl vegan"],
-  ["Bowl mit Lachs (Poké)", "gericht", 150, 8, 3, "1 Schale=400", "FSX", "poke fisch reis", "Bowl mit Tofu, Reis und Gemüse"],
+  ["Bowl mit Lachs (Poké)", "gericht", 150, 8, 2.2, "1 Schale=400", "FSX", "poke fisch reis", "Bowl mit Tofu, Reis und Gemüse"],
   ["Wrap mit Hähnchen", "gericht", 200, 11, 3.5, "1 Stück=250", "GT", "huhn chicken"],
   ["Wrap mit Gemüse und Hummus", "gericht", 190, 6, 1.1, "1 Stück=250", "GX", "vegan"],
   ["Caesar Salad mit Hähnchen", "gericht", 150, 10, 3.5, "1 Portion=300", "GMEFT", "salat huhn"],

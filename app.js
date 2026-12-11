@@ -199,9 +199,9 @@ function estimateCO2PerKg(name) {
   if (/lamm|lamb/.test(t)) return 39.7;
   if (/schwein|pork|salami|schinken|wurst|wuerst|sausage|speck|bacon/.test(t)) return 12.3;
   if (/haehn|huhn|huehn|chicken|pute|turkey|gefluegel|poultry/.test(t)) return 9.9;
-  if (/garnele|shrimp|prawn|crustacean/.test(t)) return 20;
-  if (/lachs|salmon|thun|tuna/.test(t)) return 8;
-  if (/fisch|\bfish|forelle|hering|seafood/.test(t)) return 5;
+  if (/garnele|shrimp|prawn|crustacean/.test(t)) return 10; // Mangroven für Zuchtteiche
+  if (/lachs|salmon|thun|tuna/.test(t)) return 4;
+  if (/fisch|\bfish|forelle|hering|seafood/.test(t)) return 2;
   if (/\bei\b|\beier\b|\beggs?\b/.test(t)) return 4.7;
   if (/erdnuss|peanut/.test(t)) return 3.23;
   if (/butter/.test(t) && !/buttermilch|nuss/.test(t)) return 12;
