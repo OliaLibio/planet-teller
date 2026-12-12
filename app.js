@@ -718,6 +718,328 @@ function renderRings() {
       ? `Ø pro Tag in der Woche ${fmt(t.start)}–${fmt(t.end)} · aus ${t.days} ${t.days === 1 ? "Tag" : "Tagen"} mit Einträgen`
       : `Woche ${fmt(t.start)}–${fmt(t.end)}: noch keine Einträge`;
   }
+  renderGauges();
+  if (currentView === "auswertung") renderTrend();
+}
+
+// ---------- Bewertung: grün (hervorragend), blau (ganz okay), rot (nicht gut) ----------
+// Bereiche als Anteil vom Ziel. Kalorien: zu wenig und zu viel sind beide nicht gut.
+const RATE_ZONES = {
+  k: {max: 1.5, zones: [[0, .75, "bad"], [.75, .9, "ok"], [.9, 1.1, "good"], [1.1, 1.25, "ok"], [1.25, 1.5, "bad"]]},
+  p: {max: 1.5, zones: [[0, .8, "bad"], [.8, 1, "ok"], [1, 1.5, "good"]]},
+  c: {max: 2, zones: [[0, 1, "good"], [1, 1.3, "ok"], [1.3, 2, "bad"]]}
+};
+const RATE_LABEL = {good: "hervorragend", ok: "ganz okay", bad: "nicht gut", idle: "läuft noch"};
+const METRIC_INFO = {
+  k: {label: "Kalorien", short: "Energie", unit: "kcal", target: () => targets.kcal},
+  p: {label: "Protein", short: "Protein", unit: "g", target: () => targets.prot},
+  c: {label: "CO₂", short: "Erde", unit: "g CO₂", target: () => targets.co2}
+};
+
+function rateValue(metric, value, running) {
+  const target = METRIC_INFO[metric].target();
+  if (!(target > 0)) return "idle";
+  const ratio = value / target;
+  const zone = RATE_ZONES[metric].zones.find(([a, b]) => ratio < b) || RATE_ZONES[metric].zones[RATE_ZONES[metric].zones.length - 1];
+  // Am laufenden Tag ist „zu wenig“ noch kein schlechtes Zeichen.
+  if (running && metric !== "c" && zone[2] !== "good" && ratio < 1) return "idle";
+  return zone[2];
+}
+
+function arcPoint(cx, cy, r, t) {
+  const a = Math.PI * (1 - t); // t = 0 links, t = 1 rechts, oben herum
+  return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+}
+
+function arcPath(cx, cy, r, t0, t1) {
+  const [x0, y0] = arcPoint(cx, cy, r, t0);
+  const [x1, y1] = arcPoint(cx, cy, r, t1);
+  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+
+function gaugeSvg(metric, value, rate) {
+  const {max, zones} = RATE_ZONES[metric];
+  const target = METRIC_INFO[metric].target();
+  const cx = 60, cy = 58, r = 46, gap = 0.012;
+  const segs = zones.map(([a, b, z]) =>
+    `<path d="${arcPath(cx, cy, r, a / max + gap, b / max - gap)}" stroke="var(--${z})" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.9"/>`).join("");
+  const t = Math.max(0, Math.min(1, target > 0 ? value / target / max : 0));
+  const [mx, my] = arcPoint(cx, cy, r, t);
+  const color = rate === "idle" ? "var(--idle)" : `var(--${rate})`;
+  return `<svg viewBox="0 0 120 70" role="img" aria-label="${METRIC_INFO[metric].label}: ${RATE_LABEL[rate]}">
+    ${segs}
+    <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#fff" stroke="${color}" stroke-width="3.5"/>
+    <text x="60" y="52" text-anchor="middle" font-family="Fraunces, serif" font-size="20" fill="var(--ink)">${Math.round(value)}</text>
+    <text x="60" y="66" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" fill="var(--ink-faint)">von ${target} ${METRIC_INFO[metric].unit}</text>
+  </svg>`;
+}
+
+// Summen aller gespeicherten Tage (nur Tage mit Einträgen), sortiert nach Datum.
+function collectDayTotals() {
+  const days = new Map();
+  const shownKey = dateKey(currentDate);
+  const add = (d, list) => {
+    if (!list.length) return;
+    const t = list.reduce((s, e) => ({k: s.k + (e.k || 0), p: s.p + (e.p || 0), c: s.c + (e.c || 0)}), {k: 0, p: 0, c: 0});
+    days.set(dateKey(d), {date: d, ...t, n: list.length});
+  };
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const m = /^mein-tag:(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+      if (!m || key === shownKey) continue;
+      const d = new Date(+m[1], +m[2] - 1, +m[3]);
+      add(d, readDayEntries(d));
+    }
+  } catch (e) { /* ohne Speicher: nur der gezeigte Tag */ }
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  add(shown, entries);
+  return [...days.values()].sort((a, b) => a.date - b.date);
+}
+
+let gaugeMode = "woche";
+function gaugeData() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  const shownIsToday = shown.getTime() === today.getTime();
+  if (gaugeMode === "tag") {
+    const t = dayTotals();
+    return {values: t, running: shownIsToday, days: entries.length ? 1 : 0, list: []};
+  }
+  if (gaugeMode === "vortag") {
+    const d = new Date(shown); d.setDate(d.getDate() - 1);
+    const list = readDayEntries(d);
+    const t = list.reduce((s, e) => ({k: s.k + e.k, p: s.p + e.p, c: s.c + e.c}), {k: 0, p: 0, c: 0});
+    return {values: t, running: false, days: list.length ? 1 : 0, list: []};
+  }
+  // Ø 7 Tage: abgeschlossene Tage; der laufende heutige Tag zählt noch nicht mit.
+  const end = new Date(shown); if (shownIsToday) end.setDate(end.getDate() - 1);
+  const start = new Date(end); start.setDate(start.getDate() - 6);
+  const list = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dayList = dateKey(d) === dateKey(shown) ? entries : readDayEntries(d);
+    if (!dayList.length) continue;
+    list.push(dayList.reduce((s, e) => ({...s, k: s.k + e.k, p: s.p + e.p, c: s.c + e.c}), {date: new Date(d), k: 0, p: 0, c: 0}));
+  }
+  const sum = list.reduce((s, d) => ({k: s.k + d.k, p: s.p + d.p, c: s.c + d.c}), {k: 0, p: 0, c: 0});
+  const n = list.length || 1;
+  return {values: {k: sum.k / n, p: sum.p / n, c: sum.c / n}, running: false, days: list.length, list};
+}
+
+function renderGauges() {
+  const box = document.getElementById("gauges");
+  if (!box) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  const diff = Math.round((shown - today) / 86400000);
+  const fmt = d => d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "numeric"});
+  const prev = new Date(shown); prev.setDate(prev.getDate() - 1);
+  const labels = {tag: diff === 0 ? "Heute" : fmt(shown), vortag: diff === 0 ? "Gestern" : fmt(prev), woche: "Ø 7 Tage"};
+  document.querySelectorAll("#gaugeMode [data-gauge-mode]").forEach(b => {
+    b.textContent = labels[b.dataset.gaugeMode];
+    b.classList.toggle("active", b.dataset.gaugeMode === gaugeMode);
+  });
+  let data = gaugeData();
+  let fallback = false;
+  if (gaugeMode === "woche" && !data.days && entries.length) {
+    // Noch keine abgeschlossenen Tage: vorerst den gezeigten Tag bewerten.
+    const keep = gaugeMode; gaugeMode = "tag"; data = gaugeData(); gaugeMode = keep; fallback = true;
+  }
+  const text = document.getElementById("gaugeText");
+  if (!data.days) {
+    box.innerHTML = ["k", "p", "c"].map(m => `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, 0, "idle")}<div class="g-rate rate-idle">keine Daten</div></div>`).join("");
+    text.textContent = gaugeMode === "woche" ? "In den letzten 7 Tagen gibt es noch keine Einträge." : "An diesem Tag gibt es noch keine Einträge.";
+    return;
+  }
+  const rates = {};
+  box.innerHTML = ["k", "p", "c"].map(m => {
+    const rate = rateValue(m, data.values[m], data.running);
+    rates[m] = rate;
+    return `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, data.values[m], rate)}<div class="g-rate rate-${rate}">${RATE_LABEL[rate]}</div></div>`;
+  }).join("");
+  text.textContent = (fallback ? "Noch keine abgeschlossenen Tage in den letzten 7 Tagen – hier siehst du erst einmal diesen Tag. " : "") +
+    (fallback ? gaugeSentence({...data, list: []}, rates).replace(/^Durchschnitt[^.]*\. /, "") : gaugeSentence(data, rates));
+}
+
+function gaugeSentence(data, rates) {
+  const parts = [];
+  if (gaugeMode === "woche") {
+    parts.push(`Durchschnitt aus ${data.days} ${data.days === 1 ? "Tag" : "Tagen"} mit Einträgen.`);
+    const count = (m, test) => data.list.filter(d => test(d[m] / METRIC_INFO[m].target())).length;
+    const low = count("p", r => r < 0.8);
+    const over = count("c", r => r > 1);
+    const kOff = count("k", r => r < 0.75 || r > 1.25);
+    if (over) parts.push(`CO₂ an ${over} von ${data.days} Tagen über dem Budget.`);
+    if (low) parts.push(`Protein an ${low} von ${data.days} Tagen deutlich unter dem Ziel.`);
+    if (kOff) parts.push(`Kalorien an ${kOff} von ${data.days} Tagen weit weg vom Ziel.`);
+  }
+  const good = ["k", "p", "c"].filter(m => rates[m] === "good").length;
+  if (data.running && Object.values(rates).includes("idle")) parts.push("Der Tag läuft noch – Kalorien und Protein bewerte ich erst richtig, wenn mehr eingetragen ist.");
+  else if (good === 3) parts.push("Alles im grünen Bereich – richtig gut!");
+  else if (rates.c === "good" && good >= 2) parts.push("Gut für dich und für die Erde.");
+  else if (rates.c === "bad") parts.push("Das CO₂ ist hoch: Hülsenfrüchte, Gemüse oder Fisch statt Fleisch und Käse helfen am meisten.");
+  return parts.join(" ");
+}
+
+// ---------- Verlauf: Tage, Wochen, Monate ----------
+let trendMetric = "k";
+let trendPeriod = "tag";
+let trendItems = [];
+
+function trendBuckets() {
+  const days = collectDayTotals();
+  if (!days.length) return [];
+  const fmtDay = d => d.toLocaleDateString("de-DE", {day: "numeric", month: "numeric"});
+  if (trendPeriod === "tag") {
+    // Jeder Kalendertag der letzten 90 Tage bis heute; Tage ohne Einträge bleiben leer.
+    const byKey = new Map(days.map(d => [dateKey(d.date), d]));
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const first = new Date(Math.max(days[0].date, today - 89 * 86400000)); first.setHours(0, 0, 0, 0);
+    const out = [];
+    for (let d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
+      const hit = byKey.get(dateKey(d));
+      out.push({date: new Date(d), top: d.toLocaleDateString("de-DE", {weekday: "short"}).replace(".", ""), bottom: fmtDay(d),
+        title: d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"}),
+        k: hit ? hit.k : 0, p: hit ? hit.p : 0, c: hit ? hit.c : 0, days: hit ? 1 : 0, running: dateKey(d) === dateKey(today)});
+    }
+    return out;
+  }
+  const groups = new Map();
+  const todayKey = dateKey(new Date());
+  days.forEach(d => {
+    if (dateKey(d.date) === todayKey) return; // der laufende Tag verfälscht sonst den Schnitt
+    const start = trendPeriod === "woche" ? startOfWeek(d.date) : new Date(d.date.getFullYear(), d.date.getMonth(), 1);
+    const key = start.getTime();
+    if (!groups.has(key)) groups.set(key, {start, k: 0, p: 0, c: 0, days: 0});
+    const g = groups.get(key);
+    g.k += d.k; g.p += d.p; g.c += d.c; g.days++;
+  });
+  return [...groups.values()].sort((a, b) => a.start - b.start).map(g => {
+    const n = g.days || 1;
+    const item = {date: g.start, k: g.k / n, p: g.p / n, c: g.c / n, days: g.days};
+    if (trendPeriod === "woche") {
+      const end = new Date(g.start); end.setDate(end.getDate() + 6);
+      const kw = isoWeek(g.start);
+      Object.assign(item, {top: "KW", bottom: String(kw), title: `Woche ${fmtDay(g.start)}–${fmtDay(end)} (KW ${kw})`});
+    } else {
+      Object.assign(item, {top: g.start.toLocaleDateString("de-DE", {month: "short"}).replace(".", ""), bottom: String(g.start.getFullYear()).slice(2),
+        title: g.start.toLocaleDateString("de-DE", {month: "long", year: "numeric"})});
+    }
+    return item;
+  });
+}
+
+function isoWeek(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+}
+
+function renderTrend() {
+  const box = document.getElementById("trendScroll");
+  if (!box) return;
+  document.querySelectorAll("#trendMetric [data-trend-metric]").forEach(b => b.classList.toggle("active", b.dataset.trendMetric === trendMetric));
+  document.querySelectorAll("#trendPeriod [data-trend-period]").forEach(b => b.classList.toggle("active", b.dataset.trendPeriod === trendPeriod));
+  trendItems = trendBuckets();
+  const detail = document.getElementById("trendDetail");
+  if (!trendItems.some(it => it.days)) {
+    box.innerHTML = '<div class="trend-empty">Noch keine gespeicherten Tage. Sobald du Essen einträgst, wächst hier dein Verlauf.</div>';
+    detail.hidden = true;
+    return;
+  }
+  const m = trendMetric;
+  const target = METRIC_INFO[m].target();
+  const barW = 30, gap = 12, left = 8, top = 26, chartH = 150, bottomH = 34;
+  const width = Math.max(left * 2 + trendItems.length * (barW + gap), box.clientWidth || 320);
+  const maxV = Math.max(target * 1.3, ...trendItems.map(it => it[m])) || 1;
+  const y = v => top + chartH - (v / maxV) * chartH;
+  const x = i => left + i * (barW + gap);
+  const fmtV = v => m === "p" ? Math.round(v) : v >= 10000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(v);
+  let bars = "";
+  trendItems.forEach((it, i) => {
+    const bx = x(i);
+    const labels = `<text x="${bx + barW / 2}" y="${top + chartH + 14}" text-anchor="middle" font-size="10" fill="var(--ink-soft)">${escapeHtml(it.top)}</text>
+      <text x="${bx + barW / 2}" y="${top + chartH + 27}" text-anchor="middle" font-size="9.5" fill="var(--ink-faint)">${escapeHtml(it.bottom)}</text>`;
+    if (!it.days) {
+      bars += `<g>${`<rect x="${bx}" y="${top + chartH - 3}" width="${barW}" height="3" rx="1.5" fill="var(--line)"/>`}${labels}</g>`;
+      return;
+    }
+    const rate = rateValue(m, it[m], it.running);
+    const color = rate === "idle" ? "var(--idle)" : `var(--${rate})`;
+    const h = Math.max(4, top + chartH - y(it[m]));
+    bars += `<g class="bar-group" data-trend-i="${i}">
+      <rect x="${bx - gap / 2}" y="${top - 20}" width="${barW + gap}" height="${chartH + 50}" fill="transparent"/>
+      <rect class="trend-bar" x="${bx}" y="${top + chartH - h}" width="${barW}" height="${h}" rx="8" fill="${color}"/>
+      <text x="${bx + barW / 2}" y="${top + chartH - h - 6}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="#fff" stroke-width="3" paint-order="stroke">${fmtV(it[m])}</text>
+      ${labels}</g>`;
+  });
+  // Gleitender Durchschnitt über Tage mit Daten (7 Tage, 4 Wochen, 3 Monate)
+  const windowSize = {tag: 7, woche: 4, monat: 3}[trendPeriod];
+  const pts = [];
+  const withData = trendItems.map((it, i) => ({it, i})).filter(o => o.it.days && !o.it.running);
+  withData.forEach((o, j) => {
+    const slice = withData.slice(Math.max(0, j - windowSize + 1), j + 1);
+    const avg = slice.reduce((s, q) => s + q.it[m], 0) / slice.length;
+    pts.push(`${(x(o.i) + barW / 2).toFixed(1)},${y(avg).toFixed(1)}`);
+  });
+  const trendLine = pts.length >= 3 ? `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="1 5" stroke-linejoin="round" stroke-linecap="round" opacity="0.6"/>` : "";
+  const ty = y(target);
+  const targetLine = `<line x1="0" x2="${width}" y1="${ty}" y2="${ty}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 4"/>`;
+  const targetLabel = `<text x="${width - 4}" y="${ty - 4}" text-anchor="end" font-size="9" fill="var(--ink-soft)" stroke="#fff" stroke-width="3" paint-order="stroke">Ziel ${target}</text>`;
+  box.innerHTML = `<svg width="${width}" height="${top + chartH + bottomH}" viewBox="0 0 ${width} ${top + chartH + bottomH}" font-family="Inter, sans-serif">${targetLine}${trendLine}${bars}${targetLabel}</svg>`;
+  box.scrollLeft = box.scrollWidth; // neueste Werte rechts sichtbar
+  detail.hidden = true;
+}
+
+function showTrendDetail(i) {
+  const it = trendItems[i];
+  const detail = document.getElementById("trendDetail");
+  if (!it || !it.days) { detail.hidden = true; return; }
+  document.querySelectorAll("#trendScroll .bar-group").forEach(g => g.style.opacity = g.dataset.trendI === String(i) ? "1" : "0.45");
+  const chip = m => {
+    const rate = rateValue(m, it[m], it.running);
+    return `<span class="chip">${METRIC_INFO[m].label}: <b>${m === "p" ? dec1(it[m]) : Math.round(it[m])} ${METRIC_INFO[m].unit}</b> · <span class="rate-${rate}">${RATE_LABEL[rate]}</span></span>`;
+  };
+  const sub = trendPeriod === "tag" ? (it.running ? "Heute (läuft noch)" : "") : `Ø pro Tag aus ${it.days} ${it.days === 1 ? "Tag" : "Tagen"} mit Einträgen`;
+  detail.innerHTML = `<strong>${escapeHtml(it.title)}</strong>${sub ? `<br>${escapeHtml(sub)}` : ""}
+    <div class="chips">${chip("k")}${chip("p")}${chip("c")}</div>
+    ${trendPeriod === "tag" ? `<button type="button" class="btn" data-open-day="${dateKey(it.date).slice(KEY_PREFIX.length)}">Diesen Tag öffnen</button>` : ""}`;
+  detail.hidden = false;
+}
+
+async function openDayFromTrend(iso) {
+  const [yy, mm, dd] = iso.split("-").map(Number);
+  currentDate = new Date(yy, mm - 1, dd);
+  await refreshDay();
+  showView("heute");
+  window.scrollTo(0, 0);
+}
+
+function setupGaugesAndTrend() {
+  document.getElementById("gaugeMode").addEventListener("click", e => {
+    const b = e.target.closest("[data-gauge-mode]");
+    if (!b) return;
+    gaugeMode = b.dataset.gaugeMode;
+    renderGauges();
+  });
+  document.getElementById("trendMetric").addEventListener("click", e => {
+    const b = e.target.closest("[data-trend-metric]");
+    if (b) { trendMetric = b.dataset.trendMetric; renderTrend(); }
+  });
+  document.getElementById("trendPeriod").addEventListener("click", e => {
+    const b = e.target.closest("[data-trend-period]");
+    if (b) { trendPeriod = b.dataset.trendPeriod; renderTrend(); }
+  });
+  document.getElementById("trendScroll").addEventListener("click", e => {
+    const g = e.target.closest("[data-trend-i]");
+    if (g) showTrendDetail(parseInt(g.dataset.trendI));
+  });
+  document.getElementById("trendDetail").addEventListener("click", e => {
+    const b = e.target.closest("[data-open-day]");
+    if (b) openDayFromTrend(b.dataset.openDay);
+  });
 }
 
 function setRing(id, frac, inverse) {
@@ -3058,6 +3380,7 @@ function setupListeners() {
     document.getElementById("search").focus(); // gleich das Nächste tippen
   });
   document.getElementById("runAnalysis").addEventListener("click", renderLongTermAnalysis);
+  setupGaugesAndTrend();
 
   document.getElementById("catChips").addEventListener("click", e => {
     const chip = e.target.closest("[data-cat]");
