@@ -443,10 +443,11 @@ const FOOD_ROWS = [
   // Werte je 100 g aus diesen Anteilen: 0,6 × (220 kcal, 25 g P, 11 kg CO₂) + 0,2 × Gemüse (60 kcal, 1,5 g P, 0,6)
   // + 0,2 × Pita (275 kcal, 9 g P, 1,3) ≈ 200 kcal, 17 g Protein, 7 kg CO₂ je kg.
   ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze", "Meze vegetarisch"],
-  // Meze vegetarisch (Beispiel aus einer Taverne, 1 Portion ~400 g): Salat mit Olivenöl, etwas Halloumi, Kichererbsen mit Tahin,
-  // Quinoa mit Roter Bete und Apfel, Tzatziki, Ofenkartoffeln, Pilze, gefüllte Paprika (Reis), Tirokafteri (Feta-Dip).
-  // Werte aus diesen Zutaten der Liste. Merkmale laut Speisekarte: Weizen, Sesam, Erdnuss, Walnuss, Milch.
-  ["Meze vegetarisch", "gericht", 130, 4.6, 2.1, "1 Portion=400;200", "GMNPX", "meze mezze mese metze mezedes vegetarisch veggie zypern griechisch halloumi tzatziki kichererbsen tahini quinoa rote bete gefuellte paprika pilze tirokafteri ofenkartoffeln"],
+  // Meze vegetarisch nach der Speisekarte einer Taverne (Probierportion von allem, ~400 g je Person):
+  // kalt: Agora-Salat, Kichererbsensalat mit Tahin, Tzatziki, Bulgur mit Roter Bete und Apfel, Tirokafteri mit Pastelaki;
+  // warm: vegetarische Moussaka, Ofenkartoffeln, gefüllte Paprika, Pilze mit Kräutern, Spinat-Cannelloni; dazu etwas Halloumi.
+  // Werte aus diesen Zutaten der Liste. Merkmale laut Speisekarte: Weizen, Sesam, Sellerie, Erdnuss, Walnuss, Milch; Ei wahrscheinlich (Béchamel, Nudeln).
+  ["Meze vegetarisch", "gericht", 135, 4.7, 2.1, "1 Portion=400;200", "GMENPX", "meze mezze mese metze mezedes vegetarisch veggie zypern griechisch halloumi tzatziki kichererbsen tahini bulgur rote bete gefuellte paprika pilze tirokafteri ofenkartoffeln moussaka cannelloni spinat"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 220, 8, 1.3, "1 Stück=300", "GX", "falafel wrap duerum vegan"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
@@ -555,7 +556,7 @@ const DISH_SHARES = {
   "Ofenkartoffeln & Süßkartoffeln": {getreide: .8, gemuese: .15, nuesse: .04},
   "Olivier mit Garnelen": {gemuese: .33, fisch: .23, getreide: .23, ei: .11, nuesse: .09},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
-  "Meze vegetarisch": {gemuese: .46, getreide: .19, milch: .17, huelsen: .11, nuesse: .06, obst: .02},
+  "Meze vegetarisch": {gemuese: .42, getreide: .24, milch: .19, huelsen: .07, nuesse: .06, obst: .01},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
