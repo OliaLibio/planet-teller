@@ -451,6 +451,17 @@
   .trend-detail .chip b { font-weight: 600; }
   .trend-detail .btn { margin-top: 10px; padding: 8px 12px; }
   .trend-note { font-size: 11px; color: var(--ink-faint); margin-top: 8px; line-height: 1.45; }
+
+  /* ⓘ Warum so viel CO₂? */
+  .co2-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 6px; padding: 0; border-radius: 50%; border: 1.4px solid var(--violet); background: none; color: var(--violet); font-family: 'Fraunces', serif; font-style: italic; font-weight: 600; font-size: 11px; line-height: 1; vertical-align: 1px; cursor: pointer; }
+  button.co2-info::before { content: ''; position: absolute; inset: -9px; }
+  .co2-why { margin-top: 7px; padding: 9px 11px; background: #f3f0fd; border-radius: 10px; font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .co2-why b { color: var(--ink); font-weight: 600; }
+  .entry { flex-wrap: wrap; }
+  .entry > .co2-why { flex-basis: 100%; }
+  .entry > div:first-child { flex: 1 1 0; min-width: 0; }
+  .nowrap { white-space: nowrap; }
+  .co2-why .co2-info { margin: 0 4px 0 0; vertical-align: -3px; }
 </style>
 </head>
 <body>
@@ -562,6 +573,7 @@
       <div class="portion-panel" id="portionPanel">
         <div class="portion-title" id="portionName">Lebensmittel auswählen</div>
         <div class="portion-warn" id="portionWarn" style="display:none;"></div>
+        <div class="co2-why" id="portionWhy" style="display:none;"></div>
         <div class="portion-meta" id="portionPreview">Menge eingeben, dann wird automatisch umgerechnet.</div>
         <div class="chip-row" id="portionChips"></div>
         <div class="portion-row">
@@ -850,7 +862,7 @@
   </footer>
 </div>
 
-<script src="./foods.js?v=26"></script>
+<script src="./foods.js?v=27"></script>
 <script src="./recipes.js?v=10"></script>
 <script src="./app.js?v=41"></script>
 <script src="./sync.js?v=12"></script>

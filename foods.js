@@ -594,6 +594,23 @@ const DISH_ALIASES = [
   [/^(?=.*(veg|ohne fleisch))(veg\w*[ -]?)?me[tz]?z+e(des)?($|[ ,(])/, "Meze vegetarisch"]
 ];
 
+// Kurze Erklärung (ⓘ), warum ein Lebensmittel viel CO₂ hat. Gilt ab CO2_INFO_MIN kg CO₂ je kg.
+// Reihenfolge zählt: der erste Treffer im Namen (oder in den Suchwörtern) gewinnt.
+const CO2_INFO_MIN = 5;
+const CO2_REASONS = [
+  [/garnele|shrimp|krabbe|scampi|prawn/, "Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet. Mangroven speichern besonders viel Kohlenstoff im Boden."],
+  [/proteinriegel/, "Proteinriegel enthalten meist Milcheiweiß und Schokolade – beides braucht viel Fläche: Futter für Kühe und Kakaoplantagen, für die oft Regenwald weicht."],
+  [/schoko|kakao|praline|rocher|dominostein|brownie|nougat/, "Kakao wächst in den Tropen. Für neue Kakaoplantagen wird oft Regenwald abgeholzt, vor allem in Westafrika."],
+  [/lamm|schaf(?!s?kaese)/, "Schafe und Lämmer brauchen viel Weidefläche und stoßen beim Verdauen Methan aus, ein starkes Treibhausgas."],
+  [/rind|beef|steak|roastbeef|kalb|chili con carne|gulasch|bolognese|frikadelle|hackfleisch|burger/, "Rinder brauchen sehr viel Fläche für Weiden und Futter – dafür wird oft Wald gerodet, z. B. Regenwald in Südamerika. Außerdem stoßen sie beim Verdauen Methan aus, ein starkes Treibhausgas."],
+  [/kaese|butter|sahne|smetana|schmand|creme|mascarpone|ricotta|halloumi|feta|mozzarella|parmesan|camembert|brie|whey|molke/, "Für Käse, Butter und Sahne braucht man viel Milch (für 1 kg Käse etwa 10 Liter, für 1 kg Butter über 20 Liter). Kühe brauchen Weiden und Futterflächen und stoßen Methan aus."],
+  [/schwein|salami|schinken|wurst|bacon|speck|leberkaese|lyoner|schnitzel/, "Schweine fressen viel Getreide und Soja. Für das Futter braucht es große Ackerflächen, und für Soja wird in Südamerika oft Wald gerodet."],
+  [/haehn|huhn|huehn|pute|ente|chicken|gefluegel|nugget/, "Hühner und Puten fressen viel Soja und Getreide. Für Futter-Soja werden in Südamerika Wälder und Savannen gerodet."],
+  [/kollagen|collagen/, "Kollagen wird aus Haut und Knochen von Rindern, Schweinen oder Fischen gewonnen und trägt den Fußabdruck der Tierhaltung mit."],
+  [/olivenoel/, "Für 1 Liter Olivenöl braucht man rund 5 kg Oliven, die Haine brauchen viel Fläche, Wasser und Dünger. Pro Löffel ist es aber nur wenig."],
+  [/fleisch|grill|souvlaki|doener|kebab/, "Fleisch braucht viel Futter und damit viel Ackerfläche – dafür werden weltweit Wälder gerodet."]
+];
+
 // Ab hier: aus den Zeilen werden Objekte gebaut.
 function parsePortions(spec, liquid) {
   const unit = liquid ? "ml" : "g";

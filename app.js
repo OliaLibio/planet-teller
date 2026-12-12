@@ -655,7 +655,7 @@ function render() {
       <div class="entry ${editingEntryId === e.id ? "editing" : ""}" data-entry="${i}" title="Antippen zum Ändern">
         <div>
           <div class="e-name">${escapeHtml(e.n)}</div>
-          <div class="e-meta">${escapeHtml(e.u || "")} · ${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}</div>
+          <div class="e-meta">${escapeHtml(e.u || "")} · <span class="nowrap">${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}${co2InfoButton(foodForEntryName(e.n))}</span></div>
         </div>
         <div class="e-vals">
           <div class="e-val">${Math.round(e.k)}<span>kcal</span></div>
@@ -663,6 +663,7 @@ function render() {
           <div class="e-val" ${e.est ? 'title="CO₂ geschätzt"' : ""}>${e.est ? "≈" : ""}${Math.round(e.c)}<span>g CO₂</span></div>
           <button class="del" data-i="${i}" title="Löschen">×</button>
         </div>
+        ${co2InfoText(foodForEntryName(e.n))}
       </div>${editingEntryId === e.id ? entryEditHtml(e, i) : ""}`).join("");
   }
 
@@ -720,6 +721,26 @@ function renderRings() {
   }
   renderGauges();
   if (currentView === "auswertung") renderTrend();
+}
+
+// ---------- ⓘ Warum so viel CO₂? ----------
+function co2Reason(food) {
+  if (!food || !(food.co2 >= CO2_INFO_MIN) || typeof CO2_REASONS === "undefined") return "";
+  const text = normalizeSearchText(`${food.n} ${food.tags || ""}`);
+  const hit = CO2_REASONS.find(([pattern]) => pattern.test(text));
+  if (hit) return hit[1];
+  if (food.group === "fleisch" || String(food.flags || "").includes("T")) return CO2_REASONS[CO2_REASONS.length - 1][1];
+  if (food.group === "milch") return CO2_REASONS.find(([pattern]) => pattern.test("kaese"))[1];
+  return "";
+}
+
+function co2InfoButton(food) {
+  return co2Reason(food) ? '<button type="button" class="co2-info" aria-label="Warum so viel CO₂?" title="Warum so viel CO₂?">i</button>' : "";
+}
+
+function co2InfoText(food) {
+  const reason = co2Reason(food);
+  return reason ? `<div class="co2-why" hidden><b>Warum so viel CO₂?</b> ${escapeHtml(reason)}</div>` : "";
 }
 
 // ---------- Bewertung: grün (hervorragend), blau (ganz okay), rot (nicht gut) ----------
@@ -1759,7 +1780,8 @@ function renderFoodList(query) {
     <div class="food-item" data-i="${i}">
       <div>
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂</div>
+        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂${co2InfoButton(f)}</div>
+        ${co2InfoText(f)}
         ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
         ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
       </div>
@@ -1960,6 +1982,10 @@ function selectFood(food) {
   const unit = food.liquid ? "ml" : "g";
   document.getElementById("portionPanel").classList.add("active");
   document.getElementById("portionName").textContent = food.n;
+  const why = document.getElementById("portionWhy");
+  const reason = co2Reason(food);
+  why.innerHTML = reason ? `<span class="co2-info" aria-hidden="true">i</span> <b>Warum so viel CO₂?</b> ${escapeHtml(reason)}` : "";
+  why.style.display = reason ? "" : "none";
   document.getElementById("portionGrams").value = food.g;
   document.getElementById("portionUnit").textContent = food.liquid ? "ml getrunken" : "Gramm gegessen";
   const conflicts = foodConflicts(food);
@@ -3381,6 +3407,16 @@ function setupListeners() {
   });
   document.getElementById("runAnalysis").addEventListener("click", renderLongTermAnalysis);
   setupGaugesAndTrend();
+  // ⓘ antippen: Erklärung auf- und zuklappen, ohne den Eintrag oder das Lebensmittel zu öffnen.
+  document.addEventListener("click", e => {
+    const button = e.target.closest("button.co2-info");
+    if (!button) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const host = button.closest(".food-item, .entry");
+    const why = host && host.querySelector(".co2-why");
+    if (why) why.hidden = !why.hidden;
+  }, true);
 
   document.getElementById("catChips").addEventListener("click", e => {
     const chip = e.target.closest("[data-cat]");
