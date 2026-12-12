@@ -667,8 +667,10 @@ function foodEmoji(name, group) {
 
 // CO₂ als kleine farbige Pille: Farbe nach CO₂ je kg Lebensmittel (≤ 2 grün, ≤ 5 blau, sonst rot)
 function co2Class(perKg) { return perKg <= 2 ? "good" : perKg <= 5 ? "ok" : "bad"; }
+// CO₂ immer in Gramm – „2.500 g“ wirkt stärker als „2,5 kg“ (Wunsch der Nutzerin)
+function gCO2(grams) { return Math.round(grams).toLocaleString("de-DE"); }
 function co2Amount(grams) {
-  return grams >= 100 ? `${dec1(grams / 1000)} kg` : `${Math.round(grams)} g`;
+  return `${gCO2(grams)} g`;
 }
 function co2PillHtml(grams, perKg, est) {
   return `<span class="co2-pill ${co2Class(perKg)}"${est ? ' title="CO₂ geschätzt"' : ""}>${est ? "≈" : ""}${co2Amount(grams)}</span>`;
@@ -744,10 +746,10 @@ function renderRings() {
   const t = weekly ? weekAverages() : dayTotals();
   document.getElementById("vKcal").textContent = Math.round(t.k).toLocaleString("de-DE");
   document.getElementById("vProt").textContent = Math.round(t.p);
-  document.getElementById("vCO2").textContent = dec1(t.c / 1000);
+  document.getElementById("vCO2").textContent = gCO2(t.c);
   document.getElementById("tKcal").textContent = Number(targets.kcal).toLocaleString("de-DE");
   document.getElementById("tProt").textContent = targets.prot;
-  document.getElementById("tCO2").textContent = dec1(targets.co2 / 1000);
+  document.getElementById("tCO2").textContent = gCO2(targets.co2);
   setRing("ringKcal", t.k / targets.kcal, false);
   setRing("ringProt", t.p / targets.prot, false);
   setRing("ringCO2", t.c / targets.co2, true); // CO₂: weniger ist besser
@@ -832,8 +834,8 @@ function gaugeSvg(metric, value, rate) {
   return `<svg viewBox="0 0 120 70" role="img" aria-label="${METRIC_INFO[metric].label}: ${RATE_LABEL[rate]}">
     ${segs}
     <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#fff" stroke="${color}" stroke-width="3.5"/>
-    <text x="60" y="52" text-anchor="middle" font-family="Fraunces, serif" font-size="20" fill="var(--ink)">${Math.round(value)}</text>
-    <text x="60" y="66" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" fill="var(--ink-faint)">von ${target} ${METRIC_INFO[metric].unit}</text>
+    <text x="60" y="52" text-anchor="middle" font-family="Fraunces, serif" font-size="20" fill="var(--ink)">${Math.round(value).toLocaleString("de-DE")}</text>
+    <text x="60" y="66" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" fill="var(--ink-faint)">von ${Number(target).toLocaleString("de-DE")} ${METRIC_INFO[metric].unit}</text>
   </svg>`;
 }
 
@@ -2289,7 +2291,7 @@ function renderWeekDots() {
     const isToday = dateKey(d) === todayKey;
     const rate = list.length ? rateValue("c", c, isToday) : "";
     const label = d.toLocaleDateString("de-DE", {weekday: "short"}).replace(".", "");
-    const title = list.length ? `${label}: ${dec1(c / 1000)} kg CO₂, ${RATE_LABEL[rate] || ""}` : `${label}: keine Einträge`;
+    const title = list.length ? `${label}: ${gCO2(c)} g CO₂, ${RATE_LABEL[rate] || ""}` : `${label}: keine Einträge`;
     return `<button type="button" class="${isToday ? "today" : ""}" data-open-day="${dateKey(d).slice(KEY_PREFIX.length)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="${rate === "idle" ? "" : rate}"></i>${label}</button>`;
   }).join("");
 }
@@ -2313,7 +2315,7 @@ function renderAvgBars() {
   const rows = [
     ["k", "🔥 Energie", avg("k"), targets.kcal, v => `${Math.round(v).toLocaleString("de-DE")} von ${Number(targets.kcal).toLocaleString("de-DE")} kcal`],
     ["p", "💪 Protein", avg("p"), targets.prot, v => `${Math.round(v)} von ${targets.prot} g`],
-    ["c", "🌍 CO₂", avg("c"), targets.co2, v => `${dec1(v / 1000)} von ${dec1(targets.co2 / 1000)} kg`]
+    ["c", "🌍 CO₂", avg("c"), targets.co2, v => `${gCO2(v)} von ${gCO2(targets.co2)} g`]
   ];
   box.innerHTML = rows.map(([m, label, v, target, text]) => {
     const pct = target ? v / target : 0;
@@ -2368,7 +2370,7 @@ function renderCO2Groups() {
     return;
   }
   const animal = ANIMAL_GROUPS.reduce((s, g) => s + (byGroup[g] || 0), 0);
-  lead.textContent = `Letzte 7 Tage: ${dec1(total / 1000)} kg CO₂. Davon ${Math.round(animal / total * 100)} % aus Fleisch, Fisch, Milch und Eiern.`;
+  lead.textContent = `Letzte 7 Tage: ${gCO2(total)} g CO₂. Davon ${Math.round(animal / total * 100)} % aus Fleisch, Fisch, Milch und Eiern.`;
   const rows = Object.entries(byGroup).filter(([, c]) => c >= 1).sort((a, b) => b[1] - a[1]);
   const max = rows[0][1];
   box.innerHTML = rows.map(([g, c]) => `<div class="hbar"><span class="hb-name">${GROUP_EMOJI[g] || "🍽️"} ${escapeHtml(groupLabel(g))}</span><span class="hb-val">${co2Amount(c)}</span>
