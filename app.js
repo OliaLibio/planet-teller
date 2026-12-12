@@ -9,6 +9,7 @@ const PREFS_KEY = "mein-tag-prefs";
 const CUSTOM_KEY = "mein-tag-foods";      // gemerkte Online-Produkte und eigene Lebensmittel
 const BACKUP_INFO_KEY = "mein-tag-backup-info";
 const ALL_KEYS_PREFIX = "mein-tag";
+let heuteTitle = "Heute"; // Überschrift auf „Heute“: Heute, Gestern oder Datum
 const ENTRY_VERSION = 2;                  // Einträge ab Version 2 tragen feste Gruppe und festen CO₂-Wert
 const memoryStore = new Map();
 let storageFailed = false;
@@ -511,6 +512,7 @@ function renderAll() {
   renderSavedRecipes();
   const pantryField = document.getElementById("pantryIn");
   if (pantryField && document.activeElement !== pantryField) pantryField.value = readJson(PANTRY_KEY, "") || "";
+  renderPantryChips();
 }
 
 async function refreshDay() {
@@ -531,7 +533,10 @@ function updateDateLabel() {
   else if (diff === -1) label = "Gestern";
   else if (diff === 1) label = "Morgen";
   else label = currentDate.toLocaleDateString("de-DE", opts);
-  document.getElementById("dateLabel").textContent = label;
+  // Überschrift „Heute“/„Gestern“/Datum, darunter klein das volle Datum mit Pfeilen
+  document.getElementById("dateLabel").textContent = currentDate.toLocaleDateString("de-DE", opts);
+  heuteTitle = label;
+  if (currentView === "heute") document.getElementById("viewTitle").textContent = label;
   document.getElementById("toToday").style.display = diff === 0 ? "none" : "";
   const tellerDay = document.getElementById("tellerDay");
   if (tellerDay) tellerDay.textContent = diff === 0 ? "Heute" : diff === -1 ? "Gestern" : `Am ${currentDate.toLocaleDateString("de-DE", {day: "numeric", month: "long"})}`;
@@ -633,6 +638,42 @@ function weeklyTotals() {
   return totals;
 }
 
+// ---------- Bildchen für Lebensmittel ----------
+const FOOD_EMOJI = [
+  [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
+  [/curry|dal\b|masala/, "🍛"], [/pasta|spaghetti|nudel|lasagne|pesto|bolognese/, "🍝"], [/sushi|poke/, "🍣"],
+  [/wrap|burrito|doener|kebab/, "🌯"], [/falafel|hummus/, "🧆"], [/pizza/, "🍕"], [/burger/, "🍔"],
+  [/reis|risotto/, "🍚"], [/pommes|kartoffel|puffer/, "🥔"], [/brot|broetchen|toast|sandwich/, "🍞"],
+  [/kaffee|cappuccino|espresso|latte/, "☕"], [/\btee\b/, "🍵"], [/wein|bier|sekt/, "🍷"],
+  [/banane/, "🍌"], [/apfel/, "🍎"], [/birne/, "🍐"], [/beere|erdbeer|himbeer|heidelbeer/, "🫐"], [/orange|mandarine|clementine/, "🍊"],
+  [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/mango|ananas/, "🥭"], [/tomate|passata/, "🍅"], [/gurke/, "🥒"],
+  [/karotte|moehre/, "🥕"], [/brokkoli|kohl/, "🥦"], [/paprika/, "🫑"], [/spinat|rucola|mangold/, "🥬"], [/pilz|champignon/, "🍄"],
+  [/zwiebel|knoblauch/, "🧅"], [/mais/, "🌽"], [/aubergine|ratatouille/, "🍆"], [/kuerbis/, "🎃"], [/avocado/, "🥑"],
+  [/garnele|shrimp|olivier/, "🍤"], [/lachs|fisch|forelle|hering|thun|seelachs|makrele|sardine/, "🐟"],
+  [/haehn|huhn|pute|chicken/, "🍗"], [/rind|steak|hack|schwein|schnitzel|fleisch|meze|souvlaki|gyros/, "🥩"], [/wurst|salami|schinken|speck/, "🥓"],
+  [/\bei\b|\beier|ruehrei|omelett|shakshuka/, "🥚"], [/kaese|feta|mozzarella|parmesan|halloumi|tirokafteri/, "🧀"],
+  [/joghurt|skyr|quark|tzatziki/, "🥛"], [/milch|drink/, "🥛"], [/butter/, "🧈"], [/tofu|tempeh|seitan/, "🫘"],
+  [/linse|bohne|kichererbse|erbse/, "🫘"], [/nuss|nuesse|mandel|cashew|erdnuss/, "🥜"], [/oel\b|olivenoel/, "🫒"],
+  [/schoko|kakao/, "🍫"], [/keks|kuchen|waffel|muffin|croissant/, "🥐"], [/\beis\b|eiscreme/, "🍨"], [/honig|marmelade/, "🍯"],
+  [/riegel|chips|snack/, "🍪"], [/saft|limo|cola|smoothie/, "🧃"], [/wasser/, "💧"]
+];
+const GROUP_EMOJI = {gemuese: "🥦", obst: "🍎", huelsen: "🫘", getreide: "🌾", milch: "🧀", ei: "🥚", fleisch: "🥩", fisch: "🐟",
+  nuesse: "🥜", gericht: "🍲", getraenk: "🥤", suess: "🍫", sonst: "🍽️"};
+function foodEmoji(name, group) {
+  const t = normalizeSearchText(String(name || "").replace(/\(.*?\)/g, ""));
+  const hit = FOOD_EMOJI.find(([re]) => re.test(t));
+  return hit ? hit[1] : (GROUP_EMOJI[group] || GROUP_EMOJI[inferGroup(name)] || "🍽️");
+}
+
+// CO₂ als kleine farbige Pille: Farbe nach CO₂ je kg Lebensmittel (≤ 2 grün, ≤ 5 blau, sonst rot)
+function co2Class(perKg) { return perKg <= 2 ? "good" : perKg <= 5 ? "ok" : "bad"; }
+function co2Amount(grams) {
+  return grams >= 100 ? `${dec1(grams / 1000)} kg` : `${Math.round(grams)} g`;
+}
+function co2PillHtml(grams, perKg, est) {
+  return `<span class="co2-pill ${co2Class(perKg)}"${est ? ' title="CO₂ geschätzt"' : ""}>${est ? "≈" : ""}${co2Amount(grams)}</span>`;
+}
+
 // ---------- Anzeige des Tages ----------
 function dayTotals() {
   return entries.reduce((sum, e) => ({k: sum.k + e.k, p: sum.p + e.p, c: sum.c + e.c}), {k: 0, p: 0, c: 0});
@@ -654,14 +695,13 @@ function render() {
     eDiv.className = "entries";
     eDiv.innerHTML = entries.map((e, i) => `
       <div class="entry ${editingEntryId === e.id ? "editing" : ""}" data-entry="${i}" title="Antippen zum Ändern">
-        <div>
-          <div class="e-name">${escapeHtml(e.n)}</div>
-          <div class="e-meta">${escapeHtml(e.u || "")} · <span class="nowrap">${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}${co2InfoButton(foodForEntryName(e.n))}</span></div>
+        <div class="e-emoji" aria-hidden="true">${foodEmoji(e.n, e.group)}</div>
+        <div class="e-main">
+          <div class="e-name">${escapeHtml(e.n)}${co2InfoButton(foodForEntryName(e.n))}</div>
+          <div class="e-meta">${escapeHtml(e.u || "")} · ${Math.round(e.k)} kcal · ${dec1(e.p)} g Protein${e.m ? " · geändert" : ""}</div>
         </div>
         <div class="e-vals">
-          <div class="e-val">${Math.round(e.k)}<span>kcal</span></div>
-          <div class="e-val">${dec1(e.p)}<span>g P</span></div>
-          <div class="e-val" ${e.est ? 'title="CO₂ geschätzt"' : ""}>${e.est ? "≈" : ""}${Math.round(e.c)}<span>g CO₂</span></div>
+          ${co2PillHtml(e.c, e.grams > 0 ? e.c / e.grams : (e.c > 400 ? 6 : 1), e.est)}
           <button class="del" data-i="${i}" title="Löschen">×</button>
         </div>
         ${co2InfoText(foodForEntryName(e.n))}
@@ -702,12 +742,12 @@ function weekAverages() {
 function renderRings() {
   const weekly = WEEK_RING_VIEWS.includes(currentView);
   const t = weekly ? weekAverages() : dayTotals();
-  document.getElementById("vKcal").textContent = Math.round(t.k);
+  document.getElementById("vKcal").textContent = Math.round(t.k).toLocaleString("de-DE");
   document.getElementById("vProt").textContent = Math.round(t.p);
-  document.getElementById("vCO2").textContent = Math.round(t.c);
-  document.getElementById("tKcal").textContent = targets.kcal;
+  document.getElementById("vCO2").textContent = dec1(t.c / 1000);
+  document.getElementById("tKcal").textContent = Number(targets.kcal).toLocaleString("de-DE");
   document.getElementById("tProt").textContent = targets.prot;
-  document.getElementById("tCO2").textContent = targets.co2;
+  document.getElementById("tCO2").textContent = dec1(targets.co2 / 1000);
   setRing("ringKcal", t.k / targets.kcal, false);
   setRing("ringProt", t.p / targets.prot, false);
   setRing("ringCO2", t.c / targets.co2, true); // CO₂: weniger ist besser
@@ -722,6 +762,7 @@ function renderRings() {
   }
   renderGauges();
   if (currentView === "fortschritt" && currentThema === "verlauf") renderTrend();
+  renderFortschrittCards();
 }
 
 // ---------- ⓘ Warum so viel CO₂? ----------
@@ -848,6 +889,7 @@ function gaugeData() {
   return {values: {k: sum.k / n, p: sum.p / n, c: sum.c / n}, running: false, days: list.length, list};
 }
 
+const GAUGE_NAME = {k: "kcal", p: "Protein", c: "CO₂"};
 function renderGauges() {
   const box = document.getElementById("gauges");
   if (!box) return;
@@ -869,7 +911,7 @@ function renderGauges() {
   }
   const text = document.getElementById("gaugeText");
   if (!data.days) {
-    box.innerHTML = ["k", "p", "c"].map(m => `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, 0, "idle")}<div class="g-rate rate-idle">keine Daten</div></div>`).join("");
+    box.innerHTML = ["k", "p", "c"].map(m => `<div class="gauge">${gaugeSvg(m, 0, "idle")}<div class="g-rate rate-idle">Keine Daten</div><div class="g-label">${GAUGE_NAME[m]} ${labels[gaugeMode]}</div></div>`).join("");
     text.textContent = gaugeMode === "woche" ? "In den letzten 7 Tagen gibt es noch keine Einträge." : "An diesem Tag gibt es noch keine Einträge.";
     return;
   }
@@ -877,7 +919,8 @@ function renderGauges() {
   box.innerHTML = ["k", "p", "c"].map(m => {
     const rate = rateValue(m, data.values[m], data.running);
     rates[m] = rate;
-    return `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, data.values[m], rate)}<div class="g-rate rate-${rate}">${RATE_LABEL[rate]}</div></div>`;
+    const word = RATE_LABEL[rate];
+    return `<div class="gauge">${gaugeSvg(m, data.values[m], rate)}<div class="g-rate rate-${rate}">${word.charAt(0).toUpperCase() + word.slice(1)}</div><div class="g-label">${GAUGE_NAME[m]} ${fallback ? labels.tag : labels[gaugeMode]}</div></div>`;
   }).join("");
   text.textContent = (fallback ? "Noch keine abgeschlossenen Tage in den letzten 7 Tagen – hier siehst du erst einmal diesen Tag. " : "") +
     (fallback ? gaugeSentence({...data, list: []}, rates).replace(/^Durchschnitt[^.]*\. /, "") : gaugeSentence(data, rates));
@@ -1180,7 +1223,7 @@ function renderAvoidChips() {
 function renderPrefs() {
   const grid = document.getElementById("prefGrid");
   grid.innerHTML = FOOD_GROUPS.map(g => `
-    <button type="button" class="pref-chip ${prefs.includes(g.id) ? "active" : ""}" data-group="${g.id}">${escapeHtml(g.label)}</button>`).join("");
+    <button type="button" class="pref-chip ${prefs.includes(g.id) ? "active" : ""}" data-group="${g.id}">${GROUP_EMOJI[g.id] || ""} ${escapeHtml(g.label)}</button>`).join("");
 }
 
 // Gründe, warum ein Lebensmittel nicht zu Allergien oder Ernährungsweise passt (leer = passt).
@@ -2181,7 +2224,7 @@ const VIEW_ALIAS = {entdecken: "kochen", woche: "fortschritt", auswertung: "fort
 const VIEW_TITLES = {kochen: "Kochen", einkauf: "Einkauf", fortschritt: "Fortschritt", mehr: "Mehr", profil: "Profil & Ziele", einstellungen: "Einstellungen"};
 const VIEW_TAB = {profil: "mehr", einstellungen: "mehr"};
 const THEMA_KEY = "pt-thema";
-const THEMEN = ["verlauf", "woche", "analyse"];
+const THEMEN = ["verlauf", "woche", "naehrstoffe", "co2"];
 let currentView = "heute";
 let currentThema = "verlauf";
 try { const t = localStorage.getItem(THEMA_KEY); if (THEMEN.includes(t)) currentThema = t; } catch (e) { /* Standard */ }
@@ -2195,6 +2238,7 @@ function showView(view, scroll) {
   currentView = view;
   document.querySelectorAll("[data-bereich]").forEach(el => { el.style.display = el.dataset.bereich === view ? "" : "none"; });
   if (view === "fortschritt") applyThema();
+  if (view === "kochen") closeMood();
   if (view === "einstellungen") document.querySelectorAll('details[data-bereich="einstellungen"]').forEach(d => { d.open = true; });
   const tab = VIEW_TAB[view] || view;
   document.querySelectorAll("#tabbar [data-view-go]").forEach(b => {
@@ -2202,10 +2246,11 @@ function showView(view, scroll) {
     b.classList.toggle("on", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
-  const head = document.getElementById("viewHead");
-  head.hidden = view === "heute";
-  document.getElementById("viewTitle").textContent = VIEW_TITLES[view] || "";
-  document.getElementById("viewBack").hidden = !VIEW_TAB[view];
+  document.getElementById("viewHead").hidden = false;
+  document.getElementById("viewTitle").textContent = view === "heute" ? heuteTitle : (VIEW_TITLES[view] || "");
+  const back = document.getElementById("viewBack");
+  back.textContent = "‹ Mehr";
+  back.hidden = !VIEW_TAB[view];
   try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ohne Merken weiter */ }
   renderRings(); // Ringe, Bögen und (im Fortschritt) der Verlauf
   if (view === "einstellungen") renderBackupInfo();
@@ -2217,6 +2262,119 @@ function showView(view, scroll) {
 function applyThema() {
   document.querySelectorAll("[data-thema]").forEach(el => { el.style.display = el.dataset.thema === currentThema ? "" : "none"; });
   document.querySelectorAll("#topicChips [data-thema-go]").forEach(b => b.classList.toggle("on", b.dataset.themaGo === currentThema));
+  renderFortschrittCards();
+}
+
+function renderFortschrittCards() {
+  if (currentView !== "fortschritt") return;
+  if (currentThema === "verlauf") renderWeekDots();
+  if (currentThema === "naehrstoffe") renderAvgBars();
+  if (currentThema === "co2") renderCO2Groups();
+}
+
+function dayEntriesFor(d) {
+  return dateKey(d) === dateKey(currentDate) ? entries : readDayEntries(d);
+}
+
+// Meine Woche: Mo–So als farbige Punkte (Farbe nach CO₂ des Tages)
+function renderWeekDots() {
+  const box = document.getElementById("weekDots");
+  if (!box) return;
+  const start = startOfWeek(new Date());
+  const todayKey = dateKey(new Date());
+  box.innerHTML = Array.from({length: 7}, (_, i) => {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const list = dayEntriesFor(d);
+    const c = list.reduce((sum, e) => sum + (e.c || 0), 0);
+    const isToday = dateKey(d) === todayKey;
+    const rate = list.length ? rateValue("c", c, isToday) : "";
+    const label = d.toLocaleDateString("de-DE", {weekday: "short"}).replace(".", "");
+    const title = list.length ? `${label}: ${dec1(c / 1000)} kg CO₂, ${RATE_LABEL[rate] || ""}` : `${label}: keine Einträge`;
+    return `<button type="button" class="${isToday ? "today" : ""}" data-open-day="${dateKey(d).slice(KEY_PREFIX.length)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}"><i class="${rate === "idle" ? "" : rate}"></i>${label}</button>`;
+  }).join("");
+}
+
+// Nährstoffe: Durchschnitt der letzten 7 abgeschlossenen Tage im Verhältnis zum Ziel
+function renderAvgBars() {
+  const box = document.getElementById("avgBars");
+  if (!box) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    const list = dayEntriesFor(d);
+    if (list.length) days.push(list.reduce((t, e) => ({k: t.k + e.k, p: t.p + e.p, c: t.c + e.c}), {k: 0, p: 0, c: 0}));
+  }
+  if (!days.length) {
+    box.innerHTML = '<div class="trend-empty">Noch keine Tage mit Einträgen in der letzten Woche.</div>';
+    return;
+  }
+  const avg = m => days.reduce((s, d) => s + d[m], 0) / days.length;
+  const rows = [
+    ["k", "🔥 Energie", avg("k"), targets.kcal, v => `${Math.round(v).toLocaleString("de-DE")} von ${Number(targets.kcal).toLocaleString("de-DE")} kcal`],
+    ["p", "💪 Protein", avg("p"), targets.prot, v => `${Math.round(v)} von ${targets.prot} g`],
+    ["c", "🌍 CO₂", avg("c"), targets.co2, v => `${dec1(v / 1000)} von ${dec1(targets.co2 / 1000)} kg`]
+  ];
+  box.innerHTML = rows.map(([m, label, v, target, text]) => {
+    const pct = target ? v / target : 0;
+    const rate = rateValue(m, v, false);
+    return `<div class="hbar"><span class="hb-name">${label} <small>${text(v)}</small></span><span class="hb-val">${Math.round(pct * 100)} %</span>
+      <span class="hb-track"><i style="width:${Math.min(100, pct * 100).toFixed(1)}%;background:var(--${rate === "idle" ? "ok" : rate})"></i></span></div>`;
+  }).join("") + `<div class="week-dots-note">Aus ${days.length} ${days.length === 1 ? "Tag" : "Tagen"} mit Einträgen. Balkenfarbe wie bei den Bögen.</div>`;
+}
+
+// CO₂ nach Lebensmittelgruppen (letzte 7 Tage inkl. heute). Gerichte werden nach Zutaten aufgeteilt,
+// gewichtet mit dem typischen CO₂ der Gruppe.
+let groupCO2Cache = null;
+function groupAvgCO2() {
+  if (groupCO2Cache) return groupCO2Cache;
+  const sums = {};
+  FOODS.forEach(f => { if (f.group !== "gericht") { sums[f.group] = sums[f.group] || [0, 0]; sums[f.group][0] += f.co2; sums[f.group][1]++; } });
+  groupCO2Cache = Object.fromEntries(Object.entries(sums).map(([g, [sum, n]]) => [g, sum / n]));
+  return groupCO2Cache;
+}
+
+function entryCO2ByGroup(e) {
+  const grams = entryGroupGrams(e);
+  const avg = groupAvgCO2();
+  const weights = Object.entries(grams).map(([g, amount]) => [g, amount * (avg[g] || 1)]);
+  const total = weights.reduce((s, [, w]) => s + w, 0);
+  if (!total) return {[e.group]: e.c};
+  return Object.fromEntries(weights.map(([g, w]) => [g, e.c * w / total]));
+}
+
+const ANIMAL_GROUPS = ["fleisch", "milch", "fisch", "ei"];
+function renderCO2Groups() {
+  const box = document.getElementById("co2Groups");
+  if (!box) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const byGroup = {}, byFood = {};
+  let total = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    dayEntriesFor(d).forEach(e => {
+      total += e.c;
+      Object.entries(entryCO2ByGroup(e)).forEach(([g, c]) => { byGroup[g] = (byGroup[g] || 0) + c; });
+      const name = e.n.replace(/ \((Vorschlag|Foto bestätigt)\)$/, "");
+      byFood[name] = byFood[name] || {c: 0, grams: 0, group: e.group};
+      byFood[name].c += e.c; byFood[name].grams += e.grams || 0;
+    });
+  }
+  const lead = document.getElementById("co2Lead");
+  if (!total) {
+    lead.textContent = "";
+    box.innerHTML = '<div class="trend-empty">In den letzten 7 Tagen gibt es noch keine Einträge.</div>';
+    document.getElementById("co2Top").innerHTML = "";
+    return;
+  }
+  const animal = ANIMAL_GROUPS.reduce((s, g) => s + (byGroup[g] || 0), 0);
+  lead.textContent = `Letzte 7 Tage: ${dec1(total / 1000)} kg CO₂. Davon ${Math.round(animal / total * 100)} % aus Fleisch, Fisch, Milch und Eiern.`;
+  const rows = Object.entries(byGroup).filter(([, c]) => c >= 1).sort((a, b) => b[1] - a[1]);
+  const max = rows[0][1];
+  box.innerHTML = rows.map(([g, c]) => `<div class="hbar"><span class="hb-name">${GROUP_EMOJI[g] || "🍽️"} ${escapeHtml(groupLabel(g))}</span><span class="hb-val">${co2Amount(c)}</span>
+    <span class="hb-track"><i style="width:${(c / max * 100).toFixed(1)}%;background:${ANIMAL_GROUPS.includes(g) ? "var(--bad)" : g === "gericht" || g === "suess" || g === "getraenk" ? "var(--ok)" : "var(--good)"}"></i></span></div>`).join("");
+  const top = Object.entries(byFood).sort((a, b) => b[1].c - a[1].c).slice(0, 5);
+  document.getElementById("co2Top").innerHTML = top.map(([name, f]) => `<div class="top-row"><span class="tr-e" aria-hidden="true">${foodEmoji(name, f.group)}</span><span class="tr-n">${escapeHtml(name)}<small>${Math.round(f.grams)} g in 7 Tagen</small></span>${co2PillHtml(f.c, f.grams ? f.c / f.grams : 6, false)}</div>`).join("");
 }
 
 function showThema(thema) {
@@ -2264,6 +2422,7 @@ async function jumpToToday() {
 
 function goTo(target) {
   if (target === "heute") { jumpToToday(); return; }
+  if (["kochen", "einkauf", "fortschritt"].includes(target)) { showView(target, true); return; }
   const ids = {eintragen: "inputSection", gericht: "inputSection", teller: "tellerSection", woche: "weeklySection"};
   const section = document.getElementById(ids[target]);
   if (!section) return;
@@ -2688,6 +2847,334 @@ function recipeListItem(name) {
   return `<div class="recipe-list-item"><strong>${escapeHtml(name)}</strong><div class="recipe-sub">${sub}</div>${recipeHtml(name)}</div>`;
 }
 
+// ---------- Kochen: Kacheln nach Stimmung, Rezeptkarten, Vorrat als Chips ----------
+const MOODS = {
+  schnell: {label: "⚡ Schnell", ai: "schnell, höchstens 20 Minuten", note: "Bis 20 Minuten, vom Schneiden bis zum Teller."},
+  warm: {label: "🍲 Warm & gemütlich", ai: "warm und gemütlich", note: "Etwas Warmes, das satt und zufrieden macht."},
+  protein: {label: "💪 Viel Protein", ai: "viel Protein, mindestens 25 g pro Portion", note: "Mindestens 18 g Protein pro Portion, meist aus Hülsenfrüchten."},
+  reste: {label: "♻️ Reste verwerten", ai: "Reste verwerten, möglichst nur mit dem Vorrat", note: "Zuerst die Rezepte, die am besten zu deinem Vorrat passen."},
+  leicht: {label: "🥗 Leicht", ai: "leicht, höchstens 450 kcal pro Portion", note: "Höchstens 450 kcal pro Portion."},
+  gaeste: {label: "👥 Für Gäste", ai: "für Gäste, schön zum Teilen", note: "Gerichte, die man gut teilen kann und die Eindruck machen."},
+  alle: {label: "Alle Rezepte", ai: "", note: ""}
+};
+const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
+  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)"];
+const COLD_RE = /salat|sushi|wrap|brot mit|muesli|taboul/;
+const THUMB_COLORS = [["#fde2c4", "#f6b44b"], ["#fbd3d0", "#ec7d6b"], ["#d6e6fb", "#5b8def"], ["#e3defd", "#8b7cf6"], ["#d5f3e6", "#36b98f"], ["#fff0c2", "#f2c14e"]];
+let kochMood = null;
+let openRecipeCard = null;
+
+function pantryList() {
+  return String(readJson(PANTRY_KEY, "") || "").split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+}
+
+function savePantryList(list) {
+  const value = list.join(", ");
+  writeStoredValue(PANTRY_KEY, JSON.stringify(value));
+  const field = document.getElementById("pantryIn");
+  if (field) field.value = value;
+  renderPantryChips();
+}
+
+function renderPantryChips() {
+  const box = document.getElementById("pantryChips");
+  if (!box) return;
+  const list = pantryList();
+  box.innerHTML = list.map((item, i) => `<span class="chip">${foodEmoji(item)} ${escapeHtml(item)}<button type="button" data-pantry-del="${i}" aria-label="${escapeHtml(item)} entfernen">×</button></span>`).join("") +
+    `<button type="button" class="chip add" id="pantryAddOpen">+ hinzufügen</button>`;
+  const ai = document.getElementById("aiPantry");
+  if (ai) ai.textContent = list.length ? `Dein Vorrat: ${list.join(", ")}` : "Dein Vorrat ist noch leer. Füge oben ein paar Sachen hinzu.";
+}
+
+// Werte pro Portion aus den Zutaten (ohne gemiedene Zutaten)
+function recipeStats(name) {
+  const recipe = recipeFor(name);
+  if (!recipe) return null;
+  const items = adaptRecipeItems(recipeItems(recipe)).kept;
+  const t = dishTotals(items);
+  const n = recipe.portionen || 1;
+  const minutes = parseInt(recipe.zeit) || 30;
+  return {name, recipe, items, minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / t.g : 0, est: t.est};
+}
+
+function pantryHits(stats, pantry) {
+  const words = pantry.map(normalizeSearchText).filter(w => w.length >= 3);
+  return stats.items.filter(({food, label}) => {
+    const text = normalizeSearchText(`${food.n} ${label || ""}`);
+    return words.some(w => text.includes(w) || w.includes(normalizeSearchText(food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, ""))));
+  }).length;
+}
+
+function moodRecipes(mood) {
+  if (typeof RECIPES === "undefined") return [];
+  const pantry = pantryList();
+  const all = Object.keys(RECIPES).filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
+  const byCO2 = (a, b) => a.c - b.c;
+  switch (mood) {
+    case "schnell": return all.filter(r => r.minutes <= 20).sort((a, b) => a.minutes - b.minutes || byCO2(a, b));
+    case "warm": return all.filter(r => !COLD_RE.test(normalizeSearchText(r.name))).sort(byCO2);
+    case "protein": return all.filter(r => r.p >= 18).sort((a, b) => b.p - a.p);
+    case "leicht": return all.filter(r => r.k <= 450).sort((a, b) => a.k - b.k);
+    case "gaeste": return all.filter(r => GUEST_RECIPES.includes(r.name)).sort(byCO2);
+    case "reste": return all.map(r => ({...r, hits: pantryHits(r, pantry)})).filter(r => r.hits > 0).sort((a, b) => b.hits - a.hits || byCO2(a, b));
+    default: return all.sort((a, b) => a.name.localeCompare(b.name, "de"));
+  }
+}
+
+function recipeCardHtml(name, stats) {
+  const r = stats || recipeStats(name);
+  if (!r) return "";
+  const [c1, c2] = THUMB_COLORS[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % THUMB_COLORS.length];
+  const open = openRecipeCard === name;
+  const food = foodByName(name);
+  return `<div class="rcard" data-rcard="${escapeHtml(name)}">
+    <button type="button" class="rcard-head" data-rcard-open="${escapeHtml(name)}" aria-expanded="${open}">
+      <span class="thumb" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${foodEmoji(name, "gericht")}</span>
+      <span class="rc-text"><b>${escapeHtml(name)}</b><small>⏱ ${r.minutes} Min · ${Math.round(r.k)} kcal · ${Math.round(r.p)} g P${r.hits ? ` · ${r.hits} aus dem Vorrat` : ""}</small>${co2PillHtml(r.c, r.perKg, r.est).replace("</span>", " CO₂</span>")}</span>
+    </button>
+    ${open ? `<div class="rcard-body">
+      ${recipeHtml(name).replace('<details class="recipe">', '<details class="recipe" open>')}
+      <div class="rcard-actions">
+        ${food ? `<button type="button" class="btn" data-recipe-eat="${escapeHtml(name)}">🍽️ Eintragen</button>` : ""}
+        <button type="button" class="btn ghost" data-recipe-shop="${escapeHtml(name)}">🛒 Auf die Einkaufsliste</button>
+      </div>
+    </div>` : ""}
+  </div>`;
+}
+
+function renderMoodList() {
+  const box = document.getElementById("moodCards");
+  if (!box || !kochMood) return;
+  const list = moodRecipes(kochMood);
+  const mood = MOODS[kochMood];
+  const note = mood.note ? `<p class="mood-note">${escapeHtml(mood.note)}</p>` : "";
+  box.innerHTML = note + (list.length
+    ? list.map(r => recipeCardHtml(r.name, r)).join("")
+    : `<div class="shop-empty"><b>🤔</b>${kochMood === "reste" ? "Zu deinem Vorrat passt noch kein Rezept. Trag ihn bei „Kochen“ ein oder frag die KI." : "Hier passt gerade kein Rezept zu deinen Angaben."}</div>`);
+  document.getElementById("moodAi").textContent = kochMood === "alle" ? "✨ Mehr Ideen mit KI" : `✨ Mehr Ideen mit KI: ${mood.label.replace(/^\S+\s/, "")}`;
+}
+
+function openMood(mood) {
+  if (!MOODS[mood]) return;
+  kochMood = mood;
+  openRecipeCard = null;
+  document.getElementById("kochenHome").hidden = true;
+  document.getElementById("moodList").hidden = false;
+  document.getElementById("cookSection").hidden = true;
+  document.getElementById("viewTitle").textContent = MOODS[mood].label;
+  const back = document.getElementById("viewBack");
+  back.textContent = "‹ Kochen";
+  back.hidden = false;
+  renderMoodList();
+  window.scrollTo(0, 0);
+}
+
+function closeMood() {
+  kochMood = null;
+  openRecipeCard = null;
+  document.getElementById("kochenHome").hidden = false;
+  document.getElementById("moodList").hidden = true;
+  document.getElementById("cookSection").hidden = true;
+}
+
+function openAiIdeas() {
+  const section = document.getElementById("cookSection");
+  const wish = document.getElementById("cookWish");
+  if (kochMood && MOODS[kochMood].ai && !wish.value.trim()) wish.value = MOODS[kochMood].ai;
+  renderPantryChips();
+  section.hidden = false;
+  section.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+// Zutaten eines Rezepts auf die Einkaufsliste – ohne Gewürze, Wasser und was schon im Vorrat ist
+function recipeToShop(name) {
+  const r = recipeStats(name);
+  if (!r) return;
+  const factor = kochPortionen() / (r.recipe.portionen || 1);
+  const pantry = pantryList().map(normalizeSearchText).filter(w => w.length >= 3);
+  const texts = r.items.filter(({food}) => !/gewuerze|wasser|salz|pfeffer/.test(normalizeSearchText(food.n))).filter(({food, label}) => {
+    const t = normalizeSearchText(`${food.n} ${label || ""}`);
+    return !pantry.some(w => t.includes(w));
+  }).map(({food, grams, label}) => {
+    const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+    if (!label) return `${shortName}, ${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
+    const scaled = scaleLabel(label, factor);
+    return /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim()) ? `${shortName}, ${scaled}` : scaled;
+  });
+  const short = name.replace(/\s*\(.*\)$/, "").replace(/ mit .*$/, "");
+  const added = addShopItems(texts, short);
+  showToast(added ? `🛒 ${added} ${added === 1 ? "Zutat" : "Zutaten"} auf der Einkaufsliste` : "Alles schon auf der Liste oder im Vorrat", added ? "einkauf" : null);
+}
+
+function setupKochen() {
+  document.getElementById("moodGrid").addEventListener("click", e => {
+    const tile = e.target.closest("[data-mood]");
+    if (tile) openMood(tile.dataset.mood);
+  });
+  document.querySelector("[data-mood-all]").addEventListener("click", () => openMood("alle"));
+  document.querySelectorAll("[data-ai-open]").forEach(b => b.addEventListener("click", openAiIdeas));
+  const kochenClick = e => {
+    const head = e.target.closest("[data-rcard-open]");
+    const eat = e.target.closest("[data-recipe-eat]");
+    const shop = e.target.closest("[data-recipe-shop]");
+    if (head) {
+      const name = head.dataset.rcardOpen;
+      openRecipeCard = openRecipeCard === name ? null : name;
+      const card = head.closest(".rcard");
+      card.outerHTML = recipeCardHtml(name, kochMood === "reste" ? moodRecipes("reste").find(r => r.name === name) : null);
+      const fresh = document.querySelector(`[data-rcard="${CSS.escape(name)}"]`);
+      if (fresh && openRecipeCard) fresh.scrollIntoView({behavior: "smooth", block: "start"});
+    }
+    if (eat) {
+      const food = foodByName(eat.dataset.recipeEat);
+      if (food) openFoodInList(food);
+    }
+    if (shop) recipeToShop(shop.dataset.recipeShop);
+  };
+  document.getElementById("moodCards").addEventListener("click", kochenClick);
+  document.getElementById("savedRecipesBox").addEventListener("click", kochenClick);
+  document.getElementById("pantryChips").addEventListener("click", e => {
+    const del = e.target.closest("[data-pantry-del]");
+    if (del) {
+      const list = pantryList();
+      list.splice(Number(del.dataset.pantryDel), 1);
+      savePantryList(list);
+    }
+    if (e.target.closest("#pantryAddOpen")) {
+      const form = document.getElementById("pantryAdd");
+      form.hidden = false;
+      document.getElementById("pantryAddIn").focus();
+    }
+  });
+  document.getElementById("pantryAdd").addEventListener("submit", e => {
+    e.preventDefault();
+    const input = document.getElementById("pantryAddIn");
+    const list = pantryList();
+    const have = new Set(list.map(normalizeSearchText));
+    input.value.split(/[,;\n]+/).map(x => x.trim()).filter(x => x && !have.has(normalizeSearchText(x))).forEach(x => list.push(x));
+    input.value = "";
+    savePantryList(list);
+  });
+  renderPantryChips();
+}
+
+// ---------- Chat mit der kleinen Planet-Figur ----------
+// Verlauf bleibt nur auf diesem Gerät (Schlüssel beginnt nicht mit „mein-tag“, wird also nicht abgeglichen).
+const CHAT_KEY = "pt-chat";
+const CHAT_MAX = 40;
+const CHAT_STARTERS = ["Was koche ich heute Abend?", "Was fehlt mir heute noch?", "Warum hat Käse so viel CO₂?"];
+let chatBusy = false;
+
+function planetSvg(size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="pc${size}"><circle cx="20" cy="20" r="17"/></clipPath></defs><circle cx="20" cy="20" r="17" fill="#5aa6e8"/><g clip-path="url(#pc${size})" fill="#36b98f"><path d="M2 14c6-4 10 2 15-1s4-9 9-8 4 6 10 5v4c-6 3-9-1-13 3s-11 1-21 3z"/><path d="M14 32c4-3 9-2 13 0s8 1 12-1v9H8z"/></g><circle cx="20" cy="20" r="17" fill="none" stroke="#fff" stroke-width="2"/><circle cx="14.5" cy="20" r="2.4" fill="#12302a"/><circle cx="25.5" cy="20" r="2.4" fill="#12302a"/><circle cx="15.2" cy="19.2" r=".8" fill="#fff"/><circle cx="26.2" cy="19.2" r=".8" fill="#fff"/><circle cx="11" cy="25" r="2.2" fill="#f0845c" opacity=".6"/><circle cx="29" cy="25" r="2.2" fill="#f0845c" opacity=".6"/><path d="M16.5 25.5q3.5 3 7 0" fill="none" stroke="#12302a" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
+function readChat() {
+  try { const list = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); return Array.isArray(list) ? list : []; } catch (e) { return []; }
+}
+function writeChat(list) {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-CHAT_MAX))); } catch (e) { /* nur für diese Sitzung */ }
+}
+
+function renderChat(typing) {
+  const box = document.getElementById("chatMsgs");
+  const list = readChat();
+  const hello = `<div class="msg planet">Hallo! 🌍 Frag mich alles rund ums Essen: was du heute noch kochen kannst, was dir fehlt oder warum etwas viel CO₂ hat.</div>`;
+  const starters = list.length ? "" : `<div class="chat-chips">${CHAT_STARTERS.map(q => `<button type="button" data-chat-ask="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join("")}</div>`;
+  box.innerHTML = hello + list.map(m => {
+    const chips = (m.rezepte || []).map(name => `<button type="button" data-chat-recipe="${escapeHtml(name)}">📖 ${escapeHtml(name)}</button><button type="button" data-recipe-shop="${escapeHtml(name)}">🛒 Auf die Liste</button>`).join("");
+    return `<div class="msg ${m.rolle === "ich" ? "me" : "planet"}${m.fehler ? " err" : ""}">${escapeHtml(m.text)}</div>${chips ? `<div class="chat-chips">${chips}</div>` : ""}`;
+  }).join("") + starters + (typing ? `<div class="msg planet"><span class="typing" aria-label="Planet Plate schreibt"><i></i><i></i><i></i></span></div>` : "");
+  box.scrollTop = box.scrollHeight;
+}
+
+function chatContext() {
+  const ctx = cookContext();
+  ctx.vorrat = pantryList();
+  ctx.heute_gegessen = entries.map(e => `${e.n} (${e.u}, ${Math.round(e.k)} kcal, ${dec1(e.p)} g Protein, ${Math.round(e.c)} g CO₂)`).slice(0, 25);
+  ctx.portionen_beim_kochen = kochPortionen();
+  return ctx;
+}
+
+async function sendChat(text) {
+  const question = String(text || "").trim().slice(0, 500);
+  if (!question || chatBusy) return;
+  const list = readChat();
+  list.push({rolle: "ich", text: question});
+  writeChat(list);
+  if (!(window.PlanetSync && PlanetSync.client && PlanetSync.user)) {
+    list.push({rolle: "planet", text: "Für den Chat musst du angemeldet sein. Das geht unter „Mehr“ → „Sync & Sicherung“ → „Mac & Handy abgleichen“.", fehler: 1});
+    writeChat(list);
+    renderChat();
+    return;
+  }
+  chatBusy = true;
+  document.querySelector("#chatForm button").disabled = true;
+  renderChat(true);
+  try {
+    const rezepte = typeof RECIPES === "undefined" ? [] : Object.keys(RECIPES).filter(n => recipeFits(RECIPES[n])).map(n => {
+      const r = recipeStats(n);
+      return `${n} | ${r.minutes} Min | ${Math.round(r.k)} kcal | ${Math.round(r.p)} g Protein | ${Math.round(r.c)} g CO₂`;
+    });
+    const {data, error} = await PlanetSync.client.functions.invoke("planet-chat", {
+      body: {verlauf: list.filter(m => !m.fehler).slice(-10).map(m => ({rolle: m.rolle, text: m.text})), kontext: chatContext(), rezepte}
+    });
+    if (error) {
+      let message = "Der Chat ist gerade nicht erreichbar. Falls er neu ist: Die Funktion „planet-chat“ muss in Supabase noch angelegt werden.";
+      try { const detail = await error.context.json(); if (detail && detail.fehler) message = detail.fehler; } catch (e) { /* Standardtext */ }
+      throw new Error(message);
+    }
+    list.push({rolle: "planet", text: String(data.antwort || "").trim() || "Hm, dazu fällt mir gerade nichts ein.", rezepte: Array.isArray(data.rezepte) ? data.rezepte.filter(n => recipeFor(n)) : []});
+  } catch (err) {
+    list.push({rolle: "planet", text: err.message || String(err), fehler: 1});
+  } finally {
+    writeChat(list);
+    chatBusy = false;
+    document.querySelector("#chatForm button").disabled = false;
+    renderChat();
+  }
+}
+
+function openChat() {
+  document.getElementById("chatSheet").hidden = false;
+  document.body.style.overflow = "hidden";
+  renderChat(chatBusy);
+}
+function closeChat() {
+  document.getElementById("chatSheet").hidden = true;
+  document.body.style.overflow = "";
+}
+
+function setupChat() {
+  document.querySelectorAll(".planet-fig").forEach(el => { el.innerHTML = planetSvg(parseInt(el.dataset.size) || 36); });
+  document.getElementById("fabChat").addEventListener("click", openChat);
+  document.getElementById("chatClose").addEventListener("click", closeChat);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("chatSheet").hidden) closeChat(); });
+  document.getElementById("chatForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const input = document.getElementById("chatIn");
+    const text = input.value;
+    input.value = "";
+    sendChat(text);
+  });
+  document.getElementById("chatMsgs").addEventListener("click", e => {
+    const ask = e.target.closest("[data-chat-ask]");
+    const recipe = e.target.closest("[data-chat-recipe]");
+    const shop = e.target.closest("[data-recipe-shop]");
+    if (ask) sendChat(ask.dataset.chatAsk);
+    if (shop) recipeToShop(shop.dataset.recipeShop);
+    if (recipe) {
+      closeChat();
+      showView("kochen");
+      openMood("alle");
+      openRecipeCard = recipe.dataset.chatRecipe;
+      renderMoodList();
+      const card = document.querySelector(`[data-rcard="${CSS.escape(openRecipeCard)}"]`);
+      if (card) card.scrollIntoView({block: "start"});
+    }
+  });
+}
+
 // Gemerkte Rezepte oben in „Neues entdecken“ und die Liste aller Rezepte unten.
 function renderRecipeLists() {
   const box = document.getElementById("savedRecipesBox");
@@ -2702,7 +3189,7 @@ function renderRecipeLists() {
   if (box && savedKey !== lastRecipeListKey.saved) {
     lastRecipeListKey.saved = savedKey;
     box.innerHTML = saved.length
-      ? `<div class="saved-recipes"><div class="field-title">★ Für später gemerkt (${saved.length})</div><div class="recipe-list">${saved.map(recipeListItem).join("")}</div></div>`
+      ? `<div class="saved-recipes"><div class="field-title">⭐ Gemerkt (${saved.length})</div><div class="rcards">${saved.map(name => recipeCardHtml(name)).join("")}</div></div>`
       : "";
   }
   if (all && baseKey !== lastRecipeListKey.all) {
@@ -2763,6 +3250,7 @@ function saveShop(list) { writeStoredValue(SHOP_KEY, JSON.stringify(list)); }
 // Menge vorne weglassen („2 Paprika“, „500 g Mehl“), dann die Gruppe raten
 function shopArea(text) {
   const name = text.replace(/^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i, "");
+  if (/kartoffel|zwiebel|knoblauch|ingwer|kraeuter/.test(normalizeSearchText(name))) return "frisch";
   const known = foodByName(name);
   let group = known ? known.group : inferGroup(name);
   if (group === "sonst" || group === "gericht") {
@@ -2791,6 +3279,8 @@ function renderShop() {
   if (!box) return;
   const list = loadShop();
   document.getElementById("shopActions").hidden = !list.some(i => i.d);
+  const sources = [...new Set(list.filter(i => i.src && !i.d).map(i => i.src))];
+  document.getElementById("shopRecipes").innerHTML = sources.map(src => `<span class="chip">${foodEmoji(src, "gericht")} ${escapeHtml(src)}<button type="button" data-shop-src="${escapeHtml(src)}" aria-label="Zutaten von ${escapeHtml(src)} entfernen">×</button></span>`).join("");
   if (!list.length) {
     box.innerHTML = `<div class="shop-empty"><b>🛒</b>Deine Liste ist leer.<br>Schreib oben, was du brauchst.</div>`;
     return;
@@ -2833,6 +3323,12 @@ function setupShop() {
     saveShop(loadShop().filter(i => i.id !== del.dataset.shopDel));
     renderShop();
   });
+  document.getElementById("shopRecipes").addEventListener("click", e => {
+    const chip = e.target.closest("[data-shop-src]");
+    if (!chip) return;
+    saveShop(loadShop().filter(i => i.d || i.src !== chip.dataset.shopSrc));
+    renderShop();
+  });
   document.getElementById("shopClear").addEventListener("click", () => {
     saveShop(loadShop().filter(i => !i.d));
     renderShop();
@@ -2849,6 +3345,7 @@ function setupShop() {
     const value = [current, fresh.join(", ")].filter(Boolean).join(current ? ", " : "");
     writeStoredValue(PANTRY_KEY, JSON.stringify(value));
     if (pantry) pantry.value = value;
+    renderPantryChips();
     saveShop(list.filter(i => !i.d));
     renderShop();
     showToast(`✓ ${bought.length} ${bought.length === 1 ? "Sache" : "Sachen"} im Vorrat`, null);
@@ -3435,6 +3932,7 @@ function openFoodInList(food) {
 
 function showTab(tab) {
   if (currentView !== "heute") showView("heute");
+  document.getElementById("inputSection").hidden = false;
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
   document.getElementById("tabSearch").style.display = tab === "search" ? "" : "none";
   document.getElementById("tabFree").style.display = tab === "free" ? "" : "none";
@@ -3729,13 +4227,39 @@ function setupListeners() {
     if (item.dataset.viewGo === "heute") jumpToToday();
     else showView(item.dataset.viewGo, true);
   });
-  document.getElementById("viewBack").addEventListener("click", () => showView("mehr", true));
+  document.getElementById("viewBack").addEventListener("click", () => {
+    if (currentView === "kochen") { closeMood(); showView("kochen", true); }
+    else showView("mehr", true);
+  });
+  document.getElementById("gaugeInfo").addEventListener("click", e => {
+    const text = document.getElementById("gaugeText");
+    text.hidden = !text.hidden;
+    e.currentTarget.setAttribute("aria-expanded", String(!text.hidden));
+  });
+  document.getElementById("inputClose").addEventListener("click", () => {
+    document.getElementById("inputSection").hidden = true;
+    window.scrollTo({top: 0, behavior: "smooth"});
+  });
+  document.getElementById("mehrSection").addEventListener("click", e => {
+    const item = e.target.closest("[data-mehr-go]");
+    if (!item) return;
+    if (item.dataset.mehrGo === "gerichte") { showTab("dish"); document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    showView("einstellungen");
+    const target = document.getElementById(item.dataset.mehrGo);
+    if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
+  });
+  document.getElementById("weekDots").addEventListener("click", e => {
+    const day = e.target.closest("[data-open-day]");
+    if (day) openDayFromTrend(day.dataset.openDay);
+  });
   document.getElementById("topicChips").addEventListener("click", e => {
     const chip = e.target.closest("[data-thema-go]");
     if (chip) showThema(chip.dataset.themaGo);
   });
   foldLeads();
   setupShop();
+  setupKochen();
+  setupChat();
 
   // Kamera-Knopf: Foto aufnehmen oder wählen, danach erkennt die KI es gleich
   document.getElementById("fabCam").addEventListener("click", () => {
