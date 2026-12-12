@@ -403,12 +403,17 @@ function makeCustomFood(obj) {
 
 function loadCustomFoods() {
   const stored = readJson(CUSTOM_KEY, []);
-  let fixed = false;
-  customFoods = Array.isArray(stored) ? stored.filter(o => o && o.n).map(o => {
+  // Doppelte Fleisch-Meze („Metze“, „Fleisch-Meze“ …) als gemerkte Einzel-Lebensmittel entfernen:
+  // dafür gibt es „Meze mit Fleisch“ in der Liste. Eigene Gerichte mit Zutaten bleiben.
+  const meatMezeCopy = o => o.src !== "rezept" && typeof DISH_ALIASES !== "undefined" &&
+    DISH_ALIASES.some(([pattern, target]) => target === "Meze mit Fleisch" && pattern.test(normalizeFoodName(o.n)));
+  const valid = Array.isArray(stored) ? stored.filter(o => o && o.n) : [];
+  let fixed = valid.some(meatMezeCopy);
+  customFoods = valid.filter(o => !meatMezeCopy(o)).map(o => {
     const group = o.src !== "rezept" ? correctedDrinkGroup(o.group, o.n) : null;
     if (group) { fixed = true; return makeCustomFood({...o, group}); } // war fälschlich ein Getränk (ml)
     return makeCustomFood(o);
-  }) : [];
+  });
   if (fixed) persistCustomFoods();
 }
 

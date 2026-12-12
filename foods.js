@@ -442,7 +442,11 @@ const FOOD_ROWS = [
   // Meze mit Fleisch: 60 % Grillfleisch (Schwein/Hähnchen), 20 % Gemüse/Salat, 20 % Pita.
   // Werte je 100 g aus diesen Anteilen: 0,6 × (220 kcal, 25 g P, 11 kg CO₂) + 0,2 × Gemüse (60 kcal, 1,5 g P, 0,6)
   // + 0,2 × Pita (275 kcal, 9 g P, 1,3) ≈ 200 kcal, 17 g Protein, 7 kg CO₂ je kg.
-  ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze"],
+  ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze", "Meze vegetarisch"],
+  // Meze vegetarisch (Beispiel aus einer Taverne, 1 Portion ~400 g): Salat mit Olivenöl, etwas Halloumi, Kichererbsen mit Tahin,
+  // Quinoa mit Roter Bete und Apfel, Tzatziki, Ofenkartoffeln, Pilze, gefüllte Paprika (Reis), Tirokafteri (Feta-Dip).
+  // Werte aus diesen Zutaten der Liste. Merkmale laut Speisekarte: Weizen, Sesam, Erdnuss, Walnuss, Milch.
+  ["Meze vegetarisch", "gericht", 130, 4.6, 2.1, "1 Portion=400;200", "GMNPX", "meze mezze mese metze mezedes vegetarisch veggie zypern griechisch halloumi tzatziki kichererbsen tahini quinoa rote bete gefuellte paprika pilze tirokafteri ofenkartoffeln"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 220, 8, 1.3, "1 Stück=300", "GX", "falafel wrap duerum vegan"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
@@ -551,6 +555,7 @@ const DISH_SHARES = {
   "Ofenkartoffeln & Süßkartoffeln": {getreide: .8, gemuese: .15, nuesse: .04},
   "Olivier mit Garnelen": {gemuese: .33, fisch: .23, getreide: .23, ei: .11, nuesse: .09},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
+  "Meze vegetarisch": {gemuese: .46, getreide: .19, milch: .17, huelsen: .11, nuesse: .06, obst: .02},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
@@ -583,7 +588,9 @@ const DISH_SHARES = {
 // Eigene oder ältere Einträge mit anderem Namen, die wie ein Gericht aufgeteilt werden sollen
 // (z. B. „Metze“, als Fleisch eingetragen → zählt in der Woche wie „Meze mit Fleisch“).
 const DISH_ALIASES = [
-  [/^(fleisch[ -]?)?me[tz]?z+e(des)?($|[ ,(])/, "Meze mit Fleisch"]
+  // Nicht für vegetarische Meze („Meze vegetarisch“, „Veggie-Meze“, „Meze ohne Fleisch“).
+  [/^(?!.*(veg|ohne fleisch))(fleisch[ -]?)?me[tz]?z+e(des)?($|[ ,(])/, "Meze mit Fleisch"],
+  [/^(?=.*(veg|ohne fleisch))(veg\w*[ -]?)?me[tz]?z+e(des)?($|[ ,(])/, "Meze vegetarisch"]
 ];
 
 // Ab hier: aus den Zeilen werden Objekte gebaut.
