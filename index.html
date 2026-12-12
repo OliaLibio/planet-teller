@@ -281,11 +281,6 @@
   details.recipe .btn { margin-top: 8px; padding: 8px 12px; }
   #portionRecipe details.recipe { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
   /* Schnellleiste: bleibt beim Scrollen oben stehen */
-  .quickbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; margin: 0 -6px 18px; padding: 8px 6px; padding-top: max(8px, env(safe-area-inset-top)); background: rgba(240,246,246,0.9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft); }
-  .quickbar button { flex: 1; min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-card); color: var(--ink-soft); font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; }
-  .quickbar button:hover { border-color: var(--leaf-soft); color: var(--ink); }
-  .quickbar .qb-main { flex: 2.2; background: linear-gradient(135deg, var(--leaf) 0%, #2a9b8a 100%); border-color: var(--leaf); color: #fffdf7; font-weight: 600; font-size: 14px; }
-  .quickbar .qb-main:hover { background: var(--ink); border-color: var(--ink); color: #fffdf7; }
   .section, details.settings { scroll-margin-top: 76px; }
   /* Eingabebereich farblich hervorgehoben */
   .section.highlight { background: linear-gradient(160deg, #effaf5 0%, #eef5fc 100%); border: 2px solid var(--leaf-soft); box-shadow: 0 6px 18px rgba(47,111,79,0.08); }
@@ -296,7 +291,7 @@
   .section.flash { animation: flash 1.2s ease; }
   @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(47,111,79,0.45); } 100% { box-shadow: 0 0 0 14px rgba(47,111,79,0); } }
   /* Kurze Bestätigung nach dem Eintragen */
-  .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 30; width: max-content; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 14px; background: var(--ink); color: #fffdf7; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(34,48,43,0.25); transition: all 0.25s ease; pointer-events: none; display: flex; gap: 12px; align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 30; width: max-content; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 14px; background: var(--ink); color: #fffdf7; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(34,48,43,0.25); transition: all 0.25s ease; pointer-events: none; display: flex; gap: 12px; align-items: center; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
   .toast button { background: none; border: 1px solid rgba(255,253,247,0.5); color: #fffdf7; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 12px 14px; border-radius: 14px; background: var(--leaf); color: #fffdf7; font-size: 13px; }
@@ -343,19 +338,50 @@
   .saved-recipe .saved-meta { font-size: 11px; color: var(--ink-faint); font-weight: 400; white-space: nowrap; }
   .saved-recipe .cook-card { border: none; border-top: 1px solid var(--line-soft); border-radius: 0 0 12px 12px; }
   /* Menü */
-  .quickbar { position: sticky; }
-  .quickbar .qb-menu { flex: 1.3; font-weight: 600; color: var(--ink); }
-  .quickbar .qb-menu[aria-expanded="true"] { background: var(--ink); color: #fffdf7; border-color: var(--ink); }
-  .quickbar .active-view { border-color: var(--leaf); color: var(--leaf); font-weight: 600; }
-  .menu-panel { position: absolute; left: 6px; right: 6px; top: calc(100% + 6px); z-index: 25; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(34,48,43,0.18); max-height: calc(100vh - 120px); overflow-y: auto; }
-  .menu-panel[hidden] { display: none; }
-  .menu-panel button { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; text-align: left; border: 1px solid transparent; border-radius: 12px; background: none; }
-  .menu-panel button:hover { background: var(--bg); border-color: var(--line-soft); }
-  .menu-panel button.current { background: rgba(47,111,79,0.08); border-color: var(--leaf-soft); }
-  .menu-panel .mi { font-size: 22px; width: 30px; text-align: center; }
-  .menu-panel strong { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
-  .menu-panel small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 1px; }
-  .view-title { display: none; }
+  .view-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 8px 0 18px; }
+  .view-head[hidden] { display: none; }
+  .view-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); }
+  .view-back { background: none; border: none; padding: 4px 0; color: var(--leaf); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 110px)); justify-content: center; padding: 6px max(6px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right)); background: rgba(255,255,255,0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line-soft); }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 50px; padding: 4px 2px; background: none; border: none; border-radius: 12px; font: 500 11px 'Inter', sans-serif; color: var(--ink-faint); cursor: pointer; }
+  .tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar svg .dot { fill: currentColor; stroke: none; }
+  .tabbar button.on { color: var(--leaf); font-weight: 700; }
+  .fabs { position: fixed; z-index: 39; right: max(16px, calc(50vw - 340px), env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .fabs button { display: grid; place-items: center; border: none; border-radius: 50%; cursor: pointer; padding: 0; }
+  .fab-add { width: 58px; height: 58px; background: linear-gradient(135deg, #36b98f, var(--leaf)); color: #fff; font: 300 34px/1 'Inter', sans-serif; box-shadow: 0 8px 18px rgba(31,122,92,0.35); }
+  .fab-cam, .fab-chat { width: 50px; height: 50px; background: #fff; box-shadow: 0 5px 14px rgba(31,122,92,0.25); }
+  .fab-cam svg { width: 26px; height: 26px; fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linejoin: round; }
+  .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .topic-chips button { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-card); font: 500 14px 'Inter', sans-serif; color: var(--ink-soft); cursor: pointer; }
+  .topic-chips button.on { background: var(--leaf); border-color: var(--leaf); color: #fff; font-weight: 600; }
+  .mehr-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+  .mehr-list > button, .mehr-info summary { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px; text-align: left; border: none; border-radius: 14px; background: none; cursor: pointer; font-family: 'Inter', sans-serif; list-style: none; }
+  .mehr-info summary::-webkit-details-marker { display: none; }
+  .mehr-list > button:hover, .mehr-info summary:hover { background: var(--bg); }
+  .mehr-list .mi { font-size: 24px; width: 32px; text-align: center; }
+  .mehr-list strong { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+  .mehr-list small { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
+  .mehr-list > button::after, .mehr-info summary::after { content: '›'; margin-left: auto; font-size: 22px; color: var(--ink-faint); }
+  .mehr-info[open] summary::after { content: '⌄'; }
+  .mehr-info p { margin: 4px 12px 10px 58px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .lead-info { margin-left: 8px; vertical-align: 4px; }
+  .section .lead.folded { display: none; }
+  .shop-add { display: flex; gap: 8px; margin-bottom: 14px; }
+  .shop-add input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: 16px 'Inter', sans-serif; background: var(--bg); color: var(--ink); }
+  .shop-group { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 14px 0 4px; }
+  .shop-group:first-child { margin-top: 0; }
+  .shop-item { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line-soft); font-size: 15px; color: var(--ink); }
+  .shop-item label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; min-height: 32px; }
+  .shop-item input { width: 22px; height: 22px; accent-color: var(--good); flex: none; }
+  .shop-item.done span { text-decoration: line-through; color: var(--ink-faint); }
+  .shop-item small { font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; }
+  .shop-item .shop-del { background: none; border: none; color: var(--ink-faint); font-size: 20px; padding: 2px 8px; cursor: pointer; }
+  .shop-empty { text-align: center; padding: 28px 10px; color: var(--ink-faint); font-size: 14px; line-height: 1.5; }
+  .shop-empty b { display: block; font-size: 34px; margin-bottom: 6px; }
+  .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .shop-actions[hidden] { display: none; }
   .search-row { position: relative; }
   .search-row input[type="text"] { padding-right: 46px; }
   .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--line-soft); color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; }
@@ -392,9 +418,6 @@
   .notice { margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(199,95,104,0.35); background: var(--bg-card); font-size: 12px; color: var(--rose); line-height: 1.45; }
 
   @media (max-width: 480px) {
-    .quickbar { gap: 5px; }
-    .quickbar button { font-size: 12px; padding: 8px 4px; }
-    .quickbar .qb-main { font-size: 13px; }
     .section.highlight { padding: 18px 14px; margin-left: -6px; margin-right: -6px; }
     .alt-item { flex-direction: column; gap: 2px; }
     .dish-item { grid-template-columns: 1fr 72px auto; }
@@ -473,13 +496,13 @@
   </defs>
 </svg>
 <div class="container">
-  <header>
+  <header data-bereich="heute">
     <div class="date" id="todayLabel">—</div>
     <h1>Ich kümmere mich <em>um diesen Planet</em></h1>
     <div class="sub">Was ich heute esse — für mich und für die Erde.</div>
   </header>
 
-  <div class="datenav">
+  <div class="datenav" data-bereich="heute">
     <button id="prevDay" title="Vorheriger Tag">‹</button>
     <div class="label" id="dateLabel">Heute</div>
     <button id="nextDay" title="Nächster Tag">›</button>
@@ -492,26 +515,15 @@
     <button type="button" class="btn" id="updateNow">Jetzt aktualisieren</button>
   </div>
 
-  <div class="notice" id="storageWarning" style="display:none;">Dieser Browser lässt das Speichern gerade nicht zu. Deine Einträge bleiben nur, solange die Seite offen ist — lade am besten im Menü unter „Einstellungen“ eine Sicherung herunter.</div>
+  <div class="notice" id="storageWarning" style="display:none;">Dieser Browser lässt das Speichern gerade nicht zu. Deine Einträge bleiben nur, solange die Seite offen ist — lade am besten unter „Mehr“ → „Einstellungen“ eine Sicherung herunter.</div>
 
-  <nav class="quickbar" id="quickbar" aria-label="Navigation">
-    <button type="button" class="qb-menu" id="menuToggle" aria-expanded="false" aria-controls="menuPanel">☰ Menü</button>
-    <button type="button" class="qb-main" data-go="eintragen">＋ Essen eintragen</button>
-    <button type="button" data-go="heute">Heute</button>
-    <div class="menu-panel" id="menuPanel" hidden>
-      <button type="button" data-view-go="heute"><span class="mi">🍽️</span><span><strong>Heute</strong><small>Essen eintragen &amp; mein Teller</small></span></button>
-      <button type="button" data-view-go="kochen"><span class="mi">🍳</span><span><strong>Was koche ich heute?</strong><small>Rezepte aus deinem Vorrat</small></span></button>
-      <button type="button" data-view-go="entdecken"><span class="mi">🌱</span><span><strong>Neues entdecken</strong><small>Ideen &amp; Rezepte</small></span></button>
-      <button type="button" data-view-go="woche"><span class="mi">📅</span><span><strong>Meine Woche</strong><small>Wöchentliche Ration</small></span></button>
-      <button type="button" data-view-go="auswertung"><span class="mi">📈</span><span><strong>Auswertung</strong><small>Muster der letzten Wochen</small></span></button>
-      <button type="button" data-view-go="profil"><span class="mi">🙂</span><span><strong>Mein Körper &amp; Ziele</strong><small>Profil, Allergien, Ernährungsweise</small></span></button>
-      <button type="button" data-view-go="einstellungen"><span class="mi">⚙️</span><span><strong>Einstellungen</strong><small>Tagesziele, Mac &amp; Handy, Sicherung</small></span></button>
-    </div>
-  </nav>
-  <div class="view-title" id="viewTitle"></div>
+<div class="view-head" id="viewHead" hidden>
+    <button type="button" class="view-back" id="viewBack" hidden>‹ Mehr</button>
+    <h1 class="view-title" id="viewTitle"></h1>
+  </div>
 
   <div class="rings-caption" id="ringsCaption" style="display:none;"></div>
-  <div class="rings">
+  <div class="rings" data-bereich="heute">
     <div class="ring-card kcal">
       <div class="label">Energie</div>
       <svg class="ring-svg" viewBox="0 0 100 100">
@@ -561,7 +573,7 @@
       <button class="tab active" data-tab="search">Aus Liste</button>
       <button class="tab" data-tab="free">Frei eintragen</button>
       <button class="tab" data-tab="dish">Gericht</button>
-      <button class="tab" data-tab="photo">Foto</button>
+      <button class="tab" data-tab="photo" hidden>Foto</button>
     </div>
 
     <div id="tabSearch">
@@ -687,7 +699,7 @@
     <div class="cook-saved" id="cookSaved"></div>
   </div>
 
-  <div class="section" id="discoverSection" data-bereich="entdecken">
+  <div class="section" id="discoverSection" data-bereich="kochen">
     <h2>Neues <span class="accent">entdecken</span></h2>
     <p class="lead">Meist isst man immer wieder das Gleiche. Hier stehen jeden Tag drei Ideen, die du in den letzten Wochen nicht eingetragen hast — leicht für die Erde und passend zu deinen Angaben oben.</p>
     <div id="savedRecipesBox"></div>
@@ -699,14 +711,20 @@
     </details>
   </div>
 
-  <div class="section" id="weeklySection" data-bereich="woche">
+  <div class="topic-chips" id="topicChips" data-bereich="fortschritt">
+    <button type="button" data-thema-go="verlauf" class="on">📈 Verlauf</button>
+    <button type="button" data-thema-go="woche">📅 Woche</button>
+    <button type="button" data-thema-go="analyse">🔍 Analyse</button>
+  </div>
+
+  <div class="section" id="weeklySection" data-bereich="fortschritt" data-thema="woche">
     <h2>Meine wöchentliche <span class="accent">Ration</span></h2>
     <p class="lead">Wähle, was du gerne isst. Daraus entsteht eine Wochenorientierung in Gramm: nicht als Verbot, sondern als ruhiger Rahmen. Gerichte werden nach ihren Zutaten auf die Gruppen verteilt (z. B. Meze: 60 % Fleisch, 20 % Gemüse, 20 % Getreide). Getränke und Süßes zählen hier nicht mit.</p>
     <div class="pref-grid" id="prefGrid"></div>
     <div class="weekly-grid" id="weeklyPlan"></div>
   </div>
 
-  <div class="section" id="trendSection" data-bereich="auswertung">
+  <div class="section" id="trendSection" data-bereich="fortschritt" data-thema="verlauf">
     <h2>Mein <span class="accent">Verlauf</span></h2>
     <p class="lead">Wie sich Kalorien, Protein und CO₂ entwickeln. Tippe auf einen Balken, um Details zu sehen. Die Linie zeigt den gleitenden Durchschnitt, die gestrichelte Linie dein Ziel.</p>
     <div class="trend-controls">
@@ -726,7 +744,7 @@
     <div class="trend-detail" id="trendDetail" hidden></div>
   </div>
 
-  <div class="section" id="analysisSection" data-bereich="auswertung">
+  <div class="section" id="analysisSection" data-bereich="fortschritt" data-thema="analyse">
     <h2>Analyse nach ein paar <span class="accent">Wochen</span></h2>
     <p class="lead">Aus deinen gespeicherten Tagen erkennt die App nach festen Regeln Muster und schlägt Lebensmittel vor, die Bedarf, Vielfalt und CO₂-Budget besser zusammenbringen. Alles bleibt auf deinem Gerät.</p>
     <div class="analysis-toolbar">
@@ -734,6 +752,28 @@
       <button class="btn ghost" id="runAnalysis">Analyse aktualisieren</button>
     </div>
     <div class="analysis-grid" id="analysisGrid"></div>
+  </div>
+
+  <div class="section" id="shopSection" data-bereich="einkauf">
+    <form class="shop-add" id="shopAdd" autocomplete="off">
+      <input type="text" id="shopInput" maxlength="80" placeholder="Was brauchst du? z. B. 2 Paprika">
+      <button class="btn" type="submit">Hinzufügen</button>
+    </form>
+    <div class="shop-list" id="shopList"></div>
+    <div class="shop-actions" id="shopActions" hidden>
+      <button type="button" class="btn ghost" id="shopToPantry">Abgehaktes in den Vorrat</button>
+      <button type="button" class="btn ghost" id="shopClear">Abgehaktes entfernen</button>
+    </div>
+  </div>
+
+  <div class="section mehr-list" id="mehrSection" data-bereich="mehr">
+    <button type="button" data-view-go="profil"><span class="mi">👤</span><span><strong>Profil &amp; Ziele</strong><small>Körper, Allergien, Ernährungsweise</small></span></button>
+    <button type="button" data-view-go="einstellungen"><span class="mi">⚙️</span><span><strong>Einstellungen</strong><small>Tagesziele, Mac &amp; Handy, Sicherung</small></span></button>
+    <details class="mehr-info">
+      <summary><span class="mi">🌍</span><span><strong>So rechnet Planet Plate</strong><small>Kalorien, Protein und CO₂ kurz erklärt</small></span></summary>
+      <p>Jedes Lebensmittel hat Werte pro 100 g: Kalorien, Protein und CO₂. CO₂ heißt hier: alle Treibhausgase vom Feld bis in den Laden, umgerechnet in CO₂. Besonders wichtig ist uns die Fläche: Wo viel Weide und Futter nötig ist, wird Wald gerodet. Darum zählen Fleisch und Milchprodukte viel, Gemüse, Hülsenfrüchte und Getreide wenig.</p>
+      <p>Die Bögen auf „Heute“ zeigen, wie gut du in den letzten 7 Tagen in deinem Bereich lagst: grün hervorragend, blau ganz okay, rot nicht gut.</p>
+    </details>
   </div>
 
   <div class="section" id="profileSection" data-bereich="profil">
@@ -862,9 +902,22 @@
   </footer>
 </div>
 
+<div class="fabs" id="fabs">
+  <button type="button" class="fab-cam" id="fabCam" aria-label="Essen fotografieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button type="button" class="fab-add" data-go="eintragen" aria-label="Essen eintragen">+</button>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Navigation">
+  <button type="button" data-view-go="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Heute</button>
+  <button type="button" data-view-go="kochen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v3a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Kochen</button>
+  <button type="button" data-view-go="einkauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Einkauf</button>
+  <button type="button" data-view-go="fortschritt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V5M16 20v-8M22 20H2"/></svg>Fortschritt</button>
+  <button type="button" data-view-go="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" class="dot"/><circle cx="12" cy="12" r="1.7" class="dot"/><circle cx="19" cy="12" r="1.7" class="dot"/></svg>Mehr</button>
+</nav>
+
 <script src="./foods.js?v=27"></script>
 <script src="./recipes.js?v=10"></script>
-<script src="./app.js?v=41"></script>
+<script src="./app.js?v=42"></script>
 <script src="./sync.js?v=12"></script>
 </body>
 </html>

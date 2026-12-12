@@ -506,6 +506,7 @@ function renderAll() {
   render();
   renderFoodList(document.getElementById("search").value);
   renderBackupInfo();
+  if (currentView === "einkauf") renderShop();
   renderDishList();
   renderSavedRecipes();
   const pantryField = document.getElementById("pantryIn");
@@ -678,7 +679,7 @@ function render() {
 // ---------- Ringe oben: Tag oder Woche ----------
 // In „Meine Woche“ und „Auswertung“ zeigen die Ringe den Durchschnitt pro Tag der Woche
 // (Montag bis Sonntag rund um den gewählten Tag), sonst den gewählten Tag.
-const WEEK_RING_VIEWS = ["woche", "auswertung"];
+const WEEK_RING_VIEWS = []; // Ringe stehen nur noch auf „Heute“ und zeigen dort den Tag
 
 function weekAverages() {
   const start = startOfWeek(currentDate);
@@ -720,7 +721,7 @@ function renderRings() {
       : `Woche ${fmt(t.start)}–${fmt(t.end)}: noch keine Einträge`;
   }
   renderGauges();
-  if (currentView === "auswertung") renderTrend();
+  if (currentView === "fortschritt" && currentThema === "verlauf") renderTrend();
 }
 
 // ---------- ⓘ Warum so viel CO₂? ----------
@@ -2162,51 +2163,96 @@ async function addEntry(entry) {
 
 // ---------- Schnellleiste und Bestätigung ----------
 let toastTimer = null;
-function showToast(text) {
+function showToast(text, go = "teller") {
   const toast = document.getElementById("toast");
   if (!toast) return;
-  toast.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" data-go="teller">Ansehen</button>`;
+  toast.innerHTML = `<span>${escapeHtml(text)}</span>` + (go ? `<button type="button" data-go="${go}">Ansehen</button>` : "");
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
-// ---------- Menü: immer nur einen Bereich zeigen ----------
-// Die Ringe und das Datum bleiben oben; darunter steht nur der gewählte Bereich.
+// ---------- Untere Leiste: immer nur einen Bereich zeigen ----------
+// Heute · Kochen · Einkauf · Fortschritt · Mehr. Profil und Einstellungen liegen hinter „Mehr“.
 const VIEW_KEY = "pt-bereich";
-const VIEWS = ["heute", "kochen", "entdecken", "woche", "auswertung", "profil", "einstellungen"];
+const VIEWS = ["heute", "kochen", "einkauf", "fortschritt", "mehr", "profil", "einstellungen"];
+// Alte Namen (gemerkter Bereich, Knöpfe) zeigen auf die neuen Bereiche
+const VIEW_ALIAS = {entdecken: "kochen", woche: "fortschritt", auswertung: "fortschritt"};
+const VIEW_TITLES = {kochen: "Kochen", einkauf: "Einkauf", fortschritt: "Fortschritt", mehr: "Mehr", profil: "Profil & Ziele", einstellungen: "Einstellungen"};
+const VIEW_TAB = {profil: "mehr", einstellungen: "mehr"};
+const THEMA_KEY = "pt-thema";
+const THEMEN = ["verlauf", "woche", "analyse"];
 let currentView = "heute";
+let currentThema = "verlauf";
+try { const t = localStorage.getItem(THEMA_KEY); if (THEMEN.includes(t)) currentThema = t; } catch (e) { /* Standard */ }
 
 function showView(view, scroll) {
+  if (VIEW_ALIAS[view]) {
+    if (view === "woche") currentThema = "woche";
+    view = VIEW_ALIAS[view];
+  }
   if (!VIEWS.includes(view)) view = "heute";
   currentView = view;
   document.querySelectorAll("[data-bereich]").forEach(el => { el.style.display = el.dataset.bereich === view ? "" : "none"; });
+  if (view === "fortschritt") applyThema();
   if (view === "einstellungen") document.querySelectorAll('details[data-bereich="einstellungen"]').forEach(d => { d.open = true; });
-  document.querySelectorAll("#menuPanel [data-view-go]").forEach(b => b.classList.toggle("current", b.dataset.viewGo === view));
-  document.querySelector('#quickbar [data-go="heute"]').classList.toggle("active-view", view === "heute");
+  const tab = VIEW_TAB[view] || view;
+  document.querySelectorAll("#tabbar [data-view-go]").forEach(b => {
+    const on = b.dataset.viewGo === tab;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  const head = document.getElementById("viewHead");
+  head.hidden = view === "heute";
+  document.getElementById("viewTitle").textContent = VIEW_TITLES[view] || "";
+  document.getElementById("viewBack").hidden = !VIEW_TAB[view];
   try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ohne Merken weiter */ }
-  renderRings(); // Ringe zeigen je nach Bereich den Tag oder den Wochenschnitt
+  renderRings(); // Ringe, Bögen und (im Fortschritt) der Verlauf
   if (view === "einstellungen") renderBackupInfo();
-  if (scroll) {
-    const rings = document.querySelector(".rings");
-    const top = rings ? rings.getBoundingClientRect().bottom + window.scrollY - 70 : 0;
-    window.scrollTo({top: Math.max(0, top), behavior: "smooth"});
-  }
+  if (view === "einkauf") renderShop();
+  if (scroll) window.scrollTo({top: 0, behavior: "smooth"});
 }
 
-function toggleMenu(open) {
-  const panel = document.getElementById("menuPanel");
-  const button = document.getElementById("menuToggle");
-  const show = open === undefined ? panel.hidden : open;
-  panel.hidden = !show;
-  button.setAttribute("aria-expanded", String(show));
+// Fortschritt: oben Themen zum Antippen, darunter nur das gewählte Thema
+function applyThema() {
+  document.querySelectorAll("[data-thema]").forEach(el => { el.style.display = el.dataset.thema === currentThema ? "" : "none"; });
+  document.querySelectorAll("#topicChips [data-thema-go]").forEach(b => b.classList.toggle("on", b.dataset.themaGo === currentThema));
+}
+
+function showThema(thema) {
+  if (!THEMEN.includes(thema)) return;
+  currentThema = thema;
+  try { localStorage.setItem(THEMA_KEY, thema); } catch (e) { /* ohne Merken weiter */ }
+  applyThema();
+  if (thema === "verlauf") renderTrend();
+}
+
+// Erklärtexte unter den Überschriften zuklappen: ein ⓘ neben der Überschrift öffnet sie
+function foldLeads() {
+  document.querySelectorAll(".section > p.lead").forEach((lead, i) => {
+    const h2 = lead.parentElement.querySelector("h2");
+    if (!h2 || h2.querySelector(".lead-info")) return;
+    lead.classList.add("folded");
+    lead.id = lead.id || `lead${i}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "co2-info lead-info";
+    button.textContent = "i";
+    button.setAttribute("aria-label", "Erklärung zeigen");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", lead.id);
+    button.addEventListener("click", () => {
+      const open = lead.classList.toggle("folded") === false;
+      button.setAttribute("aria-expanded", String(open));
+    });
+    h2.appendChild(button);
+  });
 }
 
 // Auf den heutigen Tag springen (z. B. wenn vorher ältere Tage angesehen wurden
 // oder die App über Nacht offen war) und nach oben zu den Ringen.
 let shownToday = null; // welcher Tag beim letzten Anzeigen „heute“ war
 async function jumpToToday() {
-  toggleMenu(false);
   if (dateKey(currentDate) !== dateKey(new Date())) {
     currentDate = new Date();
     await refreshDay();
@@ -2221,7 +2267,6 @@ function goTo(target) {
   const ids = {eintragen: "inputSection", gericht: "inputSection", teller: "tellerSection", woche: "weeklySection"};
   const section = document.getElementById(ids[target]);
   if (!section) return;
-  toggleMenu(false);
   showView(target === "woche" ? "woche" : "heute");
   if (target === "eintragen") showTab("search");
   if (target === "gericht") showTab("dish");
@@ -2695,6 +2740,120 @@ function adoptRecipe(name) {
 // Lücken der Wochenration und die Namen der zuletzt häufigsten Lebensmittel.
 // Nicht geschickt werden: Gesundheitsnotiz, Körperdaten, einzelne Tagebucheinträge.
 const PANTRY_KEY = "mein-tag-vorrat";
+
+// ---------- Einkaufsliste ----------
+// Liegt unter „mein-tag-einkauf“ und wird darum mit Mac und Handy abgeglichen.
+// Einträge: {id, n: Text, d: abgehakt, src: Rezeptname (optional), t: Zeitpunkt}
+const SHOP_KEY = "mein-tag-einkauf";
+const SHOP_AREAS = [
+  {id: "frisch", label: "🥬 Obst & Gemüse", groups: ["gemuese", "obst"]},
+  {id: "kuehl", label: "🧊 Kühlregal & Frische", groups: ["milch", "ei", "fleisch", "fisch"]},
+  {id: "vorrat", label: "🫙 Vorrat & Trockenes", groups: ["getreide", "huelsen", "nuesse"]},
+  {id: "getraenk", label: "🥤 Getränke", groups: ["getraenk"]},
+  {id: "suess", label: "🍫 Süßes & Snacks", groups: ["suess"]},
+  {id: "sonst", label: "🛒 Sonstiges", groups: []}
+];
+
+function loadShop() {
+  const list = readJson(SHOP_KEY, []);
+  return Array.isArray(list) ? list.filter(i => i && typeof i.n === "string") : [];
+}
+function saveShop(list) { writeStoredValue(SHOP_KEY, JSON.stringify(list)); }
+
+// Menge vorne weglassen („2 Paprika“, „500 g Mehl“), dann die Gruppe raten
+function shopArea(text) {
+  const name = text.replace(/^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i, "");
+  const known = foodByName(name);
+  let group = known ? known.group : inferGroup(name);
+  if (group === "sonst" || group === "gericht") {
+    const hit = rankFoods(FOODS, name)[0];
+    if (hit && normalizeSearchText(hit.n).startsWith(normalizeSearchText(name).slice(0, 5))) group = hit.group;
+  }
+  return (SHOP_AREAS.find(a => a.groups.includes(group)) || SHOP_AREAS[SHOP_AREAS.length - 1]).id;
+}
+
+function addShopItems(texts, src) {
+  const list = loadShop();
+  const have = new Set(list.filter(i => !i.d).map(i => normalizeSearchText(i.n)));
+  let added = 0;
+  texts.map(t => String(t).trim()).filter(Boolean).forEach(text => {
+    if (have.has(normalizeSearchText(text))) return;
+    have.add(normalizeSearchText(text));
+    list.push({id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: text.slice(0, 80), d: false, src: src || "", t: Date.now()});
+    added++;
+  });
+  if (added) saveShop(list);
+  return added;
+}
+
+function renderShop() {
+  const box = document.getElementById("shopList");
+  if (!box) return;
+  const list = loadShop();
+  document.getElementById("shopActions").hidden = !list.some(i => i.d);
+  if (!list.length) {
+    box.innerHTML = `<div class="shop-empty"><b>🛒</b>Deine Liste ist leer.<br>Schreib oben, was du brauchst.</div>`;
+    return;
+  }
+  const byArea = new Map(SHOP_AREAS.map(a => [a.id, []]));
+  list.forEach(item => byArea.get(shopArea(item.n)).push(item));
+  box.innerHTML = SHOP_AREAS.filter(a => byArea.get(a.id).length).map(area => {
+    const items = byArea.get(area.id).sort((a, b) => (a.d - b.d) || (a.t - b.t));
+    return `<div class="shop-group">${area.label}</div>` + items.map(item => `
+      <div class="shop-item${item.d ? " done" : ""}">
+        <label><input type="checkbox" data-shop-toggle="${escapeHtml(item.id)}"${item.d ? " checked" : ""}><span>${escapeHtml(item.n)}</span></label>
+        ${item.src ? `<small>${escapeHtml(item.src)}</small>` : ""}
+        <button type="button" class="shop-del" data-shop-del="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.n)} löschen">×</button>
+      </div>`).join("");
+  }).join("");
+}
+
+function setupShop() {
+  const input = document.getElementById("shopInput");
+  document.getElementById("shopAdd").addEventListener("submit", e => {
+    e.preventDefault();
+    // Mehrere Sachen auf einmal: mit Komma oder Zeilenumbruch trennen
+    const added = addShopItems(input.value.split(/[,;\n]+/));
+    input.value = "";
+    if (added) renderShop();
+  });
+  document.getElementById("shopList").addEventListener("change", e => {
+    const box = e.target.closest("[data-shop-toggle]");
+    if (!box) return;
+    const list = loadShop();
+    const item = list.find(i => i.id === box.dataset.shopToggle);
+    if (!item) return;
+    item.d = box.checked;
+    saveShop(list);
+    renderShop();
+  });
+  document.getElementById("shopList").addEventListener("click", e => {
+    const del = e.target.closest("[data-shop-del]");
+    if (!del) return;
+    saveShop(loadShop().filter(i => i.id !== del.dataset.shopDel));
+    renderShop();
+  });
+  document.getElementById("shopClear").addEventListener("click", () => {
+    saveShop(loadShop().filter(i => !i.d));
+    renderShop();
+  });
+  // Gekauftes wandert in den Vorrat (Feld bei „Kochen“)
+  document.getElementById("shopToPantry").addEventListener("click", () => {
+    const list = loadShop();
+    const bought = list.filter(i => i.d).map(i => i.n);
+    if (!bought.length) return;
+    const pantry = document.getElementById("pantryIn");
+    const current = (readJson(PANTRY_KEY, "") || "").trim();
+    const have = new Set(current.split(/[,;\n]+/).map(x => normalizeSearchText(x.trim())).filter(Boolean));
+    const fresh = bought.filter(n => !have.has(normalizeSearchText(n)));
+    const value = [current, fresh.join(", ")].filter(Boolean).join(current ? ", " : "");
+    writeStoredValue(PANTRY_KEY, JSON.stringify(value));
+    if (pantry) pantry.value = value;
+    saveShop(list.filter(i => !i.d));
+    renderShop();
+    showToast(`✓ ${bought.length} ${bought.length === 1 ? "Sache" : "Sachen"} im Vorrat`, null);
+  });
+}
 let cookRecipes = []; // [{titel, warum, zeit, portionen, items: [{food, grams, anzeige, vorhanden}], schritte, dish}]
 let cookBusy = false;
 
@@ -2706,7 +2865,7 @@ function updateCookHint() {
   button.disabled = !ready || cookBusy;
   hint.textContent = ready
     ? "Dafür gehen dein Vorrat, dein Wunsch, deine offenen Tageswerte, Ernährungsweise, Allergien, Vorlieben und die Namen deiner häufigsten Lebensmittel an Anthropic (Claude) – nicht deine Gesundheitsnotiz oder Körperdaten. Kosten: etwa 2–4 Cent pro Vorschlag."
-    : "Für die Rezeptvorschläge bitte im Menü unter „Einstellungen“ → „Mac & Handy abgleichen“ anmelden.";
+    : "Für die Rezeptvorschläge bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden.";
 }
 
 function cookContext() {
@@ -2919,6 +3078,7 @@ function adoptCookRecipe(id) {
 let photoFile = null;
 let photoSuggestions = []; // [{name, food, grams, k100, p100, co2, est, on, sicherheit, hinweis}]
 let photoBusy = false;
+let photoAuto = false; // über den Kamera-Knopf gestartet: gleich erkennen
 
 // Alles zurücksetzen: Foto, Notiz und Vorschläge verschwinden, nichts wird eingetragen.
 function resetPhoto() {
@@ -2942,7 +3102,7 @@ function updatePhotoButton() {
   button.disabled = !photoFile || !photoReady() || photoBusy;
   document.getElementById("photoClear").style.display = photoFile && !photoBusy ? "" : "none";
   if (!photoReady()) {
-    hint.textContent = "Für die KI-Erkennung bitte im Menü unter „Einstellungen“ → „Mac & Handy abgleichen“ anmelden. Bis dahin kannst du selbst aus der Liste wählen.";
+    hint.textContent = "Für die KI-Erkennung bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden. Bis dahin kannst du selbst aus der Liste wählen.";
   } else {
     hint.textContent = "Die KI schlägt Lebensmittel und Mengen vor – du prüfst und bestätigst. Dafür geht das Foto einmalig an Anthropic (Claude) und wird nicht gespeichert. Kosten: etwa 3–5 Cent pro Foto.";
   }
@@ -3562,19 +3722,29 @@ function setupListeners() {
     render();
   });
 
-  // Menü
-  document.getElementById("menuToggle").addEventListener("click", () => toggleMenu());
-  document.getElementById("menuPanel").addEventListener("click", e => {
+  // Untere Leiste, „Mehr“-Liste und Zurück-Knopf
+  document.addEventListener("click", e => {
     const item = e.target.closest("[data-view-go]");
     if (!item) return;
-    toggleMenu(false);
     if (item.dataset.viewGo === "heute") jumpToToday();
     else showView(item.dataset.viewGo, true);
   });
-  document.addEventListener("click", e => {
-    if (!e.target.closest("#quickbar")) toggleMenu(false);
+  document.getElementById("viewBack").addEventListener("click", () => showView("mehr", true));
+  document.getElementById("topicChips").addEventListener("click", e => {
+    const chip = e.target.closest("[data-thema-go]");
+    if (chip) showThema(chip.dataset.themaGo);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMenu(false); });
+  foldLeads();
+  setupShop();
+
+  // Kamera-Knopf: Foto aufnehmen oder wählen, danach erkennt die KI es gleich
+  document.getElementById("fabCam").addEventListener("click", () => {
+    if (currentView !== "heute") showView("heute");
+    showTab("photo");
+    photoAuto = true;
+    document.getElementById("photoInput").click();
+    document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
+  });
   let savedView = "heute";
   try { savedView = localStorage.getItem(VIEW_KEY) || "heute"; } catch (e) { /* Standard */ }
   showView(savedView);
@@ -3680,6 +3850,8 @@ function setupListeners() {
     const guess = rankFoods(FOODS, file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "))[0];
     document.getElementById("photoGuess").value = guess ? guess.n : "";
     if (guess) document.getElementById("photoPortions").value = guess.g;
+    if (photoAuto && photoReady()) recognizePhoto();
+    photoAuto = false;
   });
   document.getElementById("photoGuess").addEventListener("change", e => {
     const food = foodByName(e.target.value);
