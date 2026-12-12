@@ -506,6 +506,7 @@ function renderAll() {
   render();
   renderFoodList(document.getElementById("search").value);
   renderBackupInfo();
+  if (currentView === "einkauf") renderShop();
   renderDishList();
   renderSavedRecipes();
   const pantryField = document.getElementById("pantryIn");
@@ -655,7 +656,7 @@ function render() {
       <div class="entry ${editingEntryId === e.id ? "editing" : ""}" data-entry="${i}" title="Antippen zum Ändern">
         <div>
           <div class="e-name">${escapeHtml(e.n)}</div>
-          <div class="e-meta">${escapeHtml(e.u || "")} · ${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}</div>
+          <div class="e-meta">${escapeHtml(e.u || "")} · <span class="nowrap">${escapeHtml(groupLabel(e.group))}${e.m ? " · geändert" : ""}${co2InfoButton(foodForEntryName(e.n))}</span></div>
         </div>
         <div class="e-vals">
           <div class="e-val">${Math.round(e.k)}<span>kcal</span></div>
@@ -663,6 +664,7 @@ function render() {
           <div class="e-val" ${e.est ? 'title="CO₂ geschätzt"' : ""}>${e.est ? "≈" : ""}${Math.round(e.c)}<span>g CO₂</span></div>
           <button class="del" data-i="${i}" title="Löschen">×</button>
         </div>
+        ${co2InfoText(foodForEntryName(e.n))}
       </div>${editingEntryId === e.id ? entryEditHtml(e, i) : ""}`).join("");
   }
 
@@ -677,7 +679,7 @@ function render() {
 // ---------- Ringe oben: Tag oder Woche ----------
 // In „Meine Woche“ und „Auswertung“ zeigen die Ringe den Durchschnitt pro Tag der Woche
 // (Montag bis Sonntag rund um den gewählten Tag), sonst den gewählten Tag.
-const WEEK_RING_VIEWS = ["woche", "auswertung"];
+const WEEK_RING_VIEWS = []; // Ringe stehen nur noch auf „Heute“ und zeigen dort den Tag
 
 function weekAverages() {
   const start = startOfWeek(currentDate);
@@ -718,6 +720,348 @@ function renderRings() {
       ? `Ø pro Tag in der Woche ${fmt(t.start)}–${fmt(t.end)} · aus ${t.days} ${t.days === 1 ? "Tag" : "Tagen"} mit Einträgen`
       : `Woche ${fmt(t.start)}–${fmt(t.end)}: noch keine Einträge`;
   }
+  renderGauges();
+  if (currentView === "fortschritt" && currentThema === "verlauf") renderTrend();
+}
+
+// ---------- ⓘ Warum so viel CO₂? ----------
+function co2Reason(food) {
+  if (!food || !(food.co2 >= CO2_INFO_MIN) || typeof CO2_REASONS === "undefined") return "";
+  const text = normalizeSearchText(`${food.n} ${food.tags || ""}`);
+  const hit = CO2_REASONS.find(([pattern]) => pattern.test(text));
+  if (hit) return hit[1];
+  if (food.group === "fleisch" || String(food.flags || "").includes("T")) return CO2_REASONS[CO2_REASONS.length - 1][1];
+  if (food.group === "milch") return CO2_REASONS.find(([pattern]) => pattern.test("kaese"))[1];
+  return "";
+}
+
+function co2InfoButton(food) {
+  return co2Reason(food) ? '<button type="button" class="co2-info" aria-label="Warum so viel CO₂?" title="Warum so viel CO₂?">i</button>' : "";
+}
+
+function co2InfoText(food) {
+  const reason = co2Reason(food);
+  return reason ? `<div class="co2-why" hidden><b>Warum so viel CO₂?</b> ${escapeHtml(reason)}</div>` : "";
+}
+
+// ---------- Bewertung: grün (hervorragend), blau (ganz okay), rot (nicht gut) ----------
+// Bereiche als Anteil vom Ziel. Kalorien: zu wenig und zu viel sind beide nicht gut.
+const RATE_ZONES = {
+  k: {max: 1.5, zones: [[0, .75, "bad"], [.75, .9, "ok"], [.9, 1.1, "good"], [1.1, 1.25, "ok"], [1.25, 1.5, "bad"]]},
+  p: {max: 1.5, zones: [[0, .8, "bad"], [.8, 1, "ok"], [1, 1.5, "good"]]},
+  c: {max: 2, zones: [[0, 1, "good"], [1, 1.3, "ok"], [1.3, 2, "bad"]]}
+};
+const RATE_LABEL = {good: "hervorragend", ok: "ganz okay", bad: "nicht gut", idle: "läuft noch"};
+const METRIC_INFO = {
+  k: {label: "Kalorien", short: "Energie", unit: "kcal", target: () => targets.kcal},
+  p: {label: "Protein", short: "Protein", unit: "g", target: () => targets.prot},
+  c: {label: "CO₂", short: "Erde", unit: "g CO₂", target: () => targets.co2}
+};
+
+function rateValue(metric, value, running) {
+  const target = METRIC_INFO[metric].target();
+  if (!(target > 0)) return "idle";
+  const ratio = value / target;
+  const zone = RATE_ZONES[metric].zones.find(([a, b]) => ratio < b) || RATE_ZONES[metric].zones[RATE_ZONES[metric].zones.length - 1];
+  // Am laufenden Tag ist „zu wenig“ noch kein schlechtes Zeichen.
+  if (running && metric !== "c" && zone[2] !== "good" && ratio < 1) return "idle";
+  return zone[2];
+}
+
+function arcPoint(cx, cy, r, t) {
+  const a = Math.PI * (1 - t); // t = 0 links, t = 1 rechts, oben herum
+  return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+}
+
+function arcPath(cx, cy, r, t0, t1) {
+  const [x0, y0] = arcPoint(cx, cy, r, t0);
+  const [x1, y1] = arcPoint(cx, cy, r, t1);
+  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+
+function gaugeSvg(metric, value, rate) {
+  const {max, zones} = RATE_ZONES[metric];
+  const target = METRIC_INFO[metric].target();
+  const cx = 60, cy = 58, r = 46, gap = 0.012;
+  const segs = zones.map(([a, b, z]) =>
+    `<path d="${arcPath(cx, cy, r, a / max + gap, b / max - gap)}" stroke="var(--${z})" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.9"/>`).join("");
+  const t = Math.max(0, Math.min(1, target > 0 ? value / target / max : 0));
+  const [mx, my] = arcPoint(cx, cy, r, t);
+  const color = rate === "idle" ? "var(--idle)" : `var(--${rate})`;
+  return `<svg viewBox="0 0 120 70" role="img" aria-label="${METRIC_INFO[metric].label}: ${RATE_LABEL[rate]}">
+    ${segs}
+    <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#fff" stroke="${color}" stroke-width="3.5"/>
+    <text x="60" y="52" text-anchor="middle" font-family="Fraunces, serif" font-size="20" fill="var(--ink)">${Math.round(value)}</text>
+    <text x="60" y="66" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" fill="var(--ink-faint)">von ${target} ${METRIC_INFO[metric].unit}</text>
+  </svg>`;
+}
+
+// Summen aller gespeicherten Tage (nur Tage mit Einträgen), sortiert nach Datum.
+function collectDayTotals() {
+  const days = new Map();
+  const shownKey = dateKey(currentDate);
+  const add = (d, list) => {
+    if (!list.length) return;
+    const t = list.reduce((s, e) => ({k: s.k + (e.k || 0), p: s.p + (e.p || 0), c: s.c + (e.c || 0)}), {k: 0, p: 0, c: 0});
+    days.set(dateKey(d), {date: d, ...t, n: list.length});
+  };
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const m = /^mein-tag:(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+      if (!m || key === shownKey) continue;
+      const d = new Date(+m[1], +m[2] - 1, +m[3]);
+      add(d, readDayEntries(d));
+    }
+  } catch (e) { /* ohne Speicher: nur der gezeigte Tag */ }
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  add(shown, entries);
+  return [...days.values()].sort((a, b) => a.date - b.date);
+}
+
+let gaugeMode = "woche";
+function gaugeData() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  const shownIsToday = shown.getTime() === today.getTime();
+  if (gaugeMode === "tag") {
+    const t = dayTotals();
+    return {values: t, running: shownIsToday, days: entries.length ? 1 : 0, list: []};
+  }
+  if (gaugeMode === "vortag") {
+    const d = new Date(shown); d.setDate(d.getDate() - 1);
+    const list = readDayEntries(d);
+    const t = list.reduce((s, e) => ({k: s.k + e.k, p: s.p + e.p, c: s.c + e.c}), {k: 0, p: 0, c: 0});
+    return {values: t, running: false, days: list.length ? 1 : 0, list: []};
+  }
+  // Ø 7 Tage: abgeschlossene Tage; der laufende heutige Tag zählt noch nicht mit.
+  const end = new Date(shown); if (shownIsToday) end.setDate(end.getDate() - 1);
+  const start = new Date(end); start.setDate(start.getDate() - 6);
+  const list = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dayList = dateKey(d) === dateKey(shown) ? entries : readDayEntries(d);
+    if (!dayList.length) continue;
+    list.push(dayList.reduce((s, e) => ({...s, k: s.k + e.k, p: s.p + e.p, c: s.c + e.c}), {date: new Date(d), k: 0, p: 0, c: 0}));
+  }
+  const sum = list.reduce((s, d) => ({k: s.k + d.k, p: s.p + d.p, c: s.c + d.c}), {k: 0, p: 0, c: 0});
+  const n = list.length || 1;
+  return {values: {k: sum.k / n, p: sum.p / n, c: sum.c / n}, running: false, days: list.length, list};
+}
+
+function renderGauges() {
+  const box = document.getElementById("gauges");
+  if (!box) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
+  const diff = Math.round((shown - today) / 86400000);
+  const fmt = d => d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "numeric"});
+  const prev = new Date(shown); prev.setDate(prev.getDate() - 1);
+  const labels = {tag: diff === 0 ? "Heute" : fmt(shown), vortag: diff === 0 ? "Gestern" : fmt(prev), woche: "Ø 7 Tage"};
+  document.querySelectorAll("#gaugeMode [data-gauge-mode]").forEach(b => {
+    b.textContent = labels[b.dataset.gaugeMode];
+    b.classList.toggle("active", b.dataset.gaugeMode === gaugeMode);
+  });
+  let data = gaugeData();
+  let fallback = false;
+  if (gaugeMode === "woche" && !data.days && entries.length) {
+    // Noch keine abgeschlossenen Tage: vorerst den gezeigten Tag bewerten.
+    const keep = gaugeMode; gaugeMode = "tag"; data = gaugeData(); gaugeMode = keep; fallback = true;
+  }
+  const text = document.getElementById("gaugeText");
+  if (!data.days) {
+    box.innerHTML = ["k", "p", "c"].map(m => `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, 0, "idle")}<div class="g-rate rate-idle">keine Daten</div></div>`).join("");
+    text.textContent = gaugeMode === "woche" ? "In den letzten 7 Tagen gibt es noch keine Einträge." : "An diesem Tag gibt es noch keine Einträge.";
+    return;
+  }
+  const rates = {};
+  box.innerHTML = ["k", "p", "c"].map(m => {
+    const rate = rateValue(m, data.values[m], data.running);
+    rates[m] = rate;
+    return `<div class="gauge"><div class="g-label">${METRIC_INFO[m].short}</div>${gaugeSvg(m, data.values[m], rate)}<div class="g-rate rate-${rate}">${RATE_LABEL[rate]}</div></div>`;
+  }).join("");
+  text.textContent = (fallback ? "Noch keine abgeschlossenen Tage in den letzten 7 Tagen – hier siehst du erst einmal diesen Tag. " : "") +
+    (fallback ? gaugeSentence({...data, list: []}, rates).replace(/^Durchschnitt[^.]*\. /, "") : gaugeSentence(data, rates));
+}
+
+function gaugeSentence(data, rates) {
+  const parts = [];
+  if (gaugeMode === "woche") {
+    parts.push(`Durchschnitt aus ${data.days} ${data.days === 1 ? "Tag" : "Tagen"} mit Einträgen.`);
+    const count = (m, test) => data.list.filter(d => test(d[m] / METRIC_INFO[m].target())).length;
+    const low = count("p", r => r < 0.8);
+    const over = count("c", r => r > 1);
+    const kOff = count("k", r => r < 0.75 || r > 1.25);
+    if (over) parts.push(`CO₂ an ${over} von ${data.days} Tagen über dem Budget.`);
+    if (low) parts.push(`Protein an ${low} von ${data.days} Tagen deutlich unter dem Ziel.`);
+    if (kOff) parts.push(`Kalorien an ${kOff} von ${data.days} Tagen weit weg vom Ziel.`);
+  }
+  const good = ["k", "p", "c"].filter(m => rates[m] === "good").length;
+  if (data.running && Object.values(rates).includes("idle")) parts.push("Der Tag läuft noch – Kalorien und Protein bewerte ich erst richtig, wenn mehr eingetragen ist.");
+  else if (good === 3) parts.push("Alles im grünen Bereich – richtig gut!");
+  else if (rates.c === "good" && good >= 2) parts.push("Gut für dich und für die Erde.");
+  else if (rates.c === "bad") parts.push("Das CO₂ ist hoch: Hülsenfrüchte, Gemüse oder Fisch statt Fleisch und Käse helfen am meisten.");
+  return parts.join(" ");
+}
+
+// ---------- Verlauf: Tage, Wochen, Monate ----------
+let trendMetric = "k";
+let trendPeriod = "tag";
+let trendItems = [];
+
+function trendBuckets() {
+  const days = collectDayTotals();
+  if (!days.length) return [];
+  const fmtDay = d => d.toLocaleDateString("de-DE", {day: "numeric", month: "numeric"});
+  if (trendPeriod === "tag") {
+    // Jeder Kalendertag der letzten 90 Tage bis heute; Tage ohne Einträge bleiben leer.
+    const byKey = new Map(days.map(d => [dateKey(d.date), d]));
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const first = new Date(Math.max(days[0].date, today - 89 * 86400000)); first.setHours(0, 0, 0, 0);
+    const out = [];
+    for (let d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
+      const hit = byKey.get(dateKey(d));
+      out.push({date: new Date(d), top: d.toLocaleDateString("de-DE", {weekday: "short"}).replace(".", ""), bottom: fmtDay(d),
+        title: d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"}),
+        k: hit ? hit.k : 0, p: hit ? hit.p : 0, c: hit ? hit.c : 0, days: hit ? 1 : 0, running: dateKey(d) === dateKey(today)});
+    }
+    return out;
+  }
+  const groups = new Map();
+  const todayKey = dateKey(new Date());
+  days.forEach(d => {
+    if (dateKey(d.date) === todayKey) return; // der laufende Tag verfälscht sonst den Schnitt
+    const start = trendPeriod === "woche" ? startOfWeek(d.date) : new Date(d.date.getFullYear(), d.date.getMonth(), 1);
+    const key = start.getTime();
+    if (!groups.has(key)) groups.set(key, {start, k: 0, p: 0, c: 0, days: 0});
+    const g = groups.get(key);
+    g.k += d.k; g.p += d.p; g.c += d.c; g.days++;
+  });
+  return [...groups.values()].sort((a, b) => a.start - b.start).map(g => {
+    const n = g.days || 1;
+    const item = {date: g.start, k: g.k / n, p: g.p / n, c: g.c / n, days: g.days};
+    if (trendPeriod === "woche") {
+      const end = new Date(g.start); end.setDate(end.getDate() + 6);
+      const kw = isoWeek(g.start);
+      Object.assign(item, {top: "KW", bottom: String(kw), title: `Woche ${fmtDay(g.start)}–${fmtDay(end)} (KW ${kw})`});
+    } else {
+      Object.assign(item, {top: g.start.toLocaleDateString("de-DE", {month: "short"}).replace(".", ""), bottom: String(g.start.getFullYear()).slice(2),
+        title: g.start.toLocaleDateString("de-DE", {month: "long", year: "numeric"})});
+    }
+    return item;
+  });
+}
+
+function isoWeek(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+}
+
+function renderTrend() {
+  const box = document.getElementById("trendScroll");
+  if (!box) return;
+  document.querySelectorAll("#trendMetric [data-trend-metric]").forEach(b => b.classList.toggle("active", b.dataset.trendMetric === trendMetric));
+  document.querySelectorAll("#trendPeriod [data-trend-period]").forEach(b => b.classList.toggle("active", b.dataset.trendPeriod === trendPeriod));
+  trendItems = trendBuckets();
+  const detail = document.getElementById("trendDetail");
+  if (!trendItems.some(it => it.days)) {
+    box.innerHTML = '<div class="trend-empty">Noch keine gespeicherten Tage. Sobald du Essen einträgst, wächst hier dein Verlauf.</div>';
+    detail.hidden = true;
+    return;
+  }
+  const m = trendMetric;
+  const target = METRIC_INFO[m].target();
+  const barW = 30, gap = 12, left = 8, top = 26, chartH = 150, bottomH = 34;
+  const width = Math.max(left * 2 + trendItems.length * (barW + gap), box.clientWidth || 320);
+  const maxV = Math.max(target * 1.3, ...trendItems.map(it => it[m])) || 1;
+  const y = v => top + chartH - (v / maxV) * chartH;
+  const x = i => left + i * (barW + gap);
+  const fmtV = v => m === "p" ? Math.round(v) : v >= 10000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(v);
+  let bars = "";
+  trendItems.forEach((it, i) => {
+    const bx = x(i);
+    const labels = `<text x="${bx + barW / 2}" y="${top + chartH + 14}" text-anchor="middle" font-size="10" fill="var(--ink-soft)">${escapeHtml(it.top)}</text>
+      <text x="${bx + barW / 2}" y="${top + chartH + 27}" text-anchor="middle" font-size="9.5" fill="var(--ink-faint)">${escapeHtml(it.bottom)}</text>`;
+    if (!it.days) {
+      bars += `<g>${`<rect x="${bx}" y="${top + chartH - 3}" width="${barW}" height="3" rx="1.5" fill="var(--line)"/>`}${labels}</g>`;
+      return;
+    }
+    const rate = rateValue(m, it[m], it.running);
+    const color = rate === "idle" ? "var(--idle)" : `var(--${rate})`;
+    const h = Math.max(4, top + chartH - y(it[m]));
+    bars += `<g class="bar-group" data-trend-i="${i}">
+      <rect x="${bx - gap / 2}" y="${top - 20}" width="${barW + gap}" height="${chartH + 50}" fill="transparent"/>
+      <rect class="trend-bar" x="${bx}" y="${top + chartH - h}" width="${barW}" height="${h}" rx="8" fill="${color}"/>
+      <text x="${bx + barW / 2}" y="${top + chartH - h - 6}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="#fff" stroke-width="3" paint-order="stroke">${fmtV(it[m])}</text>
+      ${labels}</g>`;
+  });
+  // Gleitender Durchschnitt über Tage mit Daten (7 Tage, 4 Wochen, 3 Monate)
+  const windowSize = {tag: 7, woche: 4, monat: 3}[trendPeriod];
+  const pts = [];
+  const withData = trendItems.map((it, i) => ({it, i})).filter(o => o.it.days && !o.it.running);
+  withData.forEach((o, j) => {
+    const slice = withData.slice(Math.max(0, j - windowSize + 1), j + 1);
+    const avg = slice.reduce((s, q) => s + q.it[m], 0) / slice.length;
+    pts.push(`${(x(o.i) + barW / 2).toFixed(1)},${y(avg).toFixed(1)}`);
+  });
+  const trendLine = pts.length >= 3 ? `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="1 5" stroke-linejoin="round" stroke-linecap="round" opacity="0.6"/>` : "";
+  const ty = y(target);
+  const targetLine = `<line x1="0" x2="${width}" y1="${ty}" y2="${ty}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 4"/>`;
+  const targetLabel = `<text x="${width - 4}" y="${ty - 4}" text-anchor="end" font-size="9" fill="var(--ink-soft)" stroke="#fff" stroke-width="3" paint-order="stroke">Ziel ${target}</text>`;
+  box.innerHTML = `<svg width="${width}" height="${top + chartH + bottomH}" viewBox="0 0 ${width} ${top + chartH + bottomH}" font-family="Inter, sans-serif">${targetLine}${trendLine}${bars}${targetLabel}</svg>`;
+  box.scrollLeft = box.scrollWidth; // neueste Werte rechts sichtbar
+  detail.hidden = true;
+}
+
+function showTrendDetail(i) {
+  const it = trendItems[i];
+  const detail = document.getElementById("trendDetail");
+  if (!it || !it.days) { detail.hidden = true; return; }
+  document.querySelectorAll("#trendScroll .bar-group").forEach(g => g.style.opacity = g.dataset.trendI === String(i) ? "1" : "0.45");
+  const chip = m => {
+    const rate = rateValue(m, it[m], it.running);
+    return `<span class="chip">${METRIC_INFO[m].label}: <b>${m === "p" ? dec1(it[m]) : Math.round(it[m])} ${METRIC_INFO[m].unit}</b> · <span class="rate-${rate}">${RATE_LABEL[rate]}</span></span>`;
+  };
+  const sub = trendPeriod === "tag" ? (it.running ? "Heute (läuft noch)" : "") : `Ø pro Tag aus ${it.days} ${it.days === 1 ? "Tag" : "Tagen"} mit Einträgen`;
+  detail.innerHTML = `<strong>${escapeHtml(it.title)}</strong>${sub ? `<br>${escapeHtml(sub)}` : ""}
+    <div class="chips">${chip("k")}${chip("p")}${chip("c")}</div>
+    ${trendPeriod === "tag" ? `<button type="button" class="btn" data-open-day="${dateKey(it.date).slice(KEY_PREFIX.length)}">Diesen Tag öffnen</button>` : ""}`;
+  detail.hidden = false;
+}
+
+async function openDayFromTrend(iso) {
+  const [yy, mm, dd] = iso.split("-").map(Number);
+  currentDate = new Date(yy, mm - 1, dd);
+  await refreshDay();
+  showView("heute");
+  window.scrollTo(0, 0);
+}
+
+function setupGaugesAndTrend() {
+  document.getElementById("gaugeMode").addEventListener("click", e => {
+    const b = e.target.closest("[data-gauge-mode]");
+    if (!b) return;
+    gaugeMode = b.dataset.gaugeMode;
+    renderGauges();
+  });
+  document.getElementById("trendMetric").addEventListener("click", e => {
+    const b = e.target.closest("[data-trend-metric]");
+    if (b) { trendMetric = b.dataset.trendMetric; renderTrend(); }
+  });
+  document.getElementById("trendPeriod").addEventListener("click", e => {
+    const b = e.target.closest("[data-trend-period]");
+    if (b) { trendPeriod = b.dataset.trendPeriod; renderTrend(); }
+  });
+  document.getElementById("trendScroll").addEventListener("click", e => {
+    const g = e.target.closest("[data-trend-i]");
+    if (g) showTrendDetail(parseInt(g.dataset.trendI));
+  });
+  document.getElementById("trendDetail").addEventListener("click", e => {
+    const b = e.target.closest("[data-open-day]");
+    if (b) openDayFromTrend(b.dataset.openDay);
+  });
 }
 
 function setRing(id, frac, inverse) {
@@ -1437,7 +1781,8 @@ function renderFoodList(query) {
     <div class="food-item" data-i="${i}">
       <div>
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂</div>
+        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂${co2InfoButton(f)}</div>
+        ${co2InfoText(f)}
         ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
         ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
       </div>
@@ -1638,6 +1983,10 @@ function selectFood(food) {
   const unit = food.liquid ? "ml" : "g";
   document.getElementById("portionPanel").classList.add("active");
   document.getElementById("portionName").textContent = food.n;
+  const why = document.getElementById("portionWhy");
+  const reason = co2Reason(food);
+  why.innerHTML = reason ? `<span class="co2-info" aria-hidden="true">i</span> <b>Warum so viel CO₂?</b> ${escapeHtml(reason)}` : "";
+  why.style.display = reason ? "" : "none";
   document.getElementById("portionGrams").value = food.g;
   document.getElementById("portionUnit").textContent = food.liquid ? "ml getrunken" : "Gramm gegessen";
   const conflicts = foodConflicts(food);
@@ -1814,51 +2163,96 @@ async function addEntry(entry) {
 
 // ---------- Schnellleiste und Bestätigung ----------
 let toastTimer = null;
-function showToast(text) {
+function showToast(text, go = "teller") {
   const toast = document.getElementById("toast");
   if (!toast) return;
-  toast.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" data-go="teller">Ansehen</button>`;
+  toast.innerHTML = `<span>${escapeHtml(text)}</span>` + (go ? `<button type="button" data-go="${go}">Ansehen</button>` : "");
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
-// ---------- Menü: immer nur einen Bereich zeigen ----------
-// Die Ringe und das Datum bleiben oben; darunter steht nur der gewählte Bereich.
+// ---------- Untere Leiste: immer nur einen Bereich zeigen ----------
+// Heute · Kochen · Einkauf · Fortschritt · Mehr. Profil und Einstellungen liegen hinter „Mehr“.
 const VIEW_KEY = "pt-bereich";
-const VIEWS = ["heute", "kochen", "entdecken", "woche", "auswertung", "profil", "einstellungen"];
+const VIEWS = ["heute", "kochen", "einkauf", "fortschritt", "mehr", "profil", "einstellungen"];
+// Alte Namen (gemerkter Bereich, Knöpfe) zeigen auf die neuen Bereiche
+const VIEW_ALIAS = {entdecken: "kochen", woche: "fortschritt", auswertung: "fortschritt"};
+const VIEW_TITLES = {kochen: "Kochen", einkauf: "Einkauf", fortschritt: "Fortschritt", mehr: "Mehr", profil: "Profil & Ziele", einstellungen: "Einstellungen"};
+const VIEW_TAB = {profil: "mehr", einstellungen: "mehr"};
+const THEMA_KEY = "pt-thema";
+const THEMEN = ["verlauf", "woche", "analyse"];
 let currentView = "heute";
+let currentThema = "verlauf";
+try { const t = localStorage.getItem(THEMA_KEY); if (THEMEN.includes(t)) currentThema = t; } catch (e) { /* Standard */ }
 
 function showView(view, scroll) {
+  if (VIEW_ALIAS[view]) {
+    if (view === "woche") currentThema = "woche";
+    view = VIEW_ALIAS[view];
+  }
   if (!VIEWS.includes(view)) view = "heute";
   currentView = view;
   document.querySelectorAll("[data-bereich]").forEach(el => { el.style.display = el.dataset.bereich === view ? "" : "none"; });
+  if (view === "fortschritt") applyThema();
   if (view === "einstellungen") document.querySelectorAll('details[data-bereich="einstellungen"]').forEach(d => { d.open = true; });
-  document.querySelectorAll("#menuPanel [data-view-go]").forEach(b => b.classList.toggle("current", b.dataset.viewGo === view));
-  document.querySelector('#quickbar [data-go="heute"]').classList.toggle("active-view", view === "heute");
+  const tab = VIEW_TAB[view] || view;
+  document.querySelectorAll("#tabbar [data-view-go]").forEach(b => {
+    const on = b.dataset.viewGo === tab;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  const head = document.getElementById("viewHead");
+  head.hidden = view === "heute";
+  document.getElementById("viewTitle").textContent = VIEW_TITLES[view] || "";
+  document.getElementById("viewBack").hidden = !VIEW_TAB[view];
   try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* ohne Merken weiter */ }
-  renderRings(); // Ringe zeigen je nach Bereich den Tag oder den Wochenschnitt
+  renderRings(); // Ringe, Bögen und (im Fortschritt) der Verlauf
   if (view === "einstellungen") renderBackupInfo();
-  if (scroll) {
-    const rings = document.querySelector(".rings");
-    const top = rings ? rings.getBoundingClientRect().bottom + window.scrollY - 70 : 0;
-    window.scrollTo({top: Math.max(0, top), behavior: "smooth"});
-  }
+  if (view === "einkauf") renderShop();
+  if (scroll) window.scrollTo({top: 0, behavior: "smooth"});
 }
 
-function toggleMenu(open) {
-  const panel = document.getElementById("menuPanel");
-  const button = document.getElementById("menuToggle");
-  const show = open === undefined ? panel.hidden : open;
-  panel.hidden = !show;
-  button.setAttribute("aria-expanded", String(show));
+// Fortschritt: oben Themen zum Antippen, darunter nur das gewählte Thema
+function applyThema() {
+  document.querySelectorAll("[data-thema]").forEach(el => { el.style.display = el.dataset.thema === currentThema ? "" : "none"; });
+  document.querySelectorAll("#topicChips [data-thema-go]").forEach(b => b.classList.toggle("on", b.dataset.themaGo === currentThema));
+}
+
+function showThema(thema) {
+  if (!THEMEN.includes(thema)) return;
+  currentThema = thema;
+  try { localStorage.setItem(THEMA_KEY, thema); } catch (e) { /* ohne Merken weiter */ }
+  applyThema();
+  if (thema === "verlauf") renderTrend();
+}
+
+// Erklärtexte unter den Überschriften zuklappen: ein ⓘ neben der Überschrift öffnet sie
+function foldLeads() {
+  document.querySelectorAll(".section > p.lead").forEach((lead, i) => {
+    const h2 = lead.parentElement.querySelector("h2");
+    if (!h2 || h2.querySelector(".lead-info")) return;
+    lead.classList.add("folded");
+    lead.id = lead.id || `lead${i}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "co2-info lead-info";
+    button.textContent = "i";
+    button.setAttribute("aria-label", "Erklärung zeigen");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", lead.id);
+    button.addEventListener("click", () => {
+      const open = lead.classList.toggle("folded") === false;
+      button.setAttribute("aria-expanded", String(open));
+    });
+    h2.appendChild(button);
+  });
 }
 
 // Auf den heutigen Tag springen (z. B. wenn vorher ältere Tage angesehen wurden
 // oder die App über Nacht offen war) und nach oben zu den Ringen.
 let shownToday = null; // welcher Tag beim letzten Anzeigen „heute“ war
 async function jumpToToday() {
-  toggleMenu(false);
   if (dateKey(currentDate) !== dateKey(new Date())) {
     currentDate = new Date();
     await refreshDay();
@@ -1873,7 +2267,6 @@ function goTo(target) {
   const ids = {eintragen: "inputSection", gericht: "inputSection", teller: "tellerSection", woche: "weeklySection"};
   const section = document.getElementById(ids[target]);
   if (!section) return;
-  toggleMenu(false);
   showView(target === "woche" ? "woche" : "heute");
   if (target === "eintragen") showTab("search");
   if (target === "gericht") showTab("dish");
@@ -2347,6 +2740,120 @@ function adoptRecipe(name) {
 // Lücken der Wochenration und die Namen der zuletzt häufigsten Lebensmittel.
 // Nicht geschickt werden: Gesundheitsnotiz, Körperdaten, einzelne Tagebucheinträge.
 const PANTRY_KEY = "mein-tag-vorrat";
+
+// ---------- Einkaufsliste ----------
+// Liegt unter „mein-tag-einkauf“ und wird darum mit Mac und Handy abgeglichen.
+// Einträge: {id, n: Text, d: abgehakt, src: Rezeptname (optional), t: Zeitpunkt}
+const SHOP_KEY = "mein-tag-einkauf";
+const SHOP_AREAS = [
+  {id: "frisch", label: "🥬 Obst & Gemüse", groups: ["gemuese", "obst"]},
+  {id: "kuehl", label: "🧊 Kühlregal & Frische", groups: ["milch", "ei", "fleisch", "fisch"]},
+  {id: "vorrat", label: "🫙 Vorrat & Trockenes", groups: ["getreide", "huelsen", "nuesse"]},
+  {id: "getraenk", label: "🥤 Getränke", groups: ["getraenk"]},
+  {id: "suess", label: "🍫 Süßes & Snacks", groups: ["suess"]},
+  {id: "sonst", label: "🛒 Sonstiges", groups: []}
+];
+
+function loadShop() {
+  const list = readJson(SHOP_KEY, []);
+  return Array.isArray(list) ? list.filter(i => i && typeof i.n === "string") : [];
+}
+function saveShop(list) { writeStoredValue(SHOP_KEY, JSON.stringify(list)); }
+
+// Menge vorne weglassen („2 Paprika“, „500 g Mehl“), dann die Gruppe raten
+function shopArea(text) {
+  const name = text.replace(/^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i, "");
+  const known = foodByName(name);
+  let group = known ? known.group : inferGroup(name);
+  if (group === "sonst" || group === "gericht") {
+    const hit = rankFoods(FOODS, name)[0];
+    if (hit && normalizeSearchText(hit.n).startsWith(normalizeSearchText(name).slice(0, 5))) group = hit.group;
+  }
+  return (SHOP_AREAS.find(a => a.groups.includes(group)) || SHOP_AREAS[SHOP_AREAS.length - 1]).id;
+}
+
+function addShopItems(texts, src) {
+  const list = loadShop();
+  const have = new Set(list.filter(i => !i.d).map(i => normalizeSearchText(i.n)));
+  let added = 0;
+  texts.map(t => String(t).trim()).filter(Boolean).forEach(text => {
+    if (have.has(normalizeSearchText(text))) return;
+    have.add(normalizeSearchText(text));
+    list.push({id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: text.slice(0, 80), d: false, src: src || "", t: Date.now()});
+    added++;
+  });
+  if (added) saveShop(list);
+  return added;
+}
+
+function renderShop() {
+  const box = document.getElementById("shopList");
+  if (!box) return;
+  const list = loadShop();
+  document.getElementById("shopActions").hidden = !list.some(i => i.d);
+  if (!list.length) {
+    box.innerHTML = `<div class="shop-empty"><b>🛒</b>Deine Liste ist leer.<br>Schreib oben, was du brauchst.</div>`;
+    return;
+  }
+  const byArea = new Map(SHOP_AREAS.map(a => [a.id, []]));
+  list.forEach(item => byArea.get(shopArea(item.n)).push(item));
+  box.innerHTML = SHOP_AREAS.filter(a => byArea.get(a.id).length).map(area => {
+    const items = byArea.get(area.id).sort((a, b) => (a.d - b.d) || (a.t - b.t));
+    return `<div class="shop-group">${area.label}</div>` + items.map(item => `
+      <div class="shop-item${item.d ? " done" : ""}">
+        <label><input type="checkbox" data-shop-toggle="${escapeHtml(item.id)}"${item.d ? " checked" : ""}><span>${escapeHtml(item.n)}</span></label>
+        ${item.src ? `<small>${escapeHtml(item.src)}</small>` : ""}
+        <button type="button" class="shop-del" data-shop-del="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.n)} löschen">×</button>
+      </div>`).join("");
+  }).join("");
+}
+
+function setupShop() {
+  const input = document.getElementById("shopInput");
+  document.getElementById("shopAdd").addEventListener("submit", e => {
+    e.preventDefault();
+    // Mehrere Sachen auf einmal: mit Komma oder Zeilenumbruch trennen
+    const added = addShopItems(input.value.split(/[,;\n]+/));
+    input.value = "";
+    if (added) renderShop();
+  });
+  document.getElementById("shopList").addEventListener("change", e => {
+    const box = e.target.closest("[data-shop-toggle]");
+    if (!box) return;
+    const list = loadShop();
+    const item = list.find(i => i.id === box.dataset.shopToggle);
+    if (!item) return;
+    item.d = box.checked;
+    saveShop(list);
+    renderShop();
+  });
+  document.getElementById("shopList").addEventListener("click", e => {
+    const del = e.target.closest("[data-shop-del]");
+    if (!del) return;
+    saveShop(loadShop().filter(i => i.id !== del.dataset.shopDel));
+    renderShop();
+  });
+  document.getElementById("shopClear").addEventListener("click", () => {
+    saveShop(loadShop().filter(i => !i.d));
+    renderShop();
+  });
+  // Gekauftes wandert in den Vorrat (Feld bei „Kochen“)
+  document.getElementById("shopToPantry").addEventListener("click", () => {
+    const list = loadShop();
+    const bought = list.filter(i => i.d).map(i => i.n);
+    if (!bought.length) return;
+    const pantry = document.getElementById("pantryIn");
+    const current = (readJson(PANTRY_KEY, "") || "").trim();
+    const have = new Set(current.split(/[,;\n]+/).map(x => normalizeSearchText(x.trim())).filter(Boolean));
+    const fresh = bought.filter(n => !have.has(normalizeSearchText(n)));
+    const value = [current, fresh.join(", ")].filter(Boolean).join(current ? ", " : "");
+    writeStoredValue(PANTRY_KEY, JSON.stringify(value));
+    if (pantry) pantry.value = value;
+    saveShop(list.filter(i => !i.d));
+    renderShop();
+    showToast(`✓ ${bought.length} ${bought.length === 1 ? "Sache" : "Sachen"} im Vorrat`, null);
+  });
+}
 let cookRecipes = []; // [{titel, warum, zeit, portionen, items: [{food, grams, anzeige, vorhanden}], schritte, dish}]
 let cookBusy = false;
 
@@ -2358,7 +2865,7 @@ function updateCookHint() {
   button.disabled = !ready || cookBusy;
   hint.textContent = ready
     ? "Dafür gehen dein Vorrat, dein Wunsch, deine offenen Tageswerte, Ernährungsweise, Allergien, Vorlieben und die Namen deiner häufigsten Lebensmittel an Anthropic (Claude) – nicht deine Gesundheitsnotiz oder Körperdaten. Kosten: etwa 2–4 Cent pro Vorschlag."
-    : "Für die Rezeptvorschläge bitte im Menü unter „Einstellungen“ → „Mac & Handy abgleichen“ anmelden.";
+    : "Für die Rezeptvorschläge bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden.";
 }
 
 function cookContext() {
@@ -2571,6 +3078,7 @@ function adoptCookRecipe(id) {
 let photoFile = null;
 let photoSuggestions = []; // [{name, food, grams, k100, p100, co2, est, on, sicherheit, hinweis}]
 let photoBusy = false;
+let photoAuto = false; // über den Kamera-Knopf gestartet: gleich erkennen
 
 // Alles zurücksetzen: Foto, Notiz und Vorschläge verschwinden, nichts wird eingetragen.
 function resetPhoto() {
@@ -2594,7 +3102,7 @@ function updatePhotoButton() {
   button.disabled = !photoFile || !photoReady() || photoBusy;
   document.getElementById("photoClear").style.display = photoFile && !photoBusy ? "" : "none";
   if (!photoReady()) {
-    hint.textContent = "Für die KI-Erkennung bitte im Menü unter „Einstellungen“ → „Mac & Handy abgleichen“ anmelden. Bis dahin kannst du selbst aus der Liste wählen.";
+    hint.textContent = "Für die KI-Erkennung bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden. Bis dahin kannst du selbst aus der Liste wählen.";
   } else {
     hint.textContent = "Die KI schlägt Lebensmittel und Mengen vor – du prüfst und bestätigst. Dafür geht das Foto einmalig an Anthropic (Claude) und wird nicht gespeichert. Kosten: etwa 3–5 Cent pro Foto.";
   }
@@ -3058,6 +3566,17 @@ function setupListeners() {
     document.getElementById("search").focus(); // gleich das Nächste tippen
   });
   document.getElementById("runAnalysis").addEventListener("click", renderLongTermAnalysis);
+  setupGaugesAndTrend();
+  // ⓘ antippen: Erklärung auf- und zuklappen, ohne den Eintrag oder das Lebensmittel zu öffnen.
+  document.addEventListener("click", e => {
+    const button = e.target.closest("button.co2-info");
+    if (!button) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const host = button.closest(".food-item, .entry");
+    const why = host && host.querySelector(".co2-why");
+    if (why) why.hidden = !why.hidden;
+  }, true);
 
   document.getElementById("catChips").addEventListener("click", e => {
     const chip = e.target.closest("[data-cat]");
@@ -3203,19 +3722,29 @@ function setupListeners() {
     render();
   });
 
-  // Menü
-  document.getElementById("menuToggle").addEventListener("click", () => toggleMenu());
-  document.getElementById("menuPanel").addEventListener("click", e => {
+  // Untere Leiste, „Mehr“-Liste und Zurück-Knopf
+  document.addEventListener("click", e => {
     const item = e.target.closest("[data-view-go]");
     if (!item) return;
-    toggleMenu(false);
     if (item.dataset.viewGo === "heute") jumpToToday();
     else showView(item.dataset.viewGo, true);
   });
-  document.addEventListener("click", e => {
-    if (!e.target.closest("#quickbar")) toggleMenu(false);
+  document.getElementById("viewBack").addEventListener("click", () => showView("mehr", true));
+  document.getElementById("topicChips").addEventListener("click", e => {
+    const chip = e.target.closest("[data-thema-go]");
+    if (chip) showThema(chip.dataset.themaGo);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMenu(false); });
+  foldLeads();
+  setupShop();
+
+  // Kamera-Knopf: Foto aufnehmen oder wählen, danach erkennt die KI es gleich
+  document.getElementById("fabCam").addEventListener("click", () => {
+    if (currentView !== "heute") showView("heute");
+    showTab("photo");
+    photoAuto = true;
+    document.getElementById("photoInput").click();
+    document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
+  });
   let savedView = "heute";
   try { savedView = localStorage.getItem(VIEW_KEY) || "heute"; } catch (e) { /* Standard */ }
   showView(savedView);
@@ -3321,6 +3850,8 @@ function setupListeners() {
     const guess = rankFoods(FOODS, file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "))[0];
     document.getElementById("photoGuess").value = guess ? guess.n : "";
     if (guess) document.getElementById("photoPortions").value = guess.g;
+    if (photoAuto && photoReady()) recognizePhoto();
+    photoAuto = false;
   });
   document.getElementById("photoGuess").addEventListener("change", e => {
     const food = foodByName(e.target.value);

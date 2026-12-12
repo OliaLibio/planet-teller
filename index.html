@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#2f6f4f">
+<meta name="theme-color" content="#1f7a5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planet Plate">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,28 +14,36 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #eef3ee;
-    --bg-card: #fffdf7;
-    --ink: #22302b;
-    --ink-soft: #59675f;
-    --ink-faint: #8a968e;
-    --leaf: #2f6f4f;
-    --leaf-soft: #6f9c74;
-    --earth: #c26448;
-    --grain: #5f8dbd;
-    --rose: #c75f68;
-    --line: #cfd9d0;
-    --line-soft: #e2e9df;
+    --bg: #eef3f2;
+    --bg-card: #ffffff;
+    --ink: #1f2a2e;
+    --ink-soft: #55626a;
+    --ink-faint: #8b979e;
+    --leaf: #1f7a5c;
+    --leaf-soft: #4fb592;
+    --earth: #f0845c;
+    --grain: #5b8def;
+    --rose: #e5646e;
+    --line: #d5dfe2;
+    --line-soft: #e6edef;
+    /* Bewertung wie bei Fitness-Apps: grün hervorragend, blau ganz okay, rot nicht gut */
+    --good: #36b98f;
+    --ok: #5aa6e8;
+    --bad: #ec7d6b;
+    --idle: #c4cdd1;
+    --violet: #8b7cf6;
+    --amber: #f6b44b;
+    --shadow: 0 8px 24px rgba(31,42,46,0.06);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; }
-  body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(180deg, #f6faf5 0%, #eef3ee 46%, #e7f0f2 100%); pointer-events: none; z-index: 0; }
+  body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(165deg, #f2fbf7 0%, #eaf2fb 48%, #f4effb 100%); pointer-events: none; z-index: 0; }
   .container { max-width: 720px; margin: 0 auto; padding: 24px 18px 80px; position: relative; z-index: 1; }
 
   header { margin-bottom: 28px; padding-top: 8px; }
   .date { font-family: 'Fraunces', serif; font-size: 13px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
   h1 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 36px; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); }
-  h1 em { font-style: italic; color: var(--leaf); }
+  h1 em { font-style: italic; color: var(--leaf); background: linear-gradient(90deg, var(--leaf) 0%, #2f9fae 55%, var(--violet) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .sub { font-family: 'Fraunces', serif; font-style: italic; font-size: 15px; color: var(--ink-soft); margin-top: 8px; }
 
   /* Date nav */
@@ -48,21 +56,21 @@
   /* Rings */
   .rings-caption { text-align: center; font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
   .rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
-  .ring-card { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 18px; padding: 18px 14px; text-align: center; position: relative; overflow: hidden; }
+  .ring-card { background: var(--bg-card); border: 1px solid var(--line-soft); box-shadow: var(--shadow); border-radius: 20px; padding: 18px 14px; text-align: center; position: relative; overflow: hidden; }
   .ring-card .label { font-family: 'Fraunces', serif; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 12px; }
   .ring-svg { width: 90px; height: 90px; margin: 0 auto 10px; display: block; }
   .ring-svg circle { fill: none; stroke-width: 7; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.6s ease; }
   .ring-svg .track { stroke: var(--line-soft); }
   .ring-svg .fill { stroke-linecap: round; }
-  .ring-card.kcal .fill { stroke: var(--earth); }
-  .ring-card.prot .fill { stroke: var(--leaf); }
-  .ring-card.co2 .fill { stroke: var(--grain); }
+  .ring-card.kcal .fill { stroke: url(#gradKcal); }
+  .ring-card.prot .fill { stroke: url(#gradProt); }
+  .ring-card.co2 .fill { stroke: url(#gradCO2); }
   .ring-card .value { font-family: 'Fraunces', serif; font-size: 22px; color: var(--ink); }
   .ring-card .of { font-size: 11px; color: var(--ink-faint); display: block; margin-top: 2px; }
   .ring-card .unit { font-size: 11px; color: var(--ink-soft); margin-top: 4px; letter-spacing: 0.1em; text-transform: uppercase; }
 
   /* Section */
-  .section { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 18px; padding: 22px 20px; margin-bottom: 18px; }
+  .section { background: var(--bg-card); border: 1px solid var(--line-soft); box-shadow: var(--shadow); border-radius: 20px; padding: 22px 20px; margin-bottom: 18px; }
   .section h2 { font-family: 'Fraunces', serif; font-weight: 400; font-size: 22px; margin-bottom: 14px; }
   .section h2 .accent { color: var(--leaf); font-style: italic; }
   .section .lead { font-size: 13px; color: var(--ink-soft); line-height: 1.55; margin: -4px 0 16px; }
@@ -153,7 +161,7 @@
   .guess-row select, .guess-row input { padding: 11px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; outline: none; min-width: 0; }
   .guess-row select { flex: 1; }
   .guess-row input { width: 82px; }
-  .btn { padding: 11px 18px; background: var(--leaf); color: #faf7f0; border: none; border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; }
+  .btn { padding: 11px 18px; background: linear-gradient(135deg, var(--leaf) 0%, #2a9b8a 100%); color: #faf7f0; border: none; border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; }
   .btn:hover { background: var(--ink); }
   .btn.ghost { background: none; color: var(--ink-soft); border: 1px solid var(--line); }
   .btn.ghost:hover { background: var(--line-soft); color: var(--ink); }
@@ -273,14 +281,9 @@
   details.recipe .btn { margin-top: 8px; padding: 8px 12px; }
   #portionRecipe details.recipe { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
   /* Schnellleiste: bleibt beim Scrollen oben stehen */
-  .quickbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 6px; margin: 0 -6px 18px; padding: 8px 6px; padding-top: max(8px, env(safe-area-inset-top)); background: rgba(238,243,238,0.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft); }
-  .quickbar button { flex: 1; min-height: 44px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-card); color: var(--ink-soft); font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; }
-  .quickbar button:hover { border-color: var(--leaf-soft); color: var(--ink); }
-  .quickbar .qb-main { flex: 2.2; background: var(--leaf); border-color: var(--leaf); color: #fffdf7; font-weight: 600; font-size: 14px; }
-  .quickbar .qb-main:hover { background: var(--ink); border-color: var(--ink); color: #fffdf7; }
   .section, details.settings { scroll-margin-top: 76px; }
   /* Eingabebereich farblich hervorgehoben */
-  .section.highlight { background: #eef6ec; border: 2px solid var(--leaf-soft); box-shadow: 0 6px 18px rgba(47,111,79,0.08); }
+  .section.highlight { background: linear-gradient(160deg, #effaf5 0%, #eef5fc 100%); border: 2px solid var(--leaf-soft); box-shadow: 0 6px 18px rgba(47,111,79,0.08); }
   .section.highlight h2 { font-size: 24px; }
   .section.highlight .tabs { background: var(--bg-card); }
   .section.highlight .tab.active { background: var(--leaf); color: #fffdf7; }
@@ -288,7 +291,7 @@
   .section.flash { animation: flash 1.2s ease; }
   @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(47,111,79,0.45); } 100% { box-shadow: 0 0 0 14px rgba(47,111,79,0); } }
   /* Kurze Bestätigung nach dem Eintragen */
-  .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 30; width: max-content; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 14px; background: var(--ink); color: #fffdf7; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(34,48,43,0.25); transition: all 0.25s ease; pointer-events: none; display: flex; gap: 12px; align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 30; width: max-content; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 14px; background: var(--ink); color: #fffdf7; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(34,48,43,0.25); transition: all 0.25s ease; pointer-events: none; display: flex; gap: 12px; align-items: center; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
   .toast button { background: none; border: 1px solid rgba(255,253,247,0.5); color: #fffdf7; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 12px 14px; border-radius: 14px; background: var(--leaf); color: #fffdf7; font-size: 13px; }
@@ -335,19 +338,50 @@
   .saved-recipe .saved-meta { font-size: 11px; color: var(--ink-faint); font-weight: 400; white-space: nowrap; }
   .saved-recipe .cook-card { border: none; border-top: 1px solid var(--line-soft); border-radius: 0 0 12px 12px; }
   /* Menü */
-  .quickbar { position: sticky; }
-  .quickbar .qb-menu { flex: 1.3; font-weight: 600; color: var(--ink); }
-  .quickbar .qb-menu[aria-expanded="true"] { background: var(--ink); color: #fffdf7; border-color: var(--ink); }
-  .quickbar .active-view { border-color: var(--leaf); color: var(--leaf); font-weight: 600; }
-  .menu-panel { position: absolute; left: 6px; right: 6px; top: calc(100% + 6px); z-index: 25; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(34,48,43,0.18); max-height: calc(100vh - 120px); overflow-y: auto; }
-  .menu-panel[hidden] { display: none; }
-  .menu-panel button { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; text-align: left; border: 1px solid transparent; border-radius: 12px; background: none; }
-  .menu-panel button:hover { background: var(--bg); border-color: var(--line-soft); }
-  .menu-panel button.current { background: rgba(47,111,79,0.08); border-color: var(--leaf-soft); }
-  .menu-panel .mi { font-size: 22px; width: 30px; text-align: center; }
-  .menu-panel strong { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
-  .menu-panel small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 1px; }
-  .view-title { display: none; }
+  .view-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 8px 0 18px; }
+  .view-head[hidden] { display: none; }
+  .view-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); }
+  .view-back { background: none; border: none; padding: 4px 0; color: var(--leaf); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 110px)); justify-content: center; padding: 6px max(6px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right)); background: rgba(255,255,255,0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line-soft); }
+  .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 50px; padding: 4px 2px; background: none; border: none; border-radius: 12px; font: 500 11px 'Inter', sans-serif; color: var(--ink-faint); cursor: pointer; }
+  .tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar svg .dot { fill: currentColor; stroke: none; }
+  .tabbar button.on { color: var(--leaf); font-weight: 700; }
+  .fabs { position: fixed; z-index: 39; right: max(16px, calc(50vw - 340px), env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .fabs button { display: grid; place-items: center; border: none; border-radius: 50%; cursor: pointer; padding: 0; }
+  .fab-add { width: 58px; height: 58px; background: linear-gradient(135deg, #36b98f, var(--leaf)); color: #fff; font: 300 34px/1 'Inter', sans-serif; box-shadow: 0 8px 18px rgba(31,122,92,0.35); }
+  .fab-cam, .fab-chat { width: 50px; height: 50px; background: #fff; box-shadow: 0 5px 14px rgba(31,122,92,0.25); }
+  .fab-cam svg { width: 26px; height: 26px; fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linejoin: round; }
+  .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .topic-chips button { padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-card); font: 500 14px 'Inter', sans-serif; color: var(--ink-soft); cursor: pointer; }
+  .topic-chips button.on { background: var(--leaf); border-color: var(--leaf); color: #fff; font-weight: 600; }
+  .mehr-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+  .mehr-list > button, .mehr-info summary { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px; text-align: left; border: none; border-radius: 14px; background: none; cursor: pointer; font-family: 'Inter', sans-serif; list-style: none; }
+  .mehr-info summary::-webkit-details-marker { display: none; }
+  .mehr-list > button:hover, .mehr-info summary:hover { background: var(--bg); }
+  .mehr-list .mi { font-size: 24px; width: 32px; text-align: center; }
+  .mehr-list strong { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+  .mehr-list small { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
+  .mehr-list > button::after, .mehr-info summary::after { content: '›'; margin-left: auto; font-size: 22px; color: var(--ink-faint); }
+  .mehr-info[open] summary::after { content: '⌄'; }
+  .mehr-info p { margin: 4px 12px 10px 58px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .lead-info { margin-left: 8px; vertical-align: 4px; }
+  .section .lead.folded { display: none; }
+  .shop-add { display: flex; gap: 8px; margin-bottom: 14px; }
+  .shop-add input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: 16px 'Inter', sans-serif; background: var(--bg); color: var(--ink); }
+  .shop-group { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 14px 0 4px; }
+  .shop-group:first-child { margin-top: 0; }
+  .shop-item { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line-soft); font-size: 15px; color: var(--ink); }
+  .shop-item label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; min-height: 32px; }
+  .shop-item input { width: 22px; height: 22px; accent-color: var(--good); flex: none; }
+  .shop-item.done span { text-decoration: line-through; color: var(--ink-faint); }
+  .shop-item small { font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; }
+  .shop-item .shop-del { background: none; border: none; color: var(--ink-faint); font-size: 20px; padding: 2px 8px; cursor: pointer; }
+  .shop-empty { text-align: center; padding: 28px 10px; color: var(--ink-faint); font-size: 14px; line-height: 1.5; }
+  .shop-empty b { display: block; font-size: 34px; margin-bottom: 6px; }
+  .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .shop-actions[hidden] { display: none; }
   .search-row { position: relative; }
   .search-row input[type="text"] { padding-right: 46px; }
   .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--line-soft); color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; }
@@ -384,9 +418,6 @@
   .notice { margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(199,95,104,0.35); background: var(--bg-card); font-size: 12px; color: var(--rose); line-height: 1.45; }
 
   @media (max-width: 480px) {
-    .quickbar { gap: 5px; }
-    .quickbar button { font-size: 12px; padding: 8px 4px; }
-    .quickbar .qb-main { font-size: 13px; }
     .section.highlight { padding: 18px 14px; margin-left: -6px; margin-right: -6px; }
     .alt-item { flex-direction: column; gap: 2px; }
     .dish-item { grid-template-columns: 1fr 72px auto; }
@@ -412,17 +443,66 @@
     .portion-row input { width: 100%; }
     .balance-head, .suggestion-foot { align-items: flex-start; flex-direction: column; }
   }
+
+  /* Bewertungs-Bögen (Seite Heute) */
+  .gauge-section { padding: 18px 16px 16px; }
+  .gauge-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .gauge-head h2 { margin-bottom: 0 !important; font-size: 19px !important; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--bg); border-radius: 999px; }
+  .seg button { border: none; background: none; padding: 6px 11px; border-radius: 999px; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+  .seg button.active { background: var(--bg-card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 4px rgba(31,42,46,0.1); }
+  .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gauge { text-align: center; }
+  .gauge svg { width: 100%; max-width: 150px; display: block; margin: 0 auto -6px; overflow: visible; }
+  .gauge .g-label { font-family: 'Fraunces', serif; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-faint); }
+  .gauge .g-rate { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+  .rate-good { color: var(--good); } .rate-ok { color: var(--ok); } .rate-bad { color: var(--bad); } .rate-idle { color: var(--ink-faint); }
+  .gauge-text { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin-top: 10px; text-align: center; }
+  .rate-legend { display: flex; justify-content: center; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--ink-faint); }
+  .rate-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+  /* Verlauf (Auswertung) */
+  .trend-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+  .trend-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; }
+  .trend-scroll svg { display: block; }
+  .trend-scroll .bar-group { cursor: pointer; }
+  .trend-empty { font-size: 13px; color: var(--ink-faint); padding: 30px 0; text-align: center; }
+  .trend-detail { margin-top: 12px; padding: 13px 14px; background: var(--bg); border-radius: 14px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .trend-detail strong { color: var(--ink); font-weight: 600; }
+  .trend-detail .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .trend-detail .chip { padding: 5px 9px; border-radius: 999px; font-size: 12px; background: var(--bg-card); border: 1px solid var(--line-soft); }
+  .trend-detail .chip b { font-weight: 600; }
+  .trend-detail .btn { margin-top: 10px; padding: 8px 12px; }
+  .trend-note { font-size: 11px; color: var(--ink-faint); margin-top: 8px; line-height: 1.45; }
+
+  /* ⓘ Warum so viel CO₂? */
+  .co2-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 6px; padding: 0; border-radius: 50%; border: 1.4px solid var(--violet); background: none; color: var(--violet); font-family: 'Fraunces', serif; font-style: italic; font-weight: 600; font-size: 11px; line-height: 1; vertical-align: 1px; cursor: pointer; }
+  button.co2-info::before { content: ''; position: absolute; inset: -9px; }
+  .co2-why { margin-top: 7px; padding: 9px 11px; background: #f3f0fd; border-radius: 10px; font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .co2-why b { color: var(--ink); font-weight: 600; }
+  .entry { flex-wrap: wrap; }
+  .entry > .co2-why { flex-basis: 100%; }
+  .entry > div:first-child { flex: 1 1 0; min-width: 0; }
+  .nowrap { white-space: nowrap; }
+  .co2-why .co2-info { margin: 0 4px 0 0; vertical-align: -3px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gradKcal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6b44b"/><stop offset="1" stop-color="#f0845c"/></linearGradient>
+    <linearGradient id="gradProt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd1a5"/><stop offset="1" stop-color="#1f7a5c"/></linearGradient>
+    <linearGradient id="gradCO2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5bc0eb"/><stop offset="1" stop-color="#8b7cf6"/></linearGradient>
+  </defs>
+</svg>
 <div class="container">
-  <header>
+  <header data-bereich="heute">
     <div class="date" id="todayLabel">—</div>
     <h1>Ich kümmere mich <em>um diesen Planet</em></h1>
     <div class="sub">Was ich heute esse — für mich und für die Erde.</div>
   </header>
 
-  <div class="datenav">
+  <div class="datenav" data-bereich="heute">
     <button id="prevDay" title="Vorheriger Tag">‹</button>
     <div class="label" id="dateLabel">Heute</div>
     <button id="nextDay" title="Nächster Tag">›</button>
@@ -435,26 +515,15 @@
     <button type="button" class="btn" id="updateNow">Jetzt aktualisieren</button>
   </div>
 
-  <div class="notice" id="storageWarning" style="display:none;">Dieser Browser lässt das Speichern gerade nicht zu. Deine Einträge bleiben nur, solange die Seite offen ist — lade am besten im Menü unter „Einstellungen“ eine Sicherung herunter.</div>
+  <div class="notice" id="storageWarning" style="display:none;">Dieser Browser lässt das Speichern gerade nicht zu. Deine Einträge bleiben nur, solange die Seite offen ist — lade am besten unter „Mehr“ → „Einstellungen“ eine Sicherung herunter.</div>
 
-  <nav class="quickbar" id="quickbar" aria-label="Navigation">
-    <button type="button" class="qb-menu" id="menuToggle" aria-expanded="false" aria-controls="menuPanel">☰ Menü</button>
-    <button type="button" class="qb-main" data-go="eintragen">＋ Essen eintragen</button>
-    <button type="button" data-go="heute">Heute</button>
-    <div class="menu-panel" id="menuPanel" hidden>
-      <button type="button" data-view-go="heute"><span class="mi">🍽️</span><span><strong>Heute</strong><small>Essen eintragen &amp; mein Teller</small></span></button>
-      <button type="button" data-view-go="kochen"><span class="mi">🍳</span><span><strong>Was koche ich heute?</strong><small>Rezepte aus deinem Vorrat</small></span></button>
-      <button type="button" data-view-go="entdecken"><span class="mi">🌱</span><span><strong>Neues entdecken</strong><small>Ideen &amp; Rezepte</small></span></button>
-      <button type="button" data-view-go="woche"><span class="mi">📅</span><span><strong>Meine Woche</strong><small>Wöchentliche Ration</small></span></button>
-      <button type="button" data-view-go="auswertung"><span class="mi">📈</span><span><strong>Auswertung</strong><small>Muster der letzten Wochen</small></span></button>
-      <button type="button" data-view-go="profil"><span class="mi">🙂</span><span><strong>Mein Körper &amp; Ziele</strong><small>Profil, Allergien, Ernährungsweise</small></span></button>
-      <button type="button" data-view-go="einstellungen"><span class="mi">⚙️</span><span><strong>Einstellungen</strong><small>Tagesziele, Mac &amp; Handy, Sicherung</small></span></button>
-    </div>
-  </nav>
-  <div class="view-title" id="viewTitle"></div>
+<div class="view-head" id="viewHead" hidden>
+    <button type="button" class="view-back" id="viewBack" hidden>‹ Mehr</button>
+    <h1 class="view-title" id="viewTitle"></h1>
+  </div>
 
   <div class="rings-caption" id="ringsCaption" style="display:none;"></div>
-  <div class="rings">
+  <div class="rings" data-bereich="heute">
     <div class="ring-card kcal">
       <div class="label">Energie</div>
       <svg class="ring-svg" viewBox="0 0 100 100">
@@ -484,13 +553,27 @@
     </div>
   </div>
 
+  <div class="section gauge-section" id="gaugeSection" data-bereich="heute">
+    <div class="gauge-head">
+      <h2>Wie läuft es <span class="accent">gerade</span>?</h2>
+      <div class="seg" id="gaugeMode">
+        <button type="button" data-gauge-mode="tag">Heute</button>
+        <button type="button" data-gauge-mode="vortag">Gestern</button>
+        <button type="button" data-gauge-mode="woche" class="active">Ø 7 Tage</button>
+      </div>
+    </div>
+    <div class="gauges" id="gauges"></div>
+    <p class="gauge-text" id="gaugeText"></p>
+    <div class="rate-legend"><span><i style="background:var(--good)"></i>hervorragend</span><span><i style="background:var(--ok)"></i>ganz okay</span><span><i style="background:var(--bad)"></i>nicht gut</span></div>
+  </div>
+
   <div class="section highlight" id="inputSection" data-bereich="heute">
     <h2>Was hast du <span class="accent">gegessen</span>?</h2>
     <div class="tabs">
       <button class="tab active" data-tab="search">Aus Liste</button>
       <button class="tab" data-tab="free">Frei eintragen</button>
       <button class="tab" data-tab="dish">Gericht</button>
-      <button class="tab" data-tab="photo">Foto</button>
+      <button class="tab" data-tab="photo" hidden>Foto</button>
     </div>
 
     <div id="tabSearch">
@@ -502,6 +585,7 @@
       <div class="portion-panel" id="portionPanel">
         <div class="portion-title" id="portionName">Lebensmittel auswählen</div>
         <div class="portion-warn" id="portionWarn" style="display:none;"></div>
+        <div class="co2-why" id="portionWhy" style="display:none;"></div>
         <div class="portion-meta" id="portionPreview">Menge eingeben, dann wird automatisch umgerechnet.</div>
         <div class="chip-row" id="portionChips"></div>
         <div class="portion-row">
@@ -615,7 +699,7 @@
     <div class="cook-saved" id="cookSaved"></div>
   </div>
 
-  <div class="section" id="discoverSection" data-bereich="entdecken">
+  <div class="section" id="discoverSection" data-bereich="kochen">
     <h2>Neues <span class="accent">entdecken</span></h2>
     <p class="lead">Meist isst man immer wieder das Gleiche. Hier stehen jeden Tag drei Ideen, die du in den letzten Wochen nicht eingetragen hast — leicht für die Erde und passend zu deinen Angaben oben.</p>
     <div id="savedRecipesBox"></div>
@@ -627,14 +711,40 @@
     </details>
   </div>
 
-  <div class="section" id="weeklySection" data-bereich="woche">
+  <div class="topic-chips" id="topicChips" data-bereich="fortschritt">
+    <button type="button" data-thema-go="verlauf" class="on">📈 Verlauf</button>
+    <button type="button" data-thema-go="woche">📅 Woche</button>
+    <button type="button" data-thema-go="analyse">🔍 Analyse</button>
+  </div>
+
+  <div class="section" id="weeklySection" data-bereich="fortschritt" data-thema="woche">
     <h2>Meine wöchentliche <span class="accent">Ration</span></h2>
     <p class="lead">Wähle, was du gerne isst. Daraus entsteht eine Wochenorientierung in Gramm: nicht als Verbot, sondern als ruhiger Rahmen. Gerichte werden nach ihren Zutaten auf die Gruppen verteilt (z. B. Meze: 60 % Fleisch, 20 % Gemüse, 20 % Getreide). Getränke und Süßes zählen hier nicht mit.</p>
     <div class="pref-grid" id="prefGrid"></div>
     <div class="weekly-grid" id="weeklyPlan"></div>
   </div>
 
-  <div class="section" id="analysisSection" data-bereich="auswertung">
+  <div class="section" id="trendSection" data-bereich="fortschritt" data-thema="verlauf">
+    <h2>Mein <span class="accent">Verlauf</span></h2>
+    <p class="lead">Wie sich Kalorien, Protein und CO₂ entwickeln. Tippe auf einen Balken, um Details zu sehen. Die Linie zeigt den gleitenden Durchschnitt, die gestrichelte Linie dein Ziel.</p>
+    <div class="trend-controls">
+      <div class="seg" id="trendMetric">
+        <button type="button" data-trend-metric="k" class="active">Kalorien</button>
+        <button type="button" data-trend-metric="p">Protein</button>
+        <button type="button" data-trend-metric="c">CO₂</button>
+      </div>
+      <div class="seg" id="trendPeriod">
+        <button type="button" data-trend-period="tag" class="active">Tage</button>
+        <button type="button" data-trend-period="woche">Wochen</button>
+        <button type="button" data-trend-period="monat">Monate</button>
+      </div>
+    </div>
+    <div class="trend-scroll" id="trendScroll"></div>
+    <div class="rate-legend"><span><i style="background:var(--good)"></i>hervorragend</span><span><i style="background:var(--ok)"></i>ganz okay</span><span><i style="background:var(--bad)"></i>nicht gut</span></div>
+    <div class="trend-detail" id="trendDetail" hidden></div>
+  </div>
+
+  <div class="section" id="analysisSection" data-bereich="fortschritt" data-thema="analyse">
     <h2>Analyse nach ein paar <span class="accent">Wochen</span></h2>
     <p class="lead">Aus deinen gespeicherten Tagen erkennt die App nach festen Regeln Muster und schlägt Lebensmittel vor, die Bedarf, Vielfalt und CO₂-Budget besser zusammenbringen. Alles bleibt auf deinem Gerät.</p>
     <div class="analysis-toolbar">
@@ -642,6 +752,28 @@
       <button class="btn ghost" id="runAnalysis">Analyse aktualisieren</button>
     </div>
     <div class="analysis-grid" id="analysisGrid"></div>
+  </div>
+
+  <div class="section" id="shopSection" data-bereich="einkauf">
+    <form class="shop-add" id="shopAdd" autocomplete="off">
+      <input type="text" id="shopInput" maxlength="80" placeholder="Was brauchst du? z. B. 2 Paprika">
+      <button class="btn" type="submit">Hinzufügen</button>
+    </form>
+    <div class="shop-list" id="shopList"></div>
+    <div class="shop-actions" id="shopActions" hidden>
+      <button type="button" class="btn ghost" id="shopToPantry">Abgehaktes in den Vorrat</button>
+      <button type="button" class="btn ghost" id="shopClear">Abgehaktes entfernen</button>
+    </div>
+  </div>
+
+  <div class="section mehr-list" id="mehrSection" data-bereich="mehr">
+    <button type="button" data-view-go="profil"><span class="mi">👤</span><span><strong>Profil &amp; Ziele</strong><small>Körper, Allergien, Ernährungsweise</small></span></button>
+    <button type="button" data-view-go="einstellungen"><span class="mi">⚙️</span><span><strong>Einstellungen</strong><small>Tagesziele, Mac &amp; Handy, Sicherung</small></span></button>
+    <details class="mehr-info">
+      <summary><span class="mi">🌍</span><span><strong>So rechnet Planet Plate</strong><small>Kalorien, Protein und CO₂ kurz erklärt</small></span></summary>
+      <p>Jedes Lebensmittel hat Werte pro 100 g: Kalorien, Protein und CO₂. CO₂ heißt hier: alle Treibhausgase vom Feld bis in den Laden, umgerechnet in CO₂. Besonders wichtig ist uns die Fläche: Wo viel Weide und Futter nötig ist, wird Wald gerodet. Darum zählen Fleisch und Milchprodukte viel, Gemüse, Hülsenfrüchte und Getreide wenig.</p>
+      <p>Die Bögen auf „Heute“ zeigen, wie gut du in den letzten 7 Tagen in deinem Bereich lagst: grün hervorragend, blau ganz okay, rot nicht gut.</p>
+    </details>
   </div>
 
   <div class="section" id="profileSection" data-bereich="profil">
@@ -770,9 +902,22 @@
   </footer>
 </div>
 
-<script src="./foods.js?v=26"></script>
+<div class="fabs" id="fabs">
+  <button type="button" class="fab-cam" id="fabCam" aria-label="Essen fotografieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button type="button" class="fab-add" data-go="eintragen" aria-label="Essen eintragen">+</button>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Navigation">
+  <button type="button" data-view-go="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Heute</button>
+  <button type="button" data-view-go="kochen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v3a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Kochen</button>
+  <button type="button" data-view-go="einkauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Einkauf</button>
+  <button type="button" data-view-go="fortschritt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V5M16 20v-8M22 20H2"/></svg>Fortschritt</button>
+  <button type="button" data-view-go="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" class="dot"/><circle cx="12" cy="12" r="1.7" class="dot"/><circle cx="19" cy="12" r="1.7" class="dot"/></svg>Mehr</button>
+</nav>
+
+<script src="./foods.js?v=27"></script>
 <script src="./recipes.js?v=10"></script>
-<script src="./app.js?v=40"></script>
+<script src="./app.js?v=42"></script>
 <script src="./sync.js?v=12"></script>
 </body>
 </html>
