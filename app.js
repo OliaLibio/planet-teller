@@ -640,6 +640,8 @@ function weeklyTotals() {
 
 // ---------- Bildchen für Lebensmittel ----------
 const FOOD_EMOJI = [
+  [/tintenfisch|kalmar/, "🦑"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
+  [/hackbaellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
   [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
   [/curry|dal\b|masala/, "🍛"], [/pasta|spaghetti|nudel|lasagne|pesto|bolognese/, "🍝"], [/sushi|poke/, "🍣"],
   [/wrap|burrito|doener|kebab/, "🌯"], [/falafel|hummus/, "🧆"], [/pizza/, "🍕"], [/burger/, "🍔"],
@@ -1443,7 +1445,9 @@ function adaptNoteHtml(adapt) {
 }
 
 function recipeFits(recipe) {
-  return !adaptRecipeItems(recipeItems(recipe)).unfit;
+  if (adaptRecipeItems(recipeItems(recipe)).unfit) return false;
+  // Ernährungsweise und Allergien: z. B. keine Fisch- oder Fleischrezepte für Vegetarier
+  return !recipeItems(recipe).some(({food}) => food && foodConflicts(food).some(r => !r.startsWith("meiden: ")));
 }
 
 // Anzeige unter der Notiz: was die App verstanden hat
@@ -2853,14 +2857,17 @@ function recipeListItem(name) {
 const MOODS = {
   schnell: {label: "⚡ Schnell", ai: "schnell, höchstens 20 Minuten", note: "Bis 20 Minuten, vom Schneiden bis zum Teller."},
   warm: {label: "🍲 Warm & gemütlich", ai: "warm und gemütlich", note: "Etwas Warmes, das satt und zufrieden macht."},
-  protein: {label: "💪 Viel Protein", ai: "viel Protein, mindestens 25 g pro Portion", note: "Mindestens 18 g Protein pro Portion, meist aus Hülsenfrüchten."},
+  protein: {label: "💪 Viel Protein", ai: "viel Protein, mindestens 25 g pro Portion", note: "Mindestens 18 g Protein pro Portion – aus Fisch, Hähnchen, Eiern, Quark oder Hülsenfrüchten."},
   reste: {label: "♻️ Reste verwerten", ai: "Reste verwerten, möglichst nur mit dem Vorrat", note: "Zuerst die Rezepte, die am besten zu deinem Vorrat passen."},
   leicht: {label: "🥗 Leicht", ai: "leicht, höchstens 450 kcal pro Portion", note: "Höchstens 450 kcal pro Portion."},
   gaeste: {label: "👥 Für Gäste", ai: "für Gäste, schön zum Teilen", note: "Gerichte, die man gut teilen kann und die Eindruck machen."},
   alle: {label: "Alle Rezepte", ai: "", note: ""}
 };
 const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
-  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)"];
+  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)",
+  "Zucchini-Lasagne mit Hähnchenhack", "Gefüllte Paprika mit Hähnchenhack und Basilikum", "Lachs-Brokkoli-Quiche ohne Boden", "Hähnchen in Pilz-Sahne-Sauce",
+  "Bulgur-Plov mit Hähnchen und Kichererbsen", "Salade Niçoise mit Süßkartoffel", "Lobio – georgischer Bohnentopf", "Ofenlachs mit buntem Ofengemüse",
+  "Hähnchen-Pilz-Auflauf mit Ofen-Süßkartoffeln", "Erdbeer-Galette mit Ricotta"];
 const COLD_RE = /salat|sushi|wrap|brot mit|muesli|taboul/;
 const THUMB_COLORS = [["#fde2c4", "#f6b44b"], ["#fbd3d0", "#ec7d6b"], ["#d6e6fb", "#5b8def"], ["#e3defd", "#8b7cf6"], ["#d5f3e6", "#36b98f"], ["#fff0c2", "#f2c14e"]];
 let kochMood = null;
@@ -2914,7 +2921,7 @@ function moodRecipes(mood) {
   const byCO2 = (a, b) => a.c - b.c;
   switch (mood) {
     case "schnell": return all.filter(r => r.minutes <= 20).sort((a, b) => a.minutes - b.minutes || byCO2(a, b));
-    case "warm": return all.filter(r => !COLD_RE.test(normalizeSearchText(r.name))).sort(byCO2);
+    case "warm": return all.filter(r => r.recipe.kalt === undefined ? !COLD_RE.test(normalizeSearchText(r.name)) : !r.recipe.kalt).sort(byCO2);
     case "protein": return all.filter(r => r.p >= 18).sort((a, b) => b.p - a.p);
     case "leicht": return all.filter(r => r.k <= 450).sort((a, b) => a.k - b.k);
     case "gaeste": return all.filter(r => GUEST_RECIPES.includes(r.name)).sort(byCO2);
@@ -4070,11 +4077,11 @@ function setupListeners() {
   // ⓘ antippen: Erklärung auf- und zuklappen, ohne den Eintrag oder das Lebensmittel zu öffnen.
   document.addEventListener("click", e => {
     const button = e.target.closest("button.co2-info");
-    if (!button) return;
+    const host = button && button.closest(".food-item, .entry");
+    if (!host) return; // andere ⓘ (Bögen, Überschriften) haben eigene Klick-Funktionen
     e.stopPropagation();
     e.preventDefault();
-    const host = button.closest(".food-item, .entry");
-    const why = host && host.querySelector(".co2-why");
+    const why = host.querySelector(".co2-why");
     if (why) why.hidden = !why.hidden;
   }, true);
 

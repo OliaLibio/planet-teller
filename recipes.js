@@ -357,6 +357,689 @@ const RECIPES = {
       "Apfel reiben oder würfeln, mit Beeren und gehackten Walnüssen darübergeben."
     ],
     tipp: "Mit einem Löffel Sojajoghurt oder Erdnussmus kommt mehr Protein dazu."
+  },
+
+  // ---- Aus den Bootcamp-Rezeptbüchern (#SEKTA Bootcamp 2025, Woche 1–3) ----
+  // Frei übersetzt, für 2 Portionen (wo nicht anders angegeben) und ohne Vorkochen umgeschrieben.
+  // kalt: true/false sagt „Warm & gemütlich“, ob das Gericht warm ist (sonst rät die App am Namen).
+  "Herzhaftes Porridge mit Pilzen, Spinat und Ei": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Champignons", 160, "8–10 Champignons"], ["Spinat, roh", 80, "2 Handvoll Spinat"],
+      ["Zwiebeln", 60, "1 kleine rote Zwiebel"], ["Knoblauch", 4, "1 Zehe"], ["Mozzarella", 60, "60 g Mozzarella"], ["Ei, roh", 120, "2 Eier"],
+      ["Olivenöl", 10, "1 EL"], ["Kräuter, frisch", 2, "1 Zweig Thymian"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel und Knoblauch fein hacken und in wenig Öl glasig dünsten.",
+      "Pilze schneiden, mit Spinat und Thymian dazugeben und braten, bis die Pilze goldbraun sind. Salzen, pfeffern, Thymian herausnehmen.",
+      "Haferflocken mit 250 ml Wasser und einer Prise Salz 10 Minuten köcheln.",
+      "Eier pochieren: Wasser leicht sieden lassen, mit dem Löffel einen Strudel rühren, Ei hineingleiten lassen, 3–4 Minuten garen.",
+      "Porridge mit dem Gemüse mischen, Mozzarella darüberreiben und das Ei obenauf setzen."
+    ],
+    tipp: "Am Vorabend Pilze und Spinat schon anbraten – morgens sind es dann nur 10 Minuten."
+  },
+  "Hähnchenschenkel mit Bulgur und Rote-Bete-Apfel-Salat": {
+    portionen: 2, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenschenkel ohne Haut, roh", 300, "300 g Hähnchenoberschenkel ohne Knochen"], ["Sojasauce", 15, "1 EL Sojasauce"],
+      ["Senf", 8, "1 TL Dijon-Senf"], ["Olivenöl", 25, "2½ EL Olivenöl"], ["Kräuter, frisch", 2, "einige Zweige Thymian"],
+      ["Bulgur (trocken)", 100, "Bulgur"], ["Rote Bete", 200, "2 gegarte Rote Beten"], ["Gurke", 150, "½ Gurke"], ["Apfel", 150, "1 grüner Apfel"],
+      ["Feta", 30, "2 EL Feta"], ["Walnüsse", 25, "1 Handvoll Walnüsse"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. 1 EL Öl mit Sojasauce und Senf verrühren, das Hähnchen in Stücken damit einstreichen.",
+      "Hähnchen mit Thymian in eine Form legen, mit Folie abdecken und 30–35 Minuten garen.",
+      "Bulgur mit Salz in eine Schüssel geben, mit der doppelten Menge kochendem Wasser übergießen und abgedeckt 15 Minuten quellen lassen.",
+      "Rote Bete und Gurke in Streifen schneiden, Apfel grob raspeln. Mischen, salzen, pfeffern, Feta darüberbröseln, mit Öl beträufeln und gehackte Walnüsse darüberstreuen.",
+      "Hähnchen mit Bulgur und Salat servieren."
+    ],
+    tipp: "Gleich die doppelte Menge Hähnchen garen: Am nächsten Tag kommt es in den Quinoa-Salat mit Ofengemüse."
+  },
+  "Thunfisch-Mozzarella-Salat mit Joghurt": {
+    portionen: 2, zeit: "10 Min.", kalt: true,
+    zutaten: [
+      ["Thunfisch (Dose)", 260, "2 Dosen Thunfisch im eigenen Saft"], ["Mozzarella", 100, "100 g Mozzarella"], ["Gurke", 200, "1 Gurke"],
+      ["Mais (Dose)", 140, "⅔ Dose Mais"], ["Tomaten", 120, "6–8 Kirschtomaten"], ["Griechischer Joghurt", 200, "200 g griechischer Joghurt"],
+      ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tomaten und Mozzarella klein schneiden, Gurke würfeln.",
+      "Mit Mais und abgetropftem Thunfisch mischen, salzen und pfeffern.",
+      "Joghurt mit Zitronensaft verrühren und unterheben."
+    ],
+    tipp: "Passt auch eingerollt in einen Vollkorn-Wrap fürs Mittagessen unterwegs."
+  },
+  "Overnight Oats mit Himbeeren, Banane und Mandeln": {
+    portionen: 2, zeit: "10 Min.", kalt: true,
+    zutaten: [
+      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Milch 1,5 %", 100, "100 ml Milch"],
+      ["Griechischer Joghurt", 250, "250 g griechischer Joghurt"], ["Zimt", 2, "1 TL Zimt"], ["Honig", 10, "2 TL Honig oder Ahornsirup"],
+      ["Chia-Samen", 20, "2 EL Chiasamen"], ["Himbeeren", 60, "Himbeeren, frisch, TK oder gefriergetrocknet"], ["Mandeln", 15, "2 EL Mandelblättchen"]
+    ],
+    schritte: [
+      "Haferflocken in zwei Gläser verteilen und mit der Milch übergießen.",
+      "Banane in Scheiben schneiden und darauflegen.",
+      "Joghurt mit Zimt, Honig und Chia verrühren und als dritte Schicht daraufgeben.",
+      "Himbeeren und Mandeln darüberstreuen, abdecken und über Nacht in den Kühlschrank stellen."
+    ],
+    tipp: "Hält sich 2 Tage im Kühlschrank – also gleich für zwei Morgen vorbereiten."
+  },
+  "Quinoa-Salat mit Ofenhähnchen und Ofengemüse": {
+    portionen: 2, zeit: "40 Min.",
+    zutaten: [
+      ["Hähnchenschenkel ohne Haut, roh", 250, "250 g Hähnchenoberschenkel ohne Knochen"], ["Sojasauce", 10, "2 TL Sojasauce"], ["Senf", 5, "1 TL Senf"],
+      ["Quinoa (trocken)", 120, "Quinoa"], ["Brokkoli, gegart", 100, "100 g Brokkoli"], ["Blumenkohl", 100, "100 g Blumenkohl"],
+      ["Tomaten", 120, "8 Kirschtomaten"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Olivenöl", 20, "2 EL Olivenöl"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer, Paprika"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Hähnchen in Stücken mit Sojasauce, Senf und 1 TL Öl mischen.",
+      "Brokkoli und Blumenkohl in kleine Röschen teilen, mit 1 EL Öl, Salz und Paprika aufs Blech geben. Hähnchen dazulegen, alles 25 Minuten backen.",
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
+      "Quinoa mit dem Gemüse und halbierten Tomaten mischen, mit Zitronensaft und restlichem Öl anmachen, mit dem Hähnchen servieren."
+    ],
+    tipp: "Quinoa lässt sich gut in Portionen einfrieren – dann ist der Salat in 10 Minuten fertig."
+  },
+  "Omelett mit Ofengemüse und Mozzarella": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Paprika", 150, "1 Paprika"], ["Karotten", 100, "1 Karotte"], ["Champignons", 150, "150 g Champignons"], ["Olivenöl", 10, "1 EL Olivenöl"],
+      ["Ei, roh", 240, "4 Eier"], ["Mozzarella", 80, "80 g Mozzarella"], ["Kräuter, frisch", 10, "Dill und Koriander"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Paprika und Karotte in Streifen, Pilze halbieren, mit Öl und Salz 15 Minuten backen.",
+      "Temperatur auf 180 °C senken. Eier verquirlen, salzen, pfeffern und über das Gemüse gießen.",
+      "Mozzarella in Scheiben darauflegen und 15–20 Minuten stocken lassen.",
+      "Mit gehackten Kräutern bestreuen."
+    ],
+    tipp: "Mit Ofengemüse vom Vortag dauert es nur noch 20 Minuten."
+  },
+  "Syrniki (Quarktaler) mit Himbeeren und Banane": {
+    portionen: 2, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Magerquark", 300, "300 g Quark (oder Twarog)"], ["Ei, roh", 60, "1 Ei"], ["Weizenvollkornmehl", 40, "4 EL Vollkornmehl"],
+      ["Vanillezucker", 5, "etwas Vanille"], ["Rapsöl", 5, "1 TL Öl zum Braten"], ["Griechischer Joghurt", 70, "70 g griechischer Joghurt"],
+      ["Banane", 60, "½ Banane"], ["Himbeeren", 40, "Himbeeren"], ["Mandeln", 5, "1 TL Mandelblättchen"]
+    ],
+    schritte: [
+      "Quark mit dem Ei glatt pürieren, Mehl und Vanille unterrühren.",
+      "Mit nassen Händen 6 Bällchen formen und flach drücken.",
+      "In einer Pfanne mit einem Hauch Öl bei mittlerer Hitze je Seite 5–7 Minuten goldbraun braten.",
+      "Mit Joghurt, Bananenscheiben, Himbeeren und Mandeln servieren."
+    ],
+    tipp: "Gebratene Syrniki lassen sich einfrieren. Herzhafte Variante: mit geriebenem Mozzarella aufwärmen und mit Erdbeeren servieren."
+  },
+  "Lachs mit Bulgur und Rote-Bete-Rucola-Salat": {
+    portionen: 2, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Lachsfilet, roh", 250, "2 Lachsfilets à 125 g"], ["Zitronensaft", 10, "Saft und Schale von ½ Zitrone"], ["Rapsöl", 10, "1 EL Öl"],
+      ["Bulgur (trocken)", 100, "Bulgur"], ["Rote Bete", 160, "2 kleine gegarte Rote Beten"], ["Karotten", 120, "1 Karotte"],
+      ["Rucola", 40, "2 Handvoll Rucola"], ["Knoblauch", 3, "½ Zehe"], ["Olivenöl", 10, "2 TL Olivenöl"], ["Sesam", 6, "2 TL Sesam"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Lachs mit Salz, Pfeffer, Zitronenschale und Öl einreiben und 12–15 Minuten backen – innen darf er noch rosa sein.",
+      "Bulgur mit Salz und der doppelten Menge kochendem Wasser übergießen, 15 Minuten quellen lassen.",
+      "Rote Bete und Karotte in feine Streifen schneiden, mit Rucola und gehacktem Knoblauch mischen, mit Olivenöl und Zitronensaft anmachen, Sesam darüber.",
+      "Lachs mit Bulgur und Salat servieren."
+    ],
+    tipp: "Statt Lachs passen Forelle oder Seelachs – das spart Geld und CO₂."
+  },
+  "Protein-Salat mit Tintenfisch und Ei": {
+    portionen: 2, zeit: "20 Min.", kalt: true,
+    zutaten: [
+      ["Tintenfisch (Kalmar), roh", 200, "200 g Kalmar-Tuben"], ["Ei, gekocht (1 Stück, ~60 g)", 240, "4 hart gekochte Eier"], ["Gurke", 200, "1 Gurke"],
+      ["Mais (Dose)", 140, "⅔ Dose Mais"], ["Zwiebeln", 60, "1 rote Zwiebel"], ["Griechischer Joghurt", 140, "140 g griechischer Joghurt"],
+      ["Senf", 5, "1 TL Dijon-Senf"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Kalmar in kochendes Salzwasser geben und genau 3 Minuten garen – länger wird er zäh. Abschrecken und in Streifen schneiden.",
+      "Eier und Zwiebel hacken, Gurke in Streifen schneiden, Mais abtropfen lassen.",
+      "Joghurt mit Senf, Zitronensaft, Salz und Pfeffer verrühren.",
+      "Alles mischen und kalt servieren."
+    ],
+    tipp: "Tiefgekühlte Kalmar-Tuben über Nacht im Kühlschrank auftauen lassen."
+  },
+  "Hafer-Pfannkuchen mit Thunfisch und Spinat": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Haferflocken", 100, "100 g Haferflocken"], ["Ei, roh", 120, "2 Eier"], ["Rapsöl", 10, "2 TL Öl"], ["Spinat, roh", 200, "200 g Spinat"],
+      ["Thunfisch (Dose)", 200, "1½ Dosen Thunfisch"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Sesam", 4, "1 TL Sesam"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Haferflocken mit 200 ml Wasser kurz quellen lassen, fein pürieren, dann die Eier untermixen. Der Teig soll wie Trinkjoghurt vom Löffel laufen.",
+      "Pfanne mit einem Hauch Öl erhitzen und zwei dünne Pfannkuchen von beiden Seiten backen.",
+      "Spinat in der Pfanne kurz zusammenfallen lassen, salzen.",
+      "Pfannkuchen mit Spinat und Thunfisch belegen, mit Zitronensaft beträufeln, Sesam darüber und zusammenklappen."
+    ],
+    tipp: "Ist der Teig zu dick, einen Schluck Wasser dazu; ist er zu dünn, einen Löffel Haferflocken."
+  },
+  "Zucchini-Nudeln mit Tintenfisch und Tomaten": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Zucchini", 300, "2 kleine Zucchini"], ["Tintenfisch (Kalmar), roh", 400, "400 g Kalmar-Tuben"], ["Tomaten", 300, "4 Tomaten"],
+      ["Knoblauch", 3, "1 kleine Zehe"], ["Mozzarella", 100, "100 g Mozzarella"], ["Olivenöl", 8, "2 TL Öl"],
+      ["Gewürze, getrocknet", 3, "Chiliflocken, Kräuter der Provence, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Kalmar trocken tupfen und in Ringe schneiden. Tomaten würfeln, Knoblauch hacken.",
+      "Zucchini mit dem Spiralschneider oder Sparschäler in Nudeln schneiden.",
+      "Kalmar in heißem Öl 3–4 Minuten braten und herausnehmen.",
+      "Tomaten, Knoblauch, Chili und Kräuter 5 Minuten einköcheln, Zucchini-Nudeln 2 Minuten mitschwenken.",
+      "Kalmar wieder dazugeben, mit zerzupftem Mozzarella servieren."
+    ],
+    tipp: "Wer es sättigender mag, mischt 100 g gekochte Vollkornspaghetti unter."
+  },
+  "Ofenlachs mit buntem Ofengemüse": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Lachsfilet, roh", 300, "2 Lachsfilets à 150 g"], ["Zitronensaft", 10, "Saft und Schale von ½ Zitrone"], ["Rapsöl", 10, "1 EL Öl"],
+      ["Paprika", 150, "1 Paprika"], ["Karotten", 100, "1 Karotte"], ["Brokkoli, gegart", 100, "100 g Brokkoli"], ["Blumenkohl", 100, "100 g Blumenkohl"],
+      ["Grüne Bohnen", 100, "100 g grüne Bohnen"], ["Champignons", 100, "100 g Champignons"], ["Knoblauch", 10, "3 Zehen"],
+      ["Olivenöl", 20, "2 EL Olivenöl"], ["Gewürze, getrocknet", 3, "Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Gemüse in gleich große Stücke schneiden, Knoblauch halbieren.",
+      "Gemüse aufs Blech geben, mit Olivenöl, Paprikapulver und Salz mischen und 15 Minuten backen.",
+      "Lachs mit Salz, Pfeffer, Zitronenschale und Öl einreiben, aufs Blech legen und weitere 12–15 Minuten backen.",
+      "Mit Zitronensaft beträufeln."
+    ],
+    tipp: "Gemüse ist gar, wenn es sich leicht mit der Gabel einstechen lässt; der Lachs bleibt innen saftig und rosa."
+  },
+  "Grüne Shakshuka mit Spinat und Fladenbrot": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Spinat, roh", 250, "250 g Spinat"], ["Kräuter, frisch", 30, "je ½ Bund Dill und Koriander"], ["Ei, roh", 240, "4 Eier"], ["Feta", 80, "80 g Feta"],
+      ["Champignons", 150, "8–10 Champignons"], ["Knoblauch", 4, "1 Zehe"], ["Olivenöl", 10, "1 EL Öl"],
+      ["Fladenbrot / Pita", 120, "2 kleine Fladen oder Tortillas"], ["Gewürze, getrocknet", 2, "Chiliflocken, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Pilze in Scheiben schneiden und im Öl anbraten.",
+      "Spinat grob zupfen, Kräuter hacken, mit Chili dazugeben und zusammenfallen lassen, zum Schluss den Knoblauch.",
+      "Vier Mulden formen, die Eier hineinschlagen, Feta darüberbröseln, Deckel drauf und 5–6 Minuten stocken lassen.",
+      "Fladen in einer trockenen Pfanne aufwärmen und dazu servieren."
+    ],
+    tipp: "Die Eigelbe bleiben flüssig, wenn du den Deckel nach 5 Minuten abnimmst."
+  },
+  "Quinoa-Salat mit Lachs, Gurke und Mais": {
+    portionen: 2, zeit: "30 Min.",
+    zutaten: [
+      ["Quinoa (trocken)", 120, "Quinoa"], ["Lachsfilet, roh", 250, "2 Lachsfilets à 125 g"], ["Rapsöl", 5, "1 TL Öl"], ["Gurke", 200, "1 Gurke"],
+      ["Mais (Dose)", 140, "⅔ Dose Mais"], ["Tomaten", 120, "8 Kirschtomaten"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Olivenöl", 10, "2 TL Olivenöl"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Quinoa in der doppelten Menge Salzwasser 15 Minuten köcheln, abkühlen lassen.",
+      "Lachs salzen, pfeffern, mit Öl einreiben und bei 200 °C 12–15 Minuten backen.",
+      "Gurke würfeln, Tomaten halbieren, mit Quinoa und Mais mischen, mit Zitronensaft und Olivenöl anmachen.",
+      "Lachs in Stücken darauflegen."
+    ]
+  },
+  "Gemüse-Ei-Auflauf mit Rote-Bete-Erbsen-Salat": {
+    portionen: 2, zeit: "40 Min.", kalt: false,
+    zutaten: [
+      ["Brokkoli, gegart", 150, "150 g Brokkoli"], ["Blumenkohl", 150, "150 g Blumenkohl"], ["Grüne Bohnen", 150, "150 g grüne Bohnen"],
+      ["Olivenöl", 15, "1½ EL Olivenöl"], ["Ei, roh", 240, "4 Eier"], ["Erbsen", 150, "1 kleine Dose Erbsen"],
+      ["Rote Bete", 160, "2 kleine gegarte Rote Beten"], ["Feta", 80, "80 g Feta"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Gemüse in kleine Stücke teilen, mit Öl und Salz in einer Form 15 Minuten vorbacken.",
+      "Eier verquirlen, salzen, pfeffern und über das Gemüse gießen. Bei 180 °C 20 Minuten stocken lassen.",
+      "Erbsen abtropfen lassen, Rote Bete würfeln, mit zerbröseltem Feta mischen.",
+      "Auflauf mit dem Salat servieren."
+    ]
+  },
+  "Süßes Omelett mit Erdbeeren und Frischkäse": {
+    portionen: 2, zeit: "15 Min.", kalt: false,
+    zutaten: [
+      ["Ei, roh", 240, "4 Eier"], ["Milch 1,5 %", 150, "150 ml Milch"], ["Frischkäse", 120, "120 g Frischkäse"], ["Erdbeeren", 100, "6–8 Erdbeeren"],
+      ["Honig", 10, "2 TL Honig oder Ahornsirup"]
+    ],
+    schritte: [
+      "Eier mit Milch und Honig verquirlen.",
+      "In einer beschichteten Pfanne bei mittlerer Hitze zwei dünne Omeletts stocken lassen.",
+      "Erdbeeren in feine Scheiben schneiden.",
+      "Omeletts mit Frischkäse bestreichen, Erdbeeren darauflegen und einrollen."
+    ],
+    tipp: "Gefrorene Erdbeeren lassen sich angetaut besonders dünn schneiden."
+  },
+  "Bulgur-Plov mit Hähnchen und Kichererbsen": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenschenkel ohne Haut, roh", 200, "200 g Puten- oder Hähnchenoberschenkel"], ["Bulgur (trocken)", 100, "Bulgur"],
+      ["Karotten", 150, "1 große Karotte"], ["Knoblauch", 4, "1 Zehe"], ["Kichererbsen, gekocht", 240, "1 Dose Kichererbsen"], ["Rapsöl", 10, "1 EL Öl"],
+      ["Gewürze, getrocknet", 4, "1 TL Paprika, 1 TL Kreuzkümmel, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Fleisch in Streifen schneiden, mit Paprika und Salz würzen und in Öl 5–10 Minuten anbraten.",
+      "Karotte in Stifte schneiden und dazugeben, sobald das Fleisch Farbe nimmt. Knoblauch und Kreuzkümmel kurz mitrösten.",
+      "Bulgur und abgespülte Kichererbsen dazugeben, 200 ml Wasser angießen, salzen.",
+      "Zugedeckt bei kleiner Hitze 15 Minuten garen, bis das Wasser aufgesogen ist. Kurz ruhen lassen, dann auflockern."
+    ]
+  },
+  "Hähnchen in Pilz-Sahne-Sauce": {
+    portionen: 4, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenbrust, roh", 600, "600 g Hähnchenbrust"], ["Champignons", 300, "300 g Champignons"], ["Zwiebeln", 80, "1 kleine Zwiebel"],
+      ["Kochsahne 10 %", 300, "300 ml Kochsahne (10 %)"], ["Erbsen", 120, "½ Dose Erbsen"], ["Olivenöl", 10, "1 EL Olivenöl"],
+      ["Sojasauce", 30, "2 EL Sojasauce"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Hähnchen in mittlere Stücke schneiden, leicht flach klopfen, mit Öl und Sojasauce mischen und kurz ziehen lassen.",
+      "Zwiebel fein hacken und glasig dünsten, halbierte Pilze dazugeben und rundum anbraten.",
+      "Alles an den Rand schieben, das Hähnchen in die Mitte legen und von allen Seiten anbraten.",
+      "Sahne und Erbsen dazugeben, 8–10 Minuten sanft köcheln, salzen und pfeffern."
+    ],
+    tipp: "Dazu passen Buchweizen, Bulgur oder Reis."
+  },
+  "Warmer Quinoa-Brei mit Apfel, Walnuss und Zimt": {
+    portionen: 2, zeit: "10 Min.", kalt: false,
+    zutaten: [
+      ["Quinoa (trocken)", 80, "Quinoa (oder Reste vom Vortag)"], ["Apfel", 300, "2 Äpfel"], ["Walnüsse", 30, "1 Handvoll Walnüsse"],
+      ["Griechischer Joghurt", 150, "150 g griechischer Joghurt"], ["Chia-Samen", 10, "1 EL Chiasamen"], ["Zimt", 2, "1 TL Zimt"],
+      ["Honig", 10, "2 TL Honig"]
+    ],
+    schritte: [
+      "Gekochte Quinoa mit einem Schluck Wasser im Topf erwärmen.",
+      "Äpfel würfeln oder raspeln, Walnüsse hacken, beides mit dem Zimt unterrühren.",
+      "Joghurt mit Chia und Honig verrühren und daraufgeben."
+    ],
+    tipp: "Am besten schmeckt es mit Quinoa vom Vortag – einfach mehr kochen."
+  },
+  "Vollkornpasta mit Tintenfisch und Garnelen": {
+    portionen: 2, zeit: "25 Min.", kalt: false,
+    zutaten: [
+      ["Vollkornpasta (trocken)", 160, "Vollkornnudeln"], ["Tintenfisch (Kalmar), roh", 200, "200 g Kalmar"], ["Garnelen", 200, "200 g Garnelen"],
+      ["Knoblauch", 6, "2 Zehen"], ["Spinat, roh", 60, "2 Handvoll Spinat"], ["Mozzarella", 80, "80 g Mozzarella, gerieben"],
+      ["Kochsahne 10 %", 200, "200 ml Kochsahne (10 %)"], ["Olivenöl", 5, "1 TL Öl"], ["Gewürze, getrocknet", 2, "Chiliflocken, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Nudeln in Salzwasser bissfest kochen.",
+      "Knoblauch hacken und in Öl kurz anschwitzen. Geschälte Garnelen und Kalmarringe dazu, 3 Minuten braten.",
+      "Spinat und Chili dazu, dann Sahne angießen und kurz aufkochen.",
+      "Mozzarella einrühren, bis die Sauce sämig ist, Nudeln unterheben."
+    ],
+    tipp: "Kalmar und Garnelen nur kurz braten – dann bleiben sie zart."
+  },
+  "Linsen-Bratlinge mit Gurken-Radieschen-Salat": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Linsen (trocken)", 100, "100 g rote Linsen"], ["Karotten", 60, "½ Karotte"], ["Zwiebeln", 50, "½ Zwiebel"],
+      ["Kräuter, frisch", 25, "1 Bund Kräuter, 1 Frühlingszwiebel"], ["Weizenvollkornmehl", 30, "4 EL Vollkornmehl"], ["Rapsöl", 10, "1 EL Öl"],
+      ["Gurke", 200, "1 Gurke"], ["Radieschen", 100, "1 Bund Radieschen"], ["Griechischer Joghurt", 140, "140 g griechischer Joghurt"],
+      ["Gewürze, getrocknet", 3, "½ TL Paprika, ½ TL Kreuzkümmel, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Linsen waschen, mit 250 ml Wasser aufkochen und 10 Minuten leise köcheln, bis das Wasser aufgesogen ist.",
+      "Zwiebel fein hacken, Karotte fein reiben, Kräuter hacken. Mit Linsen, Mehl und Gewürzen verkneten.",
+      "6 Bratlinge formen und in wenig Öl je Seite 4–5 Minuten braten (oder bei 200 °C 20 Minuten backen).",
+      "Gurke und Radieschen schneiden, mit Frühlingszwiebel, Joghurt, Salz und Pfeffer mischen."
+    ],
+    tipp: "Am nächsten Morgen schmecken zwei Bratlinge mit Rührei, Spinat und Avocado."
+  },
+  "Hähnchen-Pilz-Auflauf mit Ofen-Süßkartoffeln": {
+    portionen: 4, zeit: "60 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenbrust, roh", 400, "400 g Hähnchenbrust"], ["Champignons", 250, "250 g Champignons"], ["Zwiebeln", 60, "1 kleine Zwiebel"],
+      ["Zucchini", 200, "1 Zucchini"], ["Tomaten", 150, "1 große Tomate"], ["Griechischer Joghurt", 140, "140 g griechischer Joghurt"],
+      ["Smetana 20 %", 100, "100 g Schmand oder Smetana"], ["Ei, roh", 60, "1 Ei"], ["Mozzarella", 60, "60 g Mozzarella, gerieben"],
+      ["Süßkartoffel", 400, "2 Süßkartoffeln"], ["Paprika", 150, "1 Paprika"], ["Karotten", 100, "1 Karotte"], ["Olivenöl", 25, "2½ EL Olivenöl"],
+      ["Gewürze, getrocknet", 4, "Oregano, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Süßkartoffeln, Paprika und Karotte in Spalten schneiden, mit 2 EL Öl, Oregano und Salz aufs Blech geben.",
+      "Hähnchen würfeln, Zwiebel hacken, Pilze vierteln und alles in 1 TL Öl kräftig anbraten, in eine Auflaufform geben.",
+      "Joghurt, Schmand und Ei verrühren, salzen, über das Hähnchen gießen. Zucchini und Tomate in Scheiben darauflegen, Mozzarella darüber.",
+      "Auflauf und Gemüseblech zusammen 30 Minuten backen."
+    ],
+    tipp: "Ergibt 4 Portionen – die Hälfte hält sich gut 2 Tage im Kühlschrank."
+  },
+  "Kichererbsen-Pilz-Salat mit Feta und Minze": {
+    portionen: 2, zeit: "15 Min.", kalt: true,
+    zutaten: [
+      ["Champignons", 150, "10 Champignons"], ["Zwiebeln", 40, "½ Zwiebel"], ["Kichererbsen, gekocht", 200, "200 g Kichererbsen (Dose)"],
+      ["Feta", 40, "40 g Feta"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Olivenöl", 10, "2 TL Olivenöl"],
+      ["Kräuter, frisch", 5, "einige Blätter Minze"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel hacken und anbraten, geschnittene Pilze dazu und goldbraun braten.",
+      "Kichererbsen abspülen und mit den Pilzen und zerbröseltem Feta mischen.",
+      "Mit Zitronensaft und Öl anmachen, salzen, pfeffern, Minze darüberzupfen."
+    ]
+  },
+  "Croissant mit pochiertem Ei, Spinat und Garnelen": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Croissant", 120, "2 Croissants ohne Füllung"], ["Garnelen", 200, "200 g Garnelen"], ["Feta", 60, "60 g Feta"], ["Ei, roh", 120, "2 Eier"],
+      ["Spinat, roh", 60, "2 Handvoll Spinat"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Croissants bei 180 °C 5 Minuten aufbacken (tiefgekühlte etwa 15 Minuten).",
+      "Garnelen schälen und 3–5 Minuten in siedendem Salzwasser garen.",
+      "Eier pochieren: Wasser leicht sieden lassen, Strudel rühren, Ei hineingleiten lassen, 3–4 Minuten garen.",
+      "Croissants aufschneiden, mit Spinat, Feta, Garnelen und dem Ei füllen."
+    ],
+    tipp: "Fürs Wochenende: mit Räucherlachs statt Garnelen wird es noch schneller."
+  },
+  "Rote-Linsen-Suppe mit Zitrone und Minze": {
+    portionen: 2, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Linsen (trocken)", 100, "100 g rote Linsen"], ["Zwiebeln", 50, "½ Zwiebel"], ["Karotten", 80, "1 Karotte"],
+      ["Gemüsebrühe", 600, "600 ml Gemüsebrühe"], ["Zitronensaft", 30, "Saft von 1 Zitrone"], ["Olivenöl", 10, "2 TL Olivenöl"],
+      ["Griechischer Joghurt", 70, "70 g griechischer Joghurt"], ["Kräuter, frisch", 5, "einige Blätter Minze"],
+      ["Tortilla-Wrap (Weizen)", 60, "1 Fladen oder Tortilla"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel und Karotte fein würfeln und im Öl andünsten.",
+      "Gewaschene Linsen und Brühe dazugeben und 15–20 Minuten köcheln, bis die Linsen zerfallen.",
+      "Fein pürieren, mit Zitronensaft, Salz und Pfeffer abschmecken.",
+      "Mit einem Klecks Joghurt und Minze servieren, dazu den Fladen in der Pfanne rösten."
+    ]
+  },
+  "Hackbällchen mit Buchweizen und Tomaten-Gurken-Salat": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenhack, roh", 300, "300 g Hähnchen- oder Putenhack"], ["Ei, roh", 60, "1 Ei"], ["Zwiebeln", 50, "½ Zwiebel"], ["Knoblauch", 6, "2 Zehen"],
+      ["Rapsöl", 5, "1 TL Öl"], ["Buchweizen (trocken)", 120, "Buchweizen"], ["Gurke", 200, "1 Gurke"], ["Tomaten", 150, "1 große Tomate"],
+      ["Kräuter, frisch", 10, "Dill oder Petersilie"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel und Knoblauch fein hacken, mit Hack, Ei, Salz und Pfeffer verkneten, kurz kalt stellen.",
+      "Buchweizen waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
+      "Aus dem Hack kleine Bällchen formen und in wenig Öl rundum braten (oder bei 200 °C 15 Minuten backen).",
+      "Gurke und Tomate schneiden, mit Kräutern, Salz und einem Spritzer Öl mischen."
+    ],
+    tipp: "Im Original mit Rinderhack – das hätte etwa fünfmal so viel CO₂. Andere Beilage: Salat aus Orange, roter Zwiebel, Blattsalat und Feta."
+  },
+  "Lobio – georgischer Bohnentopf": {
+    portionen: 2, zeit: "25 Min.", kalt: false,
+    zutaten: [
+      ["Kidneybohnen (Dose)", 480, "2 Dosen rote Bohnen"], ["Zwiebeln", 60, "½ Zwiebel"], ["Karotten", 120, "1 Karotte"], ["Tomaten", 200, "2 Tomaten"],
+      ["Kräuter, frisch", 15, "Koriander und Petersilie"], ["Rapsöl", 10, "1 EL Öl"],
+      ["Gewürze, getrocknet", 4, "Gewürz für Plov (Kreuzkümmel, Koriander, Paprika), Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel und Karotte fein schneiden und im Öl unter Rühren anbraten.",
+      "Tomaten würfeln, Bohnen abspülen, beides dazugeben und mit den Gewürzen 10–15 Minuten schmoren.",
+      "Ein Drittel der Bohnen mit der Gabel zerdrücken, damit es sämig wird.",
+      "Mit gehackten Kräutern servieren."
+    ],
+    tipp: "Ganz klassisch kommen noch 2 EL gehackte Walnüsse und ein Spritzer Essig dazu."
+  },
+  "Buchweizen-Risotto mit Spinat, Avocado und Kichererbsen": {
+    portionen: 2, zeit: "20 Min.", kalt: false,
+    zutaten: [
+      ["Buchweizen (trocken)", 120, "Buchweizen"], ["Spinat, roh", 80, "2 Handvoll Spinat"], ["Mozzarella", 30, "30 g Mozzarella, gerieben"],
+      ["Avocado", 140, "1 Avocado"], ["Kichererbsen, gekocht", 180, "180 g Kichererbsen (Dose)"], ["Olivenöl", 15, "1 EL Sesam- oder Olivenöl"],
+      ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 1, "Salz"]
+    ],
+    schritte: [
+      "Buchweizen über Nacht in der doppelten Menge Wasser einweichen (oder 15 Minuten kochen).",
+      "In der Pfanne erhitzen, salzen, den Spinat unterrühren, bis alles Wasser verdampft ist.",
+      "Mozzarella unterrühren und die Hitze ausschalten.",
+      "Kichererbsen mit Öl und Zitronensaft mischen, mit Avocadoscheiben auf dem Risotto anrichten."
+    ]
+  },
+  "Quarkauflauf mit Zitrone und Himbeeren": {
+    portionen: 3, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Magerquark", 400, "400 g Quark (oder Twarog)"], ["Ei, roh", 120, "2 Eier"], ["Hartweizengrieß", 50, "5 EL Hartweizengrieß"],
+      ["Zitronensaft", 5, "abgeriebene Schale von 1 Zitrone"], ["Honig", 15, "1 EL Honig"], ["Himbeeren", 40, "Himbeeren"],
+      ["Mandeln", 15, "2 EL Mandelblättchen"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Eier verquirlen, Quark untermischen und glatt rühren.",
+      "Grieß, Honig und Zitronenschale einrühren, 5 Minuten quellen lassen.",
+      "In eine gefettete Form streichen, Himbeeren und Mandeln darauf verteilen.",
+      "30–35 Minuten goldgelb backen und etwas abkühlen lassen."
+    ],
+    tipp: "Schmeckt auch kalt – gut fürs Frühstück zum Mitnehmen."
+  },
+  "Zucchini-Lasagne mit Hähnchenhack": {
+    portionen: 4, zeit: "60 Min.", kalt: false,
+    zutaten: [
+      ["Zucchini", 700, "3 Zucchini"], ["Hähnchenhack, roh", 400, "400 g Hähnchenhack"], ["Mozzarella", 150, "150 g Mozzarella, gerieben"],
+      ["Tomaten (Dose) / Passata", 200, "200 g stückige Tomaten"], ["Griechischer Joghurt", 280, "280 g griechischer Joghurt"], ["Knoblauch", 6, "2 Zehen"],
+      ["Rapsöl", 5, "1 TL Öl"], ["Gewürze, getrocknet", 3, "Oregano, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Zucchini längs in dünne Scheiben schneiden.",
+      "Hack in Öl krümelig braten, Tomaten, Salz, Pfeffer und Oregano dazugeben, 5 Minuten köcheln.",
+      "Joghurt mit gehacktem Knoblauch, Salz und Pfeffer verrühren.",
+      "In die Form schichten: Sauce, Zucchini, Hack, Mozzarella – wiederholen. Mit Mozzarella abschließen und 35–40 Minuten backen."
+    ],
+    tipp: "Die Zucchinischeiben vorher salzen und 10 Minuten ziehen lassen, dann trocken tupfen – so wird die Lasagne nicht wässrig."
+  },
+  "Salade Niçoise mit Süßkartoffel": {
+    portionen: 2, zeit: "35 Min.", kalt: true,
+    zutaten: [
+      ["Ei, gekocht (1 Stück, ~60 g)", 120, "2 Eier"], ["Thunfisch (Dose)", 200, "1½ Dosen Thunfisch"], ["Süßkartoffel", 300, "1 große Süßkartoffel"],
+      ["Grüne Bohnen", 150, "150 g grüne Bohnen"], ["Oliven", 50, "50 g Oliven"], ["Tomaten", 120, "8 Kirschtomaten"],
+      ["Salat (Blattsalat)", 50, "2 Handvoll Blattsalat"], ["Zwiebeln", 60, "1 rote Zwiebel"], ["Olivenöl", 20, "2 EL Olivenöl"],
+      ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Süßkartoffel in Spalten bei 200 °C 25 Minuten backen.",
+      "Eier 8 Minuten kochen, in Eiswasser abschrecken. Bohnen 5 Minuten in Salzwasser garen.",
+      "Zwiebel in Ringe schneiden, Tomaten halbieren.",
+      "Alles mit Salat, Thunfisch und Oliven anrichten, mit Öl, Zitronensaft, Salz und Pfeffer beträufeln."
+    ]
+  },
+  "Hähnchenröllchen mit Gemüsefüllung und Radieschensalat": {
+    portionen: 3, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenbrust, roh", 500, "4 kleine Hähnchenbrustfilets"], ["Karotten", 100, "1 Karotte"], ["Spargel", 100, "4 Stangen grüner Spargel"],
+      ["Senf", 15, "1 EL Dijon-Senf"], ["Rapsöl", 5, "1 TL Öl"], ["Radieschen", 100, "1 Bund Radieschen"], ["Gurke", 200, "1 Gurke"],
+      ["Kräuter, frisch", 5, "Petersilie"], ["Olivenöl", 10, "2 TL Sesam- oder Olivenöl"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Karotte und Spargel in dünne Streifen schneiden, salzen und kurz anbraten. Ofen auf 180 °C vorheizen.",
+      "Filets flach klopfen, salzen, mit Senf bestreichen, Gemüse darauflegen und aufrollen. Mit Zahnstochern feststecken.",
+      "In einer Form 25 Minuten backen.",
+      "Radieschen und Gurke schneiden, mit Petersilie, Öl, Salz und Pfeffer anmachen. Röllchen in Scheiben dazu servieren."
+    ],
+    tipp: "Am nächsten Tag mit Buchweizen und grünem Salat aus Spargel und Zuckerschoten."
+  },
+  "Kabeljau-Frikadellen mit Bulgur und Zuckerschoten-Salat": {
+    portionen: 2, zeit: "40 Min.", kalt: false,
+    zutaten: [
+      ["Kabeljau, roh", 300, "300 g Kabeljaufilet"], ["Zwiebeln", 50, "½ Zwiebel"], ["Ei, roh", 60, "1 Ei"], ["Karotten", 60, "½ Karotte"],
+      ["Weizenvollkornmehl", 10, "1 EL Vollkornmehl"], ["Bulgur (trocken)", 100, "Bulgur"], ["Zuckerschoten", 120, "120 g Zuckerschoten"],
+      ["Paprika", 200, "1 große Paprika"], ["Knoblauch", 2, "½ Zehe"], ["Olivenöl", 10, "2 TL Olivenöl"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Fisch im Mixer grob hacken, Karotte reiben, Zwiebel fein hacken.",
+      "Mit Ei, Mehl, Salz und Pfeffer mischen, 6 Frikadellen formen und in einer Form 20 Minuten backen.",
+      "Bulgur mit Salz und der doppelten Menge kochendem Wasser übergießen, 15 Minuten quellen lassen.",
+      "Zuckerschoten und Paprika in feine Streifen schneiden, mit Knoblauch, Öl, Salz und Pfeffer mischen."
+    ],
+    tipp: "Frischer Sommersalat dazu: Kiwi, Tomate, Gurke und Rucola mit Olivenöl und Sesam."
+  },
+  "Omelett mit grünem Spargel und Tomate": {
+    portionen: 2, zeit: "15 Min.", kalt: false,
+    zutaten: [
+      ["Spargel", 150, "6 Stangen grüner Spargel"], ["Tomaten", 200, "2 Tomaten"], ["Ei, roh", 240, "4 Eier"], ["Knoblauch", 3, "½ Zehe"],
+      ["Hartkäse (Gouda etc.)", 60, "60 g Käse, gerieben"], ["Rapsöl", 5, "1 TL Öl"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Knoblauch fein hacken, Tomaten in Stücke, Spargel halbieren.",
+      "Knoblauch in Öl kurz anbraten, Gemüse dazu und 7–8 Minuten braten.",
+      "Eier mit Salz verquirlen, darübergießen, Käse daraufstreuen und mit Deckel stocken lassen."
+    ]
+  },
+  "Croissant mit Räucherlachs und Avocado": {
+    portionen: 2, zeit: "10 Min.", kalt: true,
+    zutaten: [
+      ["Croissant", 120, "2 Croissants"], ["Avocado", 140, "1 Avocado"], ["Räucherlachs", 80, "6–8 dünne Scheiben Räucherlachs"],
+      ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Salat (Blattsalat)", 50, "2 Handvoll Salat"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Croissants kurz aufbacken.",
+      "Avocado zerdrücken, mit Zitronensaft, Salz und Pfeffer abschmecken.",
+      "Croissants aufschneiden, mit Avocadocreme bestreichen, Salat und Lachs einlegen."
+    ]
+  },
+  "Erdbeer-Avocado-Salat mit Mozzarella": {
+    portionen: 2, zeit: "10 Min.", kalt: true,
+    zutaten: [
+      ["Erdbeeren", 100, "100 g Erdbeeren"], ["Avocado", 140, "1 Avocado"], ["Mozzarella", 200, "2 Kugeln Mozzarella"], ["Rucola", 100, "100 g Rucola"],
+      ["Mandeln", 10, "1 EL Mandelblättchen"], ["Olivenöl", 10, "2 TL Olivenöl"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Mozzarella in Scheiben, Erdbeeren und Avocado in Stücke schneiden.",
+      "Mit Rucola mischen, salzen, pfeffern und mit Olivenöl beträufeln.",
+      "Mandelblättchen darüberstreuen."
+    ]
+  },
+  "Beeren-Crumble mit Haferflocken und Skyr": {
+    portionen: 2, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Beeren (gemischt)", 300, "300 g Beeren, frisch oder TK"], ["Zitronensaft", 5, "1 TL Zitronensaft"], ["Honig", 20, "1 EL Honig oder Ahornsirup"],
+      ["Kräuter, frisch", 2, "einige Minzblätter"], ["Haferflocken", 100, "100 g Haferflocken"], ["Mandeln", 40, "40 g Mandeln"],
+      ["Olivenöl", 15, "1 EL Olivenöl"], ["Skyr", 200, "200 g Skyr oder griechischer Joghurt"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Beeren mit Minze in eine Form geben, mit Zitronensaft und Honig beträufeln.",
+      "Mandeln fein hacken, mit Haferflocken und Öl zu Streuseln verreiben und über die Beeren geben.",
+      "20 Minuten backen, bis die Streusel goldbraun sind.",
+      "Warm mit einem Klecks Skyr servieren."
+    ]
+  },
+  "Gemüse-Ragout mit Hähnchen und Süßkartoffel": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Hähnchenbrust, roh", 280, "280 g Hähnchenbrust"], ["Süßkartoffel", 300, "1 Süßkartoffel"], ["Paprika", 150, "1 Paprika"],
+      ["Tomaten", 150, "1 große Tomate"], ["Karotten", 120, "1 Karotte"], ["Olivenöl", 10, "1 EL Olivenöl"], ["Kräuter, frisch", 5, "Petersilie"],
+      ["Gewürze, getrocknet", 3, "Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Hähnchen würfeln, mit Öl, Paprika, Salz und Pfeffer mischen und 2 Minuten je Seite scharf anbraten.",
+      "Süßkartoffel, Paprika, Tomate und Karotte in kleine Würfel schneiden und dazugeben.",
+      "Einen Schluck Wasser angießen und zugedeckt 20 Minuten schmoren, bis die Süßkartoffel weich ist.",
+      "Mit gehackter Petersilie servieren."
+    ]
+  },
+  "Quinoa-Kichererbsen-Salat mit Koriander": {
+    portionen: 2, zeit: "15 Min.", kalt: true,
+    zutaten: [
+      ["Quinoa (trocken)", 80, "Quinoa"], ["Kichererbsen, gekocht", 180, "180 g Kichererbsen (Dose)"], ["Paprika", 300, "2 Paprika"],
+      ["Kräuter, frisch", 15, "½ Bund Koriander"], ["Knoblauch", 3, "½ Zehe"], ["Olivenöl", 10, "2 TL Sesam- oder Olivenöl"],
+      ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 2, "⅓ TL Kreuzkümmel, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Knoblauch zerdrücken, mit gehacktem Koriander, Kreuzkümmel, Zitronensaft und Öl verrühren.",
+      "Paprika würfeln, Kichererbsen abspülen.",
+      "Mit der Quinoa mischen und mit dem Dressing anmachen."
+    ]
+  },
+  "Gefüllte Paprika mit Hähnchenhack und Basilikum": {
+    portionen: 2, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Paprika", 600, "4 Paprika"], ["Hähnchenhack, roh", 200, "200 g Hähnchenhack"], ["Ei, roh", 120, "2 Eier"], ["Knoblauch", 6, "2 Zehen"],
+      ["Zitronensaft", 30, "2 EL Zitronensaft"], ["Kräuter, frisch", 15, "1 Bund Basilikum"],
+      ["Gewürze, getrocknet", 4, "2 TL Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Paprika halbieren und entkernen.",
+      "Knoblauch reiben, Basilikum hacken, mit Hack, Eiern, Paprikapulver, Zitronensaft, Salz und Pfeffer gut mischen.",
+      "In die Paprikahälften füllen und in einer Form 30–35 Minuten backen."
+    ],
+    tipp: "Lässt sich gut einfrieren – vier Hälften sind eine Portion."
+  },
+  "Süßkartoffel-Scheiben mit Räucherlachs und Frischkäse": {
+    portionen: 2, zeit: "25 Min.", kalt: false,
+    zutaten: [
+      ["Süßkartoffel", 300, "1 große Süßkartoffel"], ["Rapsöl", 5, "1 TL Öl"], ["Räucherlachs", 100, "100 g Räucherlachs"],
+      ["Frischkäse", 100, "4 EL Frischkäse"], ["Kräuter, frisch", 10, "Koriander oder Dill"], ["Zitronensaft", 10, "2 TL Zitronensaft"],
+      ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Süßkartoffel längs in 1 cm dicke Scheiben schneiden, mit Öl, Salz und Pfeffer bestreichen.",
+      "Bei 200 °C etwa 15 Minuten backen oder im Toaster rösten, bis sie weich sind.",
+      "Mit Frischkäse bestreichen, Lachs darauflegen, mit Zitronensaft und Kräutern servieren."
+    ]
+  },
+  "Protein-Salat mit Hähnchen, Kichererbsen und Walnüssen": {
+    portionen: 2, zeit: "30 Min.", kalt: true,
+    zutaten: [
+      ["Hähnchenbrust, roh", 250, "250 g Hähnchenbrust"], ["Kichererbsen, gekocht", 240, "1 Dose Kichererbsen"], ["Walnüsse", 20, "2 EL Walnüsse"],
+      ["Kräuter, frisch", 15, "Koriander"], ["Tomaten", 200, "2 Tomaten"], ["Quinoa (trocken)", 60, "Quinoa"], ["Olivenöl", 20, "2 EL Olivenöl"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Hähnchen saftig garen: fest in Alufolie wickeln, in einem Topf mit Wasser aufkochen, Herd ausschalten und im Wasser abkühlen lassen.",
+      "Hähnchen, Walnüsse und Koriander hacken, Tomaten grob schneiden, Kichererbsen abspülen.",
+      "Alles mit der Quinoa mischen, mit Öl, Salz und Pfeffer anmachen."
+    ]
+  },
+  "Fladen mit Avocado, Frischkäse und Röst-Kichererbsen": {
+    portionen: 2, zeit: "10 Min.", kalt: true,
+    zutaten: [
+      ["Tortilla-Wrap (Weizen)", 240, "4 Tortillas oder Fladen"], ["Avocado", 160, "1 große Avocado"], ["Zitronensaft", 10, "2 TL Zitronensaft"],
+      ["Radieschen", 100, "6 Radieschen"], ["Kichererbsen, gekocht", 180, "180 g Kichererbsen (Dose)"], ["Frischkäse", 80, "4 EL Frischkäse"],
+      ["Sesam", 8, "2 TL Sesam"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Kichererbsen trocken tupfen und in einer trockenen Pfanne knusprig rösten. Fladen ebenfalls kurz aufwärmen.",
+      "Avocado mit Zitronensaft, Salz und Pfeffer zerdrücken, Radieschen in Scheiben schneiden.",
+      "Fladen mit Frischkäse und Avocado bestreichen, Radieschen und Kichererbsen darauf, Sesam darüber."
+    ]
+  },
+  "Käsesuppe mit Garnelen und Süßkartoffel": {
+    portionen: 2, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Garnelen", 200, "200 g Garnelen"], ["Süßkartoffel", 300, "1 Süßkartoffel"], ["Mozzarella", 100, "100 g Mozzarella, gerieben"],
+      ["Karotten", 60, "½ Karotte"], ["Zwiebeln", 50, "½ Zwiebel"], ["Knoblauch", 3, "1 Zehe"], ["Gemüsebrühe", 400, "400 ml Wasser oder Brühe"],
+      ["Rapsöl", 5, "1 TL Öl"], ["Kräuter, frisch", 10, "Koriander"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Zwiebel, Karotte und Knoblauch hacken und weich dünsten.",
+      "Süßkartoffel klein würfeln und in der Brühe 15 Minuten weich kochen.",
+      "Garnelen schälen und in der Pfanne goldbraun braten.",
+      "Gemüse zur Suppe geben, pürieren, Mozzarella einrühren, bis er schmilzt. Mit Garnelen und Koriander servieren."
+    ]
+  },
+  "Quinoa-Taboulé mit Minze": {
+    portionen: 2, zeit: "15 Min.", kalt: true,
+    zutaten: [
+      ["Quinoa (trocken)", 60, "Quinoa"], ["Tomaten", 300, "3 Tomaten"], ["Gurke", 300, "2 kleine Gurken"], ["Zitronensaft", 15, "1 EL Zitronensaft"],
+      ["Kräuter, frisch", 30, "je 1 Bund Minze und Petersilie"], ["Olivenöl", 10, "2 TL Sesam- oder Olivenöl"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tomaten und Gurken in kleine Würfel schneiden, Kräuter fein hacken.",
+      "Mit der Quinoa mischen, salzen, pfeffern.",
+      "Mit Zitronensaft und Öl anmachen."
+    ],
+    tipp: "Als Beilage zu Fisch, Hähnchen oder Falafel."
+  },
+  "Erdbeer-Galette mit Ricotta": {
+    portionen: 4, zeit: "40 Min.", kalt: false,
+    zutaten: [
+      ["Weizenvollkornmehl", 200, "200 g Vollkornmehl"], ["Rapsöl", 50, "50 ml Öl"], ["Backpulver", 2, "½ TL Backpulver"],
+      ["Erdbeeren", 120, "6–8 Erdbeeren"], ["Ricotta", 60, "3 EL Ricotta"], ["Honig", 20, "1 EL Honig oder Ahornsirup"],
+      ["Zimt", 2, "½ TL Zimt, Prise Muskat"], ["Gewürze, getrocknet", 1, "Prise Salz"]
+    ],
+    schritte: [
+      "Mehl, Backpulver und Salz mischen. 70 ml kochendes Wasser mit dem Öl verrühren, dazugeben und zu einem Teig kneten. Eingewickelt über Nacht kühlen.",
+      "Ofen auf 200 °C vorheizen. Teig rund ausrollen und mit Ricotta bestreichen, einen Rand frei lassen.",
+      "Erdbeeren in Scheiben darauflegen, mit Zimt und Muskat würzen, den Rand nach innen falten.",
+      "20–25 Minuten backen und mit Honig beträufeln."
+    ]
+  },
+  "Lachs-Brokkoli-Quiche ohne Boden": {
+    portionen: 3, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Lachsfilet, roh", 200, "200 g Lachsfilet"], ["Brokkoli, gegart", 300, "300 g Brokkoli"], ["Magerquark", 230, "230 g Quark (oder Twarog)"],
+      ["Ei, roh", 180, "3 Eier"], ["Backpulver", 4, "1 TL Backpulver"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Eier mit einer Prise Salz verquirlen, Quark und Backpulver unterrühren.",
+      "Brokkoli in kleine Röschen teilen, Lachs würfeln.",
+      "Beides in eine Form geben, mit der Eiermasse übergießen.",
+      "30–35 Minuten backen, bis die Quiche gestockt und goldbraun ist."
+    ]
   }
 };
 
