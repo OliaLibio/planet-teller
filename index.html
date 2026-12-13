@@ -623,6 +623,13 @@
   .sheet-shade { position: fixed; inset: 0; z-index: 54; background: linear-gradient(170deg, #e4f5ee, #e6eefc 55%, #efeafd); opacity: .96; }
   .entry-sheet { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 34px); max-width: 720px; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; background: #f6faf8; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 18px rgba(20,60,50,.12); padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); animation: sheetUp .28s ease; }
   .entry-sheet[hidden] { display: none; }
+  .entry-sheet { overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  /* Kopf mit ✕ bleibt beim Scrollen oben stehen; dort nach unten wischen schließt das Blatt. */
+  .entry-sheet .sheet-top { position: sticky; top: -8px; z-index: 3; background: #f6faf8; margin: -8px -16px 0; padding: 8px 16px 2px; touch-action: none; }
+  .entry-sheet.dragging { animation: none; transition: none; }
+  .entry-sheet.snap { transition: transform .2s ease; }
+  /* iPhone zoomt bei Eingabefeldern unter 16 px automatisch hinein – deshalb auf Touch-Geräten immer 16 px. */
+  @media (pointer: coarse) { input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; } }
   @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
   .entry-sheet .grab { width: 40px; height: 5px; border-radius: 9px; background: #cfdcd7; margin: 0 auto 10px; }
   .entry-sheet .input-head { align-items: center; margin-bottom: 12px; }
@@ -1100,8 +1107,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sheet-shade" id="sheetShade" hidden></div>
 <div class="entry-sheet" id="inputSection" hidden role="dialog" aria-modal="true" aria-labelledby="inputTitle">
-  <div class="grab" aria-hidden="true"></div>
-  <div class="input-head"><h2 class="sheet-title" id="inputTitle">Was hast du gegessen?</h2><button type="button" class="input-close" id="inputClose" aria-label="Schließen">✕</button></div>
+  <div class="sheet-top">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="input-head"><h2 class="sheet-title" id="inputTitle">Was hast du gegessen?</h2><button type="button" class="input-close" id="inputClose" aria-label="Schließen">✕</button></div>
+  </div>
   <div class="tabs">
     <button type="button" class="tab active" data-tab="search">Aus Liste</button>
     <button type="button" class="tab" data-tab="free">Frei eintragen</button>
@@ -1209,7 +1218,7 @@
 
 <script src="./foods.js?v=32"></script>
 <script src="./recipes.js?v=12"></script>
-<script src="./app.js?v=47"></script>
+<script src="./app.js?v=48"></script>
 <script src="./sync.js?v=13"></script>
 </body>
 </html>
