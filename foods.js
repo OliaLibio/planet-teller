@@ -183,7 +183,11 @@ const FOOD_ROWS = [
   ["Brötchen (weiß)", "getreide", 275, 10, 1.57, "1 Stück=60", "G", "semmel schrippe weck"],
   ["Reis, gekocht", "getreide", 130, 2.67, 1.5, "150", "", "basmati jasmin weisser reis"],
   ["Pasta, gekocht", "getreide", 145, 5.5, 0.7, "200", "G", "nudeln spaghetti penne"],
-  ["Süßkartoffel", "getreide", 87.5, 1.5, 0.43, "200", "", ""],
+  ["Süßkartoffel", "getreide", 87.5, 1.5, 0.43, "200", "", "batate suesskartoffeln"],
+  // Süßkartoffeln (Windengewächs) sind botanisch keine Kartoffeln, werden hier aber wie Kartoffeln gezählt:
+  // viel Stärke, ähnlich viele Kalorien. Lila Kartoffeln (z. B. Vitelotte aus Peru) sind echte Kartoffeln.
+  ["Lila Kartoffeln", "getreide", 75, 2, 0.43, "200;1 Stück=80", "", "lila blaue violette kartoffel vitelotte trueffelkartoffel peru purple blauer schwede"],
+  ["Lila Süßkartoffel", "getreide", 87.5, 1.5, 0.43, "200", "", "lila violette suesskartoffel batate japanische kartoffel okinawa murasaki beni imo"],
   ["Kartoffeln, gekocht", "getreide", 77.5, 2, 0.43, "200;1 Stück=90", "", "pellkartoffeln salzkartoffeln ofenkartoffel"],
   ["Quinoa, gekocht", "getreide", 120, 4, 0.6, "150", "", ""],
   ["Weißbrot / Toast", "getreide", 265, 8, 1.57, "1 Scheibe=25", "G", "brot toastbrot baguette"],
@@ -228,12 +232,17 @@ const FOOD_ROWS = [
   ["Gegrilltes Gemüse mit Olivenöl", "gemuese", 67.5, 1.5, 0.8, "200", "", "gegrillte grillgemuese zucchini paprika aubergine olivenoel"],
   // Eigenes Rezept: ~400 g Kartoffeln, ~400 g Süßkartoffeln, etwas Karotte, Zwiebel, Knoblauch, ~3 EL Olivenöl,
   // im Ofen gebacken (~20 % Wasserverlust). Werte je 100 g fertig.
-  ["Ofenkartoffeln & Süßkartoffeln", "gericht", 125, 2, 0.75, "1 Portion=250;100", "", "ofenkartoffeln suesskartoffeln kartoffeln aus dem ofen ofengemuese wedges blech olivenoel vegan selbst gemacht"],
+  ["Ofenkartoffeln & Süßkartoffeln", "gericht", 125, 2, 0.75, "1 Portion=250;100", "", "ofenkartoffeln suesskartoffeln kartoffeln aus dem ofen wedges blech olivenoel vegan selbst gemacht"],
   // Eigenes Rezept (Dezember 2026): 500 g Garnelen (Cocktail Shrimps, geschält), ~500 g gekochte Kartoffeln, ~200 g gekochte Karotten,
   // ~250 g Emelja-Gurken, 1 Dose Erbsen (~265 g abgetropft), 4 gekochte Eier, ~200 g Hellmann's Light. Zusammen ~2,15 kg.
   // Werte aus den Zutaten der Liste (Garnelen mit 10 kg CO₂/kg); das CO₂ kommt zu ~70 % von den Garnelen. Ergibt ~8 Portionen.
   ["Olivier mit Garnelen", "gericht", 96, 7, 3.4, "1 Portion=270;1 Schälchen=150;100", "EK", "olivier oliwje olivje salat russischer salat stolichny krevetten garnelen shrimps kartoffelsalat mayo selbst gemacht"],
-  ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes kartoffel karotten zucchini olivenoel"],
+  // Nur Gemüse, ohne Kartoffeln. Mit Kartoffeln heißt es „Ofengemüse mit …“, fast nur Knollen: „Ofenkartoffeln“.
+  ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes nur gemuese zucchini paprika aubergine karotten zwiebel olivenoel"],
+  // Eigenes Rezept (Dezember 2026): 2 kleine Zucchini (~300 g), 2 kleine Süßkartoffeln (~300 g), 2 Auberginen (~600 g),
+  // 2 Paprika (~300 g), 2 lila Kartoffeln (~200 g), ohne Öl. Zusammen ~1,7 kg roh, im Ofen ~25 % Wasserverlust → ~1,28 kg.
+  // Werte aus den Zutaten der Liste, je 100 g fertig. Ergibt ~3 Portionen.
+  ["Ofengemüse mit Süßkartoffeln & lila Kartoffeln", "gericht", 54, 1.6, 0.67, "1 Portion=425;100", "", "ofengemuese suesskartoffeln lila kartoffeln vitelotte zucchini aubergine paprika blech ofen vegan selbst gemacht"],
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
   ["Gurke", "gemuese", 12, 0.67, 0.53, "150", "", "salatgurke"],
@@ -625,6 +634,7 @@ const DISH_SHARES = {
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
   "Linsen-Kotelett (rote Linsen)": {huelsen: .6, gemuese: .25, getreide: .1},
   "Ofenkartoffeln & Süßkartoffeln": {getreide: .8, gemuese: .15, nuesse: .04},
+  "Ofengemüse mit Süßkartoffeln & lila Kartoffeln": {gemuese: .71, getreide: .29},
   "Olivier mit Garnelen": {gemuese: .33, fisch: .23, getreide: .23, ei: .11, nuesse: .09},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Meze vegetarisch": {gemuese: .42, getreide: .24, milch: .19, huelsen: .07, nuesse: .06, obst: .01},
