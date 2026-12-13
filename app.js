@@ -641,7 +641,7 @@ function weeklyTotals() {
 // ---------- Bildchen für Lebensmittel ----------
 const FOOD_EMOJI = [
   [/tintenfisch|kalmar/, "🦑"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
-  [/hackbaellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
+  [/baellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
   [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
   [/curry|dal\b|masala/, "🍛"], [/pasta|spaghetti|nudel|lasagne|pesto|bolognese/, "🍝"], [/sushi|poke/, "🍣"],
   [/wrap|burrito|doener|kebab/, "🌯"], [/falafel|hummus/, "🧆"], [/pizza/, "🍕"], [/burger/, "🍔"],
@@ -1826,11 +1826,12 @@ function renderFoodList(query) {
     if (f.src === "online") badges.push(`<span class="food-source">${f.saved ? "gemerkt" : "online"}</span>`);
     if (f.src === "eigen") badges.push('<span class="food-source">eigen</span>');
     if (f.src === "rezept") badges.push('<span class="food-source">mein Gericht</span>');
+    if (f.group === "gericht" && (/T/.test(f.flags || "") || f.co2 * f.g >= HEAVY_CO2)) badges.push('<span class="food-source heavy">viel CO₂</span>');
     return `
     <div class="food-item" data-i="${i}">
       <div>
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${Math.round(f.co2 * f.g)} g CO₂${co2InfoButton(f)}</div>
+        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${gCO2(f.co2 * f.g)} g CO₂${co2InfoButton(f)}</div>
         ${co2InfoText(f)}
         ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
         ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
@@ -2866,6 +2867,7 @@ const MOODS = {
 const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
   "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)",
   "Zucchini-Lasagne mit Hähnchenhack", "Gefüllte Paprika mit Hähnchenhack und Basilikum", "Lachs-Brokkoli-Quiche ohne Boden", "Hähnchen in Pilz-Sahne-Sauce",
+  "Zucchini-Lasagne mit Tofu-Hack", "Gefüllte Paprika mit Tofu und Basilikum", "Tofu in Pilz-Sahne-Sauce",
   "Bulgur-Plov mit Hähnchen und Kichererbsen", "Salade Niçoise mit Süßkartoffel", "Lobio – georgischer Bohnentopf", "Ofenlachs mit buntem Ofengemüse",
   "Hähnchen-Pilz-Auflauf mit Ofen-Süßkartoffeln", "Erdbeer-Galette mit Ricotta"];
 const COLD_RE = /salat|sushi|wrap|brot mit|muesli|taboul/;
@@ -2930,18 +2932,62 @@ function moodRecipes(mood) {
   }
 }
 
+// Rezepte mit Fleisch (oder sehr viel CO₂, z. B. Garnelen) rot markieren – man soll es sofort sehen.
+const HEAVY_CO2 = 1500; // g CO₂ je Portion
+function heavyLabel(foodName) {
+  const n = normalizeSearchText(foodName);
+  if (/haehnchen|huhn|pute|gefluegel/.test(n)) return "Hähnchen";
+  if (/rind/.test(n)) return "Rind";
+  if (/schwein|speck|schinken/.test(n)) return "Schwein";
+  return foodName.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+}
+function recipeHeavy(stats) {
+  if (!stats) return "";
+  const meat = stats.items.filter(({food}) => food.group === "fleisch");
+  if (!meat.length && stats.c < HEAVY_CO2) return "";
+  const pool = meat.length ? meat : stats.items;
+  const top = pool.reduce((a, b) => b.food.co2 * b.grams > a.food.co2 * a.grams ? b : a);
+  return heavyLabel(top.food.n);
+}
+// Fleischrezept ↔ Tofu-Variante (Feld „tofu“ im Fleischrezept)
+function recipeTwin(name) {
+  const r = recipeFor(name);
+  if (r && r.tofu && RECIPES[r.tofu]) return {meat: name, tofu: r.tofu};
+  const meat = typeof RECIPES === "undefined" ? null : Object.keys(RECIPES).find(n => RECIPES[n].tofu === name);
+  return meat ? {meat, tofu: name} : null;
+}
+function twinSwitchHtml(name) {
+  const twin = recipeTwin(name);
+  if (!twin || !recipeFits(RECIPES[twin.meat]) || !recipeFits(RECIPES[twin.tofu])) return "";
+  const meat = recipeStats(twin.meat), tofu = recipeStats(twin.tofu);
+  const label = recipeHeavy(meat) || "Fleisch";
+  const save = Math.round((meat.c - tofu.c) / 50) * 50;
+  return `<div class="twin-switch" role="group" aria-label="Fleisch oder Tofu">
+      <button type="button" class="${name === twin.meat ? "on meat" : ""}" data-twin="${escapeHtml(twin.meat)}" aria-pressed="${name === twin.meat}">${label === "Hähnchen" ? "🍗" : "🥩"} Mit ${escapeHtml(label)}</button>
+      <button type="button" class="${name === twin.tofu ? "on tofu" : ""}" data-twin="${escapeHtml(twin.tofu)}" aria-pressed="${name === twin.tofu}">🌱 Mit Tofu</button>
+    </div>
+    ${save > 0 ? `<p class="twin-save">🌱 Mit Tofu ca. ${gCO2(save)} g weniger CO₂ pro Portion</p>` : ""}`;
+}
+
 function recipeCardHtml(name, stats) {
   const r = stats || recipeStats(name);
   if (!r) return "";
+  const heavy = recipeHeavy(r);
+  const twin = recipeTwin(name);
+  const tofuHint = twin && twin.meat === name && recipeFits(RECIPES[twin.tofu]);
+  const pill = `<span class="co2-pill ${heavy ? "bad" : co2Class(r.perKg)}"${r.est ? ' title="CO₂ geschätzt"' : ""}>${r.est ? "≈" : ""}${co2Amount(r.c)} CO₂</span>`;
+  const tags = heavy ? `<span class="heavy-tag">Viel CO₂ · ${escapeHtml(heavy)}</span>` : "";
+  const hint = tofuHint ? '<span class="tofu-tag">🌱 auch mit Tofu</span>' : "";
   const [c1, c2] = THUMB_COLORS[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % THUMB_COLORS.length];
   const open = openRecipeCard === name;
   const food = foodByName(name);
-  return `<div class="rcard" data-rcard="${escapeHtml(name)}">
+  return `<div class="rcard${heavy ? " heavy" : ""}" data-rcard="${escapeHtml(name)}">
     <button type="button" class="rcard-head" data-rcard-open="${escapeHtml(name)}" aria-expanded="${open}">
       <span class="thumb" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${foodEmoji(name, "gericht")}</span>
-      <span class="rc-text"><b>${escapeHtml(name)}</b><small>⏱ ${r.minutes} Min · ${Math.round(r.k)} kcal · ${Math.round(r.p)} g P${r.hits ? ` · ${r.hits} aus dem Vorrat` : ""}</small>${co2PillHtml(r.c, r.perKg, r.est).replace("</span>", " CO₂</span>")}</span>
+      <span class="rc-text"><b>${escapeHtml(name)}</b><small>⏱ ${r.minutes} Min · ${Math.round(r.k)} kcal · ${Math.round(r.p)} g P${r.hits ? ` · ${r.hits} aus dem Vorrat` : ""}</small><span class="rc-tags">${pill}${tags}${hint}</span></span>
     </button>
     ${open ? `<div class="rcard-body">
+      ${twinSwitchHtml(name)}
       ${recipeHtml(name).replace('<details class="recipe">', '<details class="recipe" open>')}
       <div class="rcard-actions">
         ${food ? `<button type="button" class="btn" data-recipe-eat="${escapeHtml(name)}">🍽️ Eintragen</button>` : ""}
@@ -3026,6 +3072,16 @@ function setupKochen() {
     const head = e.target.closest("[data-rcard-open]");
     const eat = e.target.closest("[data-recipe-eat]");
     const shop = e.target.closest("[data-recipe-shop]");
+    const twin = e.target.closest("[data-twin]");
+    if (twin && !twin.classList.contains("on")) {
+      // Fleisch ↔ Tofu: dieselbe Karte, andere Variante, offen lassen
+      const name = twin.dataset.twin;
+      openRecipeCard = name;
+      const holder = document.createElement("div");
+      holder.innerHTML = recipeCardHtml(name);
+      twin.closest(".rcard").replaceWith(holder.firstElementChild);
+      return;
+    }
     if (head) {
       const name = head.dataset.rcardOpen;
       openRecipeCard = openRecipeCard === name ? null : name;

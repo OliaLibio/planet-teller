@@ -425,6 +425,7 @@ const RECIPES = {
     tipp: "Hält sich 2 Tage im Kühlschrank – also gleich für zwei Morgen vorbereiten."
   },
   "Quinoa-Salat mit Ofenhähnchen und Ofengemüse": {
+    tofu: "Quinoa-Salat mit Ofentofu und Ofengemüse",
     portionen: 2, zeit: "40 Min.",
     zutaten: [
       ["Hähnchenschenkel ohne Haut, roh", 250, "250 g Hähnchenoberschenkel ohne Knochen"], ["Sojasauce", 10, "2 TL Sojasauce"], ["Senf", 5, "1 TL Senf"],
@@ -620,6 +621,7 @@ const RECIPES = {
     ]
   },
   "Hähnchen in Pilz-Sahne-Sauce": {
+    tofu: "Tofu in Pilz-Sahne-Sauce",
     portionen: 4, zeit: "30 Min.", kalt: false,
     zutaten: [
       ["Hähnchenbrust, roh", 600, "600 g Hähnchenbrust"], ["Champignons", 300, "300 g Champignons"], ["Zwiebeln", 80, "1 kleine Zwiebel"],
@@ -739,6 +741,7 @@ const RECIPES = {
     ]
   },
   "Hackbällchen mit Buchweizen und Tomaten-Gurken-Salat": {
+    tofu: "Tofu-Bällchen mit Buchweizen und Tomaten-Gurken-Salat",
     portionen: 2, zeit: "35 Min.", kalt: false,
     zutaten: [
       ["Hähnchenhack, roh", 300, "300 g Hähnchen- oder Putenhack"], ["Ei, roh", 60, "1 Ei"], ["Zwiebeln", 50, "½ Zwiebel"], ["Knoblauch", 6, "2 Zehen"],
@@ -798,6 +801,7 @@ const RECIPES = {
     tipp: "Schmeckt auch kalt – gut fürs Frühstück zum Mitnehmen."
   },
   "Zucchini-Lasagne mit Hähnchenhack": {
+    tofu: "Zucchini-Lasagne mit Tofu-Hack",
     portionen: 4, zeit: "60 Min.", kalt: false,
     zutaten: [
       ["Zucchini", 700, "3 Zucchini"], ["Hähnchenhack, roh", 400, "400 g Hähnchenhack"], ["Mozzarella", 150, "150 g Mozzarella, gerieben"],
@@ -908,6 +912,7 @@ const RECIPES = {
     ]
   },
   "Gemüse-Ragout mit Hähnchen und Süßkartoffel": {
+    tofu: "Gemüse-Ragout mit Tofu und Süßkartoffel",
     portionen: 2, zeit: "35 Min.", kalt: false,
     zutaten: [
       ["Hähnchenbrust, roh", 280, "280 g Hähnchenbrust"], ["Süßkartoffel", 300, "1 Süßkartoffel"], ["Paprika", 150, "1 Paprika"],
@@ -935,6 +940,7 @@ const RECIPES = {
     ]
   },
   "Gefüllte Paprika mit Hähnchenhack und Basilikum": {
+    tofu: "Gefüllte Paprika mit Tofu und Basilikum",
     portionen: 2, zeit: "45 Min.", kalt: false,
     zutaten: [
       ["Paprika", 600, "4 Paprika"], ["Hähnchenhack, roh", 200, "200 g Hähnchenhack"], ["Ei, roh", 120, "2 Eier"], ["Knoblauch", 6, "2 Zehen"],
@@ -962,6 +968,7 @@ const RECIPES = {
     ]
   },
   "Protein-Salat mit Hähnchen, Kichererbsen und Walnüssen": {
+    tofu: "Protein-Salat mit Räuchertofu, Kichererbsen und Walnüssen",
     portionen: 2, zeit: "30 Min.", kalt: true,
     zutaten: [
       ["Hähnchenbrust, roh", 250, "250 g Hähnchenbrust"], ["Kichererbsen, gekocht", 240, "1 Dose Kichererbsen"], ["Walnüsse", 20, "2 EL Walnüsse"],
@@ -1039,6 +1046,114 @@ const RECIPES = {
       "Brokkoli in kleine Röschen teilen, Lachs würfeln.",
       "Beides in eine Form geben, mit der Eiermasse übergießen.",
       "30–35 Minuten backen, bis die Quiche gestockt und goldbraun ist."
+    ]
+  },
+
+  // ---- Tofu-Varianten zu Fleischrezepten ----
+  // Das Fleischrezept verweist mit „tofu:“ hierher; die Karte zeigt dann einen Umschalter Fleisch/Tofu.
+  "Tofu-Bällchen mit Buchweizen und Tomaten-Gurken-Salat": {
+    portionen: 2, zeit: "40 Min.", kalt: false,
+    zutaten: [
+      ["Tofu, natur", 300, "300 g fester Tofu"], ["Haferflocken", 30, "3 EL zarte Haferflocken"], ["Ei, roh", 60, "1 Ei"], ["Zwiebeln", 50, "½ Zwiebel"],
+      ["Knoblauch", 6, "2 Zehen"], ["Sojasauce", 15, "1 EL Sojasauce"], ["Rapsöl", 10, "2 TL Öl"], ["Buchweizen (trocken)", 120, "Buchweizen"],
+      ["Gurke", 200, "1 Gurke"], ["Tomaten", 150, "1 große Tomate"], ["Kräuter, frisch", 10, "Dill oder Petersilie"],
+      ["Gewürze, getrocknet", 3, "Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tofu gut ausdrücken: in ein Küchentuch wickeln und 10 Minuten mit etwas Schwerem beschweren. Dann mit der Gabel fein zerbröseln.",
+      "Zwiebel und Knoblauch fein hacken, mit Tofu, Ei, Haferflocken, Sojasauce, Paprika und Pfeffer gut verkneten. 10 Minuten ziehen lassen, damit die Haferflocken binden.",
+      "Buchweizen waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
+      "Mit feuchten Händen kleine Bällchen formen und in Öl rundum goldbraun braten (oder bei 200 °C 20 Minuten backen).",
+      "Gurke und Tomate schneiden, mit Kräutern, Salz und einem Spritzer Öl mischen."
+    ],
+    tipp: "Je trockener der Tofu, desto besser halten die Bällchen. Vegan: statt Ei 1 EL geschrotete Leinsamen mit 3 EL Wasser."
+  },
+  "Zucchini-Lasagne mit Tofu-Hack": {
+    portionen: 4, zeit: "60 Min.", kalt: false,
+    zutaten: [
+      ["Zucchini", 700, "3 Zucchini"], ["Räuchertofu", 300, "300 g Räuchertofu"], ["Mozzarella", 150, "150 g Mozzarella, gerieben"],
+      ["Tomaten (Dose) / Passata", 250, "250 g stückige Tomaten"], ["Griechischer Joghurt", 280, "280 g griechischer Joghurt"], ["Knoblauch", 6, "2 Zehen"],
+      ["Rapsöl", 10, "2 TL Öl"], ["Gewürze, getrocknet", 3, "Oregano, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Zucchini längs in dünne Scheiben schneiden.",
+      "Räuchertofu mit der Gabel fein zerbröseln und in Öl 5 Minuten krümelig braten. Tomaten, Pfeffer und Oregano dazugeben, 5 Minuten köcheln.",
+      "Joghurt mit gehacktem Knoblauch, Salz und Pfeffer verrühren.",
+      "In die Form schichten: Sauce, Zucchini, Tofu-Hack, Mozzarella – wiederholen. Mit Mozzarella abschließen und 35–40 Minuten backen."
+    ],
+    tipp: "Räuchertofu bringt schon Würze mit – erst am Ende abschmecken und sparsam salzen."
+  },
+  "Gefüllte Paprika mit Tofu und Basilikum": {
+    portionen: 2, zeit: "45 Min.", kalt: false,
+    zutaten: [
+      ["Paprika", 600, "4 Paprika"], ["Tofu, natur", 200, "200 g fester Tofu"], ["Haferflocken", 20, "2 EL Haferflocken"], ["Ei, roh", 120, "2 Eier"],
+      ["Knoblauch", 6, "2 Zehen"], ["Sojasauce", 10, "2 TL Sojasauce"], ["Zitronensaft", 30, "2 EL Zitronensaft"],
+      ["Kräuter, frisch", 15, "1 Bund Basilikum"], ["Gewürze, getrocknet", 4, "2 TL Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Ofen auf 180 °C vorheizen. Paprika halbieren und entkernen.",
+      "Tofu gut ausdrücken und mit der Gabel zerbröseln. Knoblauch reiben, Basilikum hacken.",
+      "Mit Eiern, Haferflocken, Sojasauce, Paprikapulver, Zitronensaft und Pfeffer gut mischen.",
+      "In die Paprikahälften füllen und in einer Form 30–35 Minuten backen."
+    ],
+    tipp: "Mit etwas Feta obendrauf wird die Füllung noch würziger."
+  },
+  "Tofu in Pilz-Sahne-Sauce": {
+    portionen: 4, zeit: "30 Min.", kalt: false,
+    zutaten: [
+      ["Tofu, natur", 500, "500 g fester Tofu"], ["Speisestärke", 10, "1 EL Speisestärke"], ["Champignons", 300, "300 g Champignons"],
+      ["Zwiebeln", 80, "1 kleine Zwiebel"], ["Kochsahne 10 %", 300, "300 ml Kochsahne (10 %)"], ["Erbsen", 120, "½ Dose Erbsen"],
+      ["Olivenöl", 20, "2 EL Olivenöl"], ["Sojasauce", 30, "2 EL Sojasauce"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tofu ausdrücken, in mundgerechte Würfel schneiden, mit Sojasauce mischen und in der Speisestärke wenden.",
+      "Tofu in 1 EL Öl rundum knusprig braten und herausnehmen.",
+      "Zwiebel fein hacken und im restlichen Öl glasig dünsten, halbierte Pilze dazugeben und rundum anbraten.",
+      "Sahne und Erbsen dazugeben, 5 Minuten sanft köcheln, Tofu wieder dazugeben, salzen und pfeffern."
+    ],
+    tipp: "Dazu passen Buchweizen, Bulgur oder Reis. Erst kurz vor dem Servieren zurück in die Sauce, dann bleibt der Tofu knusprig."
+  },
+  "Protein-Salat mit Räuchertofu, Kichererbsen und Walnüssen": {
+    portionen: 2, zeit: "20 Min.", kalt: true,
+    zutaten: [
+      ["Räuchertofu", 200, "200 g Räuchertofu"], ["Kichererbsen, gekocht", 240, "1 Dose Kichererbsen"], ["Walnüsse", 20, "2 EL Walnüsse"],
+      ["Kräuter, frisch", 15, "Koriander"], ["Tomaten", 200, "2 Tomaten"], ["Quinoa (trocken)", 60, "Quinoa"], ["Olivenöl", 20, "2 EL Olivenöl"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
+      "Räuchertofu würfeln und in einer Pfanne ohne Fett 3–4 Minuten rundum anrösten.",
+      "Walnüsse und Koriander hacken, Tomaten grob schneiden, Kichererbsen abspülen.",
+      "Alles mit der Quinoa mischen, mit Öl, Salz und Pfeffer anmachen."
+    ]
+  },
+  "Quinoa-Salat mit Ofentofu und Ofengemüse": {
+    portionen: 2, zeit: "40 Min.",
+    zutaten: [
+      ["Tofu, natur", 250, "250 g fester Tofu"], ["Sojasauce", 15, "1 EL Sojasauce"], ["Senf", 5, "1 TL Senf"], ["Speisestärke", 5, "1 TL Speisestärke"],
+      ["Quinoa (trocken)", 120, "Quinoa"], ["Brokkoli, gegart", 100, "100 g Brokkoli"], ["Blumenkohl", 100, "100 g Blumenkohl"],
+      ["Tomaten", 120, "8 Kirschtomaten"], ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Olivenöl", 20, "2 EL Olivenöl"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer, Paprika"]
+    ],
+    schritte: [
+      "Ofen auf 200 °C vorheizen. Tofu ausdrücken, würfeln, mit Sojasauce, Senf und 1 TL Öl mischen und mit der Stärke bestäuben.",
+      "Brokkoli und Blumenkohl in kleine Röschen teilen, mit 1 EL Öl, Salz und Paprika aufs Blech geben. Tofu dazulegen, alles 25 Minuten backen, einmal wenden.",
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
+      "Quinoa mit dem Gemüse und halbierten Tomaten mischen, mit Zitronensaft und restlichem Öl anmachen, mit dem Ofentofu servieren."
+    ]
+  },
+  "Gemüse-Ragout mit Tofu und Süßkartoffel": {
+    portionen: 2, zeit: "35 Min.", kalt: false,
+    zutaten: [
+      ["Tofu, natur", 280, "280 g fester Tofu"], ["Süßkartoffel", 300, "1 Süßkartoffel"], ["Paprika", 150, "1 Paprika"], ["Tomaten", 150, "1 große Tomate"],
+      ["Karotten", 120, "1 Karotte"], ["Olivenöl", 15, "1½ EL Olivenöl"], ["Sojasauce", 10, "2 TL Sojasauce"], ["Kräuter, frisch", 5, "Petersilie"],
+      ["Gewürze, getrocknet", 3, "Paprikapulver, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tofu ausdrücken, würfeln, mit Sojasauce und Paprika mischen und in Öl rundum knusprig braten.",
+      "Süßkartoffel, Paprika, Tomate und Karotte in kleine Würfel schneiden und dazugeben.",
+      "Einen Schluck Wasser angießen und zugedeckt 20 Minuten schmoren, bis die Süßkartoffel weich ist.",
+      "Mit gehackter Petersilie servieren."
     ]
   }
 };
