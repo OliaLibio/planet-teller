@@ -263,7 +263,7 @@ function scaleFood(food, grams) {
 
 function formatFoodValues(food, grams) {
   const scaled = scaleFood(food, grams);
-  return `${Math.round(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${Math.round(scaled.c)} g CO₂`;
+  return `${Math.round(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${gCO2(scaled.c)} g CO₂`;
 }
 
 // Bringt einen gespeicherten Eintrag in die aktuelle Form.
@@ -639,22 +639,33 @@ function weeklyTotals() {
 
 // ---------- Bildchen für Lebensmittel ----------
 const FOOD_EMOJI = [
+  // Zuerst die genauen Fälle, damit z. B. „Cappuccino mit Hafermilch“ nicht als Müsli oder „Schwein“ nicht als Wein gilt.
+  [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/porridge|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
+  [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
+  [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
+  [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks/, "🍪"],
+  [/kaesekuchen|obstkuchen|apfelkuchen|ruehrkuchen|streuselkuchen|bienenstich/, "🍰"],
+  [/schnecke|teilchen|stollen|apfeltasche|dominostein/, "🥐"], [/milcheis|sorbet/, "🍨"], [/pudding/, "🍮"],
+  [/gummibaer|zucker$/, "🍬"], [/milchschoko/, "🍫"], [/omelett|shakshuka|ruehrei|spiegelei/, "🍳"], [/salad\b|salade/, "🥗"],
+  [/leberkaes/, "🥩"], [/bacon/, "🥓"], [/whey|proteinpulver/, "🥤"], [/peperoni/, "🌶️"], [/ingwer/, "🫚"],
+  [/^oliven/, "🫒"], [/mayo/, "🫙"], [/margarine/, "🧈"], [/sirup/, "🍯"],
+  [/pfirsich|nektarine|aprikose/, "🍑"], [/kirsche/, "🍒"], [/melone/, "🍉"],
   [/tintenfisch|kalmar/, "🦑"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
   [/baellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
   [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
   [/curry|dal\b|masala/, "🍛"], [/pasta|spaghetti|nudel|lasagne|pesto|bolognese/, "🍝"], [/sushi|poke/, "🍣"],
   [/wrap|burrito|doener|kebab/, "🌯"], [/falafel|hummus/, "🧆"], [/pizza/, "🍕"], [/burger/, "🍔"],
   [/reis|risotto/, "🍚"], [/pommes|kartoffel|puffer/, "🥔"], [/brot|broetchen|toast|sandwich/, "🍞"],
-  [/kaffee|cappuccino|espresso|latte/, "☕"], [/\btee\b/, "🍵"], [/wein|bier|sekt/, "🍷"],
+  [/kaffee|cappuccino|espresso|latte/, "☕"], [/\btee\b/, "🍵"], [/bier/, "🍺"], [/sekt|prosecco/, "🥂"], [/^(?!.*schwein).*wein/, "🍷"],
   [/banane/, "🍌"], [/apfel/, "🍎"], [/birne/, "🍐"], [/beere|erdbeer|himbeer|heidelbeer/, "🫐"], [/orange|mandarine|clementine/, "🍊"],
-  [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/mango|ananas/, "🥭"], [/tomate|passata/, "🍅"], [/gurke/, "🥒"],
+  [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/mango|ananas/, "🥭"], [/tomate|passata/, "🍅"], [/gurke|zucchini/, "🥒"],
   [/karotte|moehre/, "🥕"], [/brokkoli|kohl/, "🥦"], [/paprika/, "🫑"], [/spinat|rucola|mangold/, "🥬"], [/pilz|champignon/, "🍄"],
   [/zwiebel|knoblauch/, "🧅"], [/mais/, "🌽"], [/aubergine|ratatouille/, "🍆"], [/kuerbis/, "🎃"], [/avocado/, "🥑"],
   [/garnele|shrimp|olivier/, "🍤"], [/lachs|fisch|forelle|hering|thun|seelachs|makrele|sardine/, "🐟"],
   [/haehn|huhn|pute|chicken/, "🍗"], [/rind|steak|hack|schwein|schnitzel|fleisch|meze|souvlaki|gyros/, "🥩"], [/wurst|salami|schinken|speck/, "🥓"],
   [/\bei\b|\beier|ruehrei|omelett|shakshuka/, "🥚"], [/kaese|feta|mozzarella|parmesan|halloumi|tirokafteri/, "🧀"],
-  [/joghurt|skyr|quark|tzatziki/, "🥛"], [/milch|drink/, "🥛"], [/butter/, "🧈"], [/tofu|tempeh|seitan/, "🫘"],
-  [/linse|bohne|kichererbse|erbse/, "🫘"], [/nuss|nuesse|mandel|cashew|erdnuss/, "🥜"], [/oel\b|olivenoel/, "🫒"],
+  [/kokos/, "🥥"], [/joghurt|skyr|quark|tzatziki|kefir|sahne|smetana|schmand|creme fraiche/, "🥛"], [/milch|drink/, "🥛"], [/butter/, "🧈"], [/tofu|tempeh|seitan/, "🫘"],
+  [/linse|bohne|kichererbse|erbse/, "🫘"], [/nuss|nuesse|mandel|cashew|erdnuss/, "🥜"], [/gemuese/, "🥦"], [/oel\b|olivenoel/, "🫒"],
   [/schoko|kakao/, "🍫"], [/keks|kuchen|waffel|muffin|croissant/, "🥐"], [/\beis\b|eiscreme/, "🍨"], [/honig|marmelade/, "🍯"],
   [/riegel|chips|snack/, "🍪"], [/saft|limo|cola|smoothie/, "🧃"], [/wasser/, "💧"]
 ];
@@ -1132,7 +1143,7 @@ function makeSummary(k, p, c) {
   const cFrac = c / targets.co2;
   if (cFrac > 1) {
     const top = [...entries].sort((a, b) => b.c - a.c)[0];
-    parts.push(`Erde-Bilanz ist heute hoch — größter Posten: ${baseEntryName(top.n)} (${Math.round(top.c)} g CO₂).`);
+    parts.push(`Erde-Bilanz ist heute hoch — größter Posten: ${baseEntryName(top.n)} (${gCO2(top.c)} g CO₂).`);
   } else if (cFrac < 0.5 && entries.length > 2) parts.push("Sehr leichter Tag für die Erde. ✿");
   const weekly = weeklyTotals();
   const highGroup = FOOD_GROUPS.find(g => ["fleisch", "milch"].includes(g.id) && weekly[g.id] > weeklyTargetFor(g) * 1.15);
@@ -1218,7 +1229,7 @@ function explainProfileCalculation(p, nextTargets) {
   note.push(`Berechnet aus ${p.weight} kg, ${p.height} cm, ${p.age} Jahren und Aktivität.`);
   note.push(`Protein: ${p.proteinFactor.toString().replace(".", ",")} g pro kg Körpergewicht.`);
   if (p.healthNote) note.push("Was du laut Notiz meidest, nimmt die App aus Rezepten und Vorschlägen.");
-  note.push(`Gespeichert: ${nextTargets.kcal} kcal, ${nextTargets.prot} g Protein, ${nextTargets.co2} g CO₂ pro Tag.`);
+  note.push(`Gespeichert: ${nextTargets.kcal} kcal, ${nextTargets.prot} g Protein, ${gCO2(nextTargets.co2)} g CO₂ pro Tag.`);
   return note.join(" ");
 }
 
@@ -1285,7 +1296,7 @@ const AVOID_FAMILIES = [
   {label: "Nüsse", triggers: ["nuss", "nuess"], groups: ["nuesse"], flag: "N"},
   {label: "Äpfel", triggers: ["apfel", "aepfel"], words: ["apfel", "aepfel"]},
   {label: "Scharfes", triggers: ["scharf", "chili"], words: ["chili", "peperoni", "sriracha", "harissa", "jalapeno"]},
-  {label: "Alkohol", triggers: ["alkohol"], words: ["wein", "bier", "sekt", "likoer", "schnaps"], exclude: ["weinbeere", "weintraube", "weinessig", "weinstein"]},
+  {label: "Alkohol", triggers: ["alkohol"], words: ["wein", "bier", "sekt", "likoer", "schnaps"], exclude: ["weinbeere", "weintraube", "weinessig", "weinstein", "schwein"]},
   {label: "Kaffee", triggers: ["kaffee"], words: ["kaffee", "espresso", "cappuccino", "latte"]}
 ];
 const AVOID_STOP = new Set(["meiden", "vermeiden", "weglassen", "keine", "kein", "ohne", "nicht", "vorsichtig", "testen", "probieren",
@@ -1620,7 +1631,7 @@ function buildNutritionAnalysis(days) {
 
   cards.push({
     title: "Dein Muster",
-    text: `In ${activeDays.length} gespeicherten Tagen liegst du im Schnitt bei ${Math.round(avgK)} kcal, ${Math.round(avgP)} g Protein und ${Math.round(avgC)} g CO₂ pro Tag. Am stärksten vertreten ist ${groupLabel(topGroup ? topGroup[0] : "gemuese")}; insgesamt waren es ${distinct} verschiedene Lebensmittel.`,
+    text: `In ${activeDays.length} gespeicherten Tagen liegst du im Schnitt bei ${Math.round(avgK)} kcal, ${Math.round(avgP)} g Protein und ${gCO2(avgC)} g CO₂ pro Tag. Am stärksten vertreten ist ${groupLabel(topGroup ? topGroup[0] : "gemuese")}; insgesamt waren es ${distinct} verschiedene Lebensmittel.`,
     ideas: topFoods.length ? topFoods : ["mehr Tage sammeln"],
     tone: avgC <= targets.co2 && avgP >= targets.prot * 0.8 ? "good" : ""
   });
@@ -2079,11 +2090,11 @@ function selectFood(food) {
   if (alts.length) {
     altBox.style.display = "";
     altBox.innerHTML = `
-      <div class="alt-title">Leichter für die Erde — ${escapeHtml(food.n)} liegt bei ${Math.round(food.co2 * 100)} g CO₂ je 100 ${unit}:</div>
+      <div class="alt-title">Leichter für die Erde — ${escapeHtml(food.n)} liegt bei ${gCO2(food.co2 * 100)} g CO₂ je 100 ${unit}:</div>
       ${alts.map(a => `
         <button type="button" class="alt-item" data-alt="${escapeHtml(a.n)}">
           <span class="alt-name">${escapeHtml(a.n)}</span>
-          <span class="alt-meta">${Math.round(a.co2 * 100)} g CO₂ je 100 ${a.liquid ? "ml" : "g"} · ${a.p100.toFixed(0)} g Protein</span>
+          <span class="alt-meta">${gCO2(a.co2 * 100)} g CO₂ je 100 ${a.liquid ? "ml" : "g"} · ${a.p100.toFixed(0)} g Protein</span>
         </button>`).join("")}`;
   } else {
     altBox.style.display = "none";
@@ -2520,7 +2531,7 @@ function saveFreeFoodOnly() {
   renderFoodList(document.getElementById("search").value);
   ["fName", "fGrams", "fKcal", "fProt", "fCO2"].forEach(id => { document.getElementById(id).value = ""; });
   updateFreePreview();
-  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g Protein · ${Math.round(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
+  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g Protein · ${gCO2(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
   showToast(`✓ ${name} in deiner Liste gespeichert`);
 }
 
@@ -2622,7 +2633,7 @@ function renderDishBuilder() {
     <div class="dish-item">
       <div>
         <div class="d-name">${escapeHtml(food.n)}</div>
-        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${dec1((food.p100 * grams / 100))} g P · ${Math.round(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
+        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${dec1((food.p100 * grams / 100))} g P · ${gCO2(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
       </div>
       <input type="number" min="1" step="1" value="${Math.round(grams)}" data-dish-grams="${i}" aria-label="Menge ${escapeHtml(food.n)}">
       <span class="d-unit">${food.liquid ? "ml" : "g"}</span>
@@ -2645,9 +2656,9 @@ function updateDishPreview() {
   const cooked = dishCookedWeight();
   const weight = cooked || t.g;
   const est = t.est ? "≈ " : "";
-  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${dec1(t.p)} g Protein · ${est}${Math.round(t.c)} g CO₂. ` +
-    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${dec1((t.p / n))} g Protein · ${est}${Math.round(t.c / n)} g CO₂. ` +
-    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${dec1((t.p / weight * 100))} g Protein · ${est}${Math.round(t.c / weight * 100)} g CO₂.`;
+  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${dec1(t.p)} g Protein · ${est}${gCO2(t.c)} g CO₂. ` +
+    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${dec1((t.p / n))} g Protein · ${est}${gCO2(t.c / n)} g CO₂. ` +
+    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${dec1((t.p / weight * 100))} g Protein · ${est}${gCO2(t.c / weight * 100)} g CO₂.`;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(dishItems)});
   warn.textContent = conflicts.length ? `Hinweis: ${conflictText(conflicts)}.` : "";
   warn.style.display = conflicts.length ? "" : "none";
@@ -2665,7 +2676,7 @@ function renderDishResults(query) {
       <div class="food-item" data-dish-add="${escapeHtml(f.n)}">
         <div>
           <div class="name">${escapeHtml(f.n)}</div>
-          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
+          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${gCO2(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
         </div>
         <div class="add">+</div>
       </div>`).join("")
@@ -2685,7 +2696,7 @@ function renderDishList() {
     <div class="entry dish-entry">
       <div>
         <div class="e-name">${escapeHtml(f.n)}</div>
-        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
+        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${gCO2(f.co2 * 100)} g CO₂</div>
       </div>
       <div class="e-vals">
         <button type="button" class="btn" data-dish-use="${escapeHtml(f.n)}">Eintragen</button>
@@ -2795,7 +2806,7 @@ function scaleLabel(label, factor) {
 // Werte je 100 g (für den gewogenen Teller)
 function per100Text(k, p, c, grams) {
   if (!grams) return "";
-  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${Math.round(c / grams * 100)} g CO₂`;
+  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${gCO2(c / grams * 100)} g CO₂`;
 }
 
 function recipeHtml(name) {
@@ -2830,7 +2841,7 @@ function recipeHtml(name) {
       <div class="recipe-head">So geht's</div>
       <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
-      <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${Math.round(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
+      <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
       <div class="recipe-actions">
         <button type="button" class="btn ghost ${saved ? "saved-on" : ""}" data-recipe-save="${escapeHtml(name)}">${saved ? "★ Gemerkt" : "☆ Für später merken"}</button>
@@ -3579,7 +3590,7 @@ function cookCardHtml(r, withDelete) {
       <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
-      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${Math.round(d.co2 * 100)} g CO₂</div>
+      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
       <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
         <input type="number" class="cook-grams" min="1" step="5" value="${d.g}" data-cook-grams="${escapeHtml(r.id)}" aria-label="Gramm auf dem Teller"> g
@@ -4118,14 +4129,63 @@ function setupFabScroll() {
 
 // Blätter von unten: Eintragen und Foto. Der Hintergrund bleibt stehen, die Knöpfe verschwinden.
 function openSheet(id) {
-  document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = el.id !== id; });
+  document.querySelectorAll(".entry-sheet").forEach(el => {
+    const wasHidden = el.hidden;
+    el.hidden = el.id !== id;
+    if (!el.hidden && wasHidden) { el.scrollTop = 0; el.scrollLeft = 0; el.style.transform = ""; }
+  });
   document.getElementById("sheetShade").hidden = false;
   document.body.classList.add("sheet-open");
 }
 function closeSheets() {
-  document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = true; });
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = true; el.style.transform = ""; el.classList.remove("dragging", "snap"); });
   document.getElementById("sheetShade").hidden = true;
   document.body.classList.remove("sheet-open");
+}
+
+function dismissSheets() {
+  if (!photoBusy) resetPhoto();
+  closeSheets();
+}
+
+// Nach unten wischen schließt das Blatt: am Kopf immer, im Inhalt nur, wenn er ganz oben steht.
+function setupSheetSwipe() {
+  document.querySelectorAll(".entry-sheet").forEach(sheet => {
+    let startX = 0, startY = 0, dy = 0, active = false, decided = false;
+    sheet.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      const onTop = !!e.target.closest(".sheet-top, .grab, .photo-shot");
+      if (!onTop && sheet.scrollTop > 0) return;
+      if (e.target.closest("input, textarea, select, .chip-row, .tiles")) return;
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY; dy = 0;
+      active = true; decided = false;
+    }, {passive: true});
+    sheet.addEventListener("touchmove", e => {
+      if (!active) return;
+      const mx = e.touches[0].clientX - startX, my = e.touches[0].clientY - startY;
+      if (!decided) {
+        if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
+        decided = true;
+        if (my <= 0 || Math.abs(mx) > Math.abs(my)) { active = false; return; }
+        sheet.classList.add("dragging");
+      }
+      dy = Math.max(0, my);
+      sheet.style.transform = `translateY(${dy}px)`;
+      if (e.cancelable) e.preventDefault();
+    }, {passive: false});
+    const end = () => {
+      if (!active) return;
+      active = false;
+      sheet.classList.remove("dragging");
+      if (dy > 90) { dismissSheets(); return; }
+      sheet.classList.add("snap");
+      sheet.style.transform = "";
+      setTimeout(() => sheet.classList.remove("snap"), 220);
+    };
+    sheet.addEventListener("touchend", end);
+    sheet.addEventListener("touchcancel", end);
+  });
 }
 
 function showTab(tab) {
@@ -4434,7 +4494,8 @@ function setupListeners() {
     e.currentTarget.setAttribute("aria-expanded", String(!text.hidden));
   });
   document.getElementById("inputClose").addEventListener("click", closeSheets);
-  document.getElementById("sheetShade").addEventListener("click", () => { if (!photoBusy) resetPhoto(); closeSheets(); });
+  document.getElementById("sheetShade").addEventListener("click", dismissSheets);
+  setupSheetSwipe();
   document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheets(); });
   // ⓘ in den Blättern: Erklärung auf- und zuklappen
   document.addEventListener("click", e => {
