@@ -240,9 +240,9 @@ const FOOD_ROWS = [
   // Nur Gemüse, ohne Kartoffeln. Mit Kartoffeln heißt es „Ofengemüse mit …“, fast nur Knollen: „Ofenkartoffeln“.
   ["Ofengemüse mit Olivenöl", "gemuese", 76, 1.6, 0.75, "250", "", "gebackenes nur gemuese zucchini paprika aubergine karotten zwiebel olivenoel"],
   // Eigenes Rezept (Dezember 2026): 2 kleine Zucchini (~300 g), 2 kleine Süßkartoffeln (~300 g), 2 Auberginen (~600 g),
-  // 2 Paprika (~300 g), 2 lila Kartoffeln (~200 g), Olivenöl (Menge offen, gerechnet ~3 EL = 30 g). Zusammen ~1,73 kg roh,
-  // im Ofen ~25 % Wasserverlust beim Gemüse → ~1,3 kg. Werte aus den Zutaten der Liste, je 100 g fertig. Ergibt ~5 Portionen.
-  ["Ofengemüse mit Süßkartoffeln & lila Kartoffeln", "gericht", 74, 1.6, 0.79, "1 Portion=260;100", "", "ofengemuese suesskartoffeln lila kartoffeln vitelotte zucchini aubergine paprika blech ofen olivenoel vegan selbst gemacht"],
+  // 2 Paprika (~300 g), 2 lila Kartoffeln (~200 g), mindestens 5 EL Olivenöl (~50 g). Zusammen ~1,75 kg roh,
+  // im Ofen ~25 % Wasserverlust beim Gemüse → ~1,33 kg. Werte aus den Zutaten der Liste, je 100 g fertig. Ergibt ~5 Portionen.
+  ["Ofengemüse mit Süßkartoffeln & lila Kartoffeln", "gericht", 86, 1.55, 0.87, "1 Portion=265;100", "", "ofengemuese suesskartoffeln lila kartoffeln vitelotte zucchini aubergine paprika blech ofen olivenoel vegan selbst gemacht"],
   ["Gemüsepfanne mit Olivenöl", "gemuese", 68, 2, 0.75, "250", "", "pfanne gebraten olivenoel"],
   ["Tomaten", "gemuese", 18, 0.67, 2.09, "150;1 Stück=100", "", "tomate cherrytomaten"],
   ["Gurke", "gemuese", 12, 0.67, 0.53, "150", "", "salatgurke"],
@@ -634,7 +634,7 @@ const DISH_SHARES = {
   "Pizza Gemüse": {getreide: .5, milch: .15, gemuese: .3},
   "Linsen-Kotelett (rote Linsen)": {huelsen: .6, gemuese: .25, getreide: .1},
   "Ofenkartoffeln & Süßkartoffeln": {getreide: .8, gemuese: .15, nuesse: .04},
-  "Ofengemüse mit Süßkartoffeln & lila Kartoffeln": {gemuese: .69, getreide: .29, nuesse: .02},
+  "Ofengemüse mit Süßkartoffeln & lila Kartoffeln": {gemuese: .68, getreide: .29, nuesse: .03},
   "Olivier mit Garnelen": {gemuese: .33, fisch: .23, getreide: .23, ei: .11, nuesse: .09},
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Meze vegetarisch": {gemuese: .42, getreide: .24, milch: .19, huelsen: .07, nuesse: .06, obst: .01},
