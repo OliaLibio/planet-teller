@@ -469,7 +469,7 @@ let foodSearchRun = 0;
 let activeCategory = "alle";
 let currentList = [];
 let freqMap = {};
-let balanceShown = false;
+let balanceOpen = -1; // welche Vorschlagskachel gerade aufgeklappt ist
 let currentSuggestions = [];
 let discoverOffset = 0;
 let pendingImport = null;
@@ -501,7 +501,6 @@ function renderAll() {
   fillProfileForm();
   renderAvoidChips();
   renderPrefs();
-  renderPhotoOptions();
   renderCategoryChips();
   updateDateLabel();
   render();
@@ -688,8 +687,7 @@ function render() {
   freqMap = buildFrequencyMap();
 
   renderRings();
-  updateCalculatedPreview(calculateTargetsFromProfile(profile));
-  renderTargetsNote();
+  updateCalculatedPreview(targets);
 
   const eDiv = document.getElementById("entries");
   if (entries.length === 0) {
@@ -714,7 +712,7 @@ function render() {
 
   document.getElementById("summary").textContent = makeSummary(total.k, total.p, total.c);
   renderBalanceRest(total.k, total.p, total.c);
-  if (balanceShown) renderBalanceSuggestions();
+  renderBalanceSuggestions();
   renderWeeklyPlan();
   renderLongTermAnalysis();
   renderDiscover();
@@ -1148,15 +1146,8 @@ function renderBalanceRest(k, p, c) {
   const kcalLeft = Math.max(0, Math.round(targets.kcal - k));
   const protLeft = Math.max(0, Math.round(targets.prot - p));
   const co2Left = Math.round(targets.co2 - c);
-  const co2Text = co2Left >= 0 ? `${co2Left} g CO₂ frei` : `${Math.abs(co2Left)} g CO₂ über Ziel`;
-  rest.textContent = `Heute offen: ${kcalLeft} kcal, ${protLeft} g Protein, ${co2Text}.`;
-}
-
-function renderTargetsNote() {
-  const note = document.getElementById("targetsNote");
-  if (!note) return;
-  note.textContent = `Aktuell gelten ${targets.kcal} kcal, ${targets.prot} g Protein und ${targets.co2} g CO₂ pro Tag. ` +
-    "Du kannst die Werte hier von Hand ändern oder oben aus deinen Körperdaten berechnen lassen. Das CO₂-Budget ist ein selbst gewählter Rahmen, kein amtlicher Grenzwert.";
+  rest.innerHTML = `<span class="nk">noch ${kcalLeft.toLocaleString("de-DE")} kcal</span><span class="np">${protLeft} g Protein</span>` +
+    (co2Left >= 0 ? `<span class="ng">${gCO2(co2Left)} g CO₂ frei</span>` : `<span class="nb">${gCO2(-co2Left)} g CO₂ drüber</span>`);
 }
 
 // ---------- Profil, Vorlieben, Allergien ----------
@@ -1172,7 +1163,20 @@ function fillProfileForm() {
   document.getElementById("healthNoteIn").value = profile.healthNote || "";
   document.getElementById("kochPortionenIn").value = String(kochPortionen());
   renderNoteUnderstanding();
-  updateCalculatedPreview(calculateTargetsFromProfile(profile));
+  updateCalculatedPreview(targets);
+  renderProfileSummaries();
+}
+
+// Kurzwerte rechts in den aufklappbaren Zeilen (Allergien, Meiden)
+function renderProfileSummaries() {
+  const allergies = ALLERGENS.filter(a => (profile.avoid || []).includes(a.id)).map(a => a.label);
+  const avoid = document.getElementById("avoidSummary");
+  if (avoid) avoid.textContent = allergies.length ? allergies.join(", ") : "keine";
+  const note = document.getElementById("noteSummary");
+  if (note) {
+    const a = avoidTerms();
+    note.textContent = a.meiden.length ? a.meiden.map(t => t.label).join(", ") : (a.vorsichtig.length ? "vorsichtig: " + a.vorsichtig.map(t => t.label).join(", ") : "nichts");
+  }
 }
 
 function readProfileForm() {
@@ -1202,10 +1206,11 @@ function calculateTargetsFromProfile(p) {
   };
 }
 
+// Die drei Ziele oben im Profil, in den Farben der Bögen
 function updateCalculatedPreview(nextTargets) {
-  document.getElementById("calcKcal").textContent = nextTargets.kcal;
+  document.getElementById("calcKcal").textContent = Number(nextTargets.kcal).toLocaleString("de-DE");
   document.getElementById("calcProt").textContent = nextTargets.prot;
-  document.getElementById("calcCO2").textContent = nextTargets.co2;
+  document.getElementById("calcCO2").textContent = gCO2(nextTargets.co2);
 }
 
 function explainProfileCalculation(p, nextTargets) {
@@ -1768,6 +1773,7 @@ function bestLocalMatch(text) {
 
 function categoryMatches(food) {
   if (activeCategory === "alle") return true;
+  if (activeCategory === "oft") return !!freqMap[food.n];
   if (activeCategory === "meine") return !!food.saved;
   return food.group === activeCategory;
 }
@@ -1776,6 +1782,7 @@ function renderCategoryChips() {
   const row = document.getElementById("catChips");
   if (!row) return;
   const cats = [{id: "alle", label: "Alle"}];
+  if (Object.keys(freqMap || {}).length) cats.push({id: "oft", label: "⭐ Oft"});
   if (customFoods.length) cats.push({id: "meine", label: "Meine"});
   cats.push(...[...OTHER_GROUPS.slice(0, 1), ...FOOD_GROUPS, ...OTHER_GROUPS.slice(1)]);
   if (!cats.some(c => c.id === activeCategory)) activeCategory = "alle";
@@ -1815,35 +1822,48 @@ function renderFoodList(query) {
   currentList = list.slice(0, 80);
   const div = document.getElementById("foodList");
   if (!currentList.length) {
-    div.innerHTML = '<div class="food-item none"><div><div class="name">Noch kein Treffer</div><div class="meta">Versuche einen anderen Begriff, wähle „Alle“ oder nutze „Frei eintragen“.</div></div></div>';
+    div.innerHTML = `<div class="food-empty">Noch nichts gefunden.${q.length >= 3 && onlineSearching ? " Ich suche online weiter …" : ""}<br><button type="button" class="link-btn" data-tab-go="free">Frei eintragen</button></div>`;
     return;
   }
-  div.innerHTML = currentList.map((f, i) => {
+  const row = (f, i) => {
     const conflicts = foodConflicts(f);
     const caution = conflicts.length ? [] : avoidHits(f).vorsichtig;
     const badges = [];
-    if (!q && i < frequentCount) badges.push('<span class="food-source">oft</span>');
+    if (conflicts.length) {
+      const label = conflicts.some(c => c.startsWith("meiden: ")) ? "meiden" : conflicts.some(c => !/^(nicht|enthält)/.test(c)) ? "Allergie" : conflicts[0];
+      badges.push(`<span class="warn-tag" title="${escapeHtml(conflictText(conflicts))}">${escapeHtml(label)}</span>`);
+    } else if (caution.length) badges.push(`<span class="warn-tag soft" title="laut deiner Notiz vorsichtig: ${escapeHtml(caution.join(", "))}">vorsichtig</span>`);
     if (f.src === "online") badges.push(`<span class="food-source">${f.saved ? "gemerkt" : "online"}</span>`);
     if (f.src === "eigen") badges.push('<span class="food-source">eigen</span>');
     if (f.src === "rezept") badges.push('<span class="food-source">mein Gericht</span>');
-    if (f.group === "gericht" && (/T/.test(f.flags || "") || f.co2 * f.g >= HEAVY_CO2)) badges.push('<span class="food-source heavy">viel CO₂</span>');
+    const heavy = f.group === "gericht" && (/T/.test(f.flags || "") || f.co2 * f.g >= HEAVY_CO2);
+    if (heavy) badges.push('<span class="food-source heavy">viel CO₂</span>');
+    const grams = f.co2 * f.g;
     return `
     <div class="food-item" data-i="${i}">
-      <div>
+      <span class="fi-em" aria-hidden="true">${foodEmoji(f.n, f.group)}</span>
+      <div class="fi-text">
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${f.co2est ? "≈ " : ""}${gCO2(f.co2 * f.g)} g CO₂${co2InfoButton(f)}</div>
+        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P${co2InfoButton(f)}</div>
         ${co2InfoText(f)}
-        ${conflicts.length ? `<div class="meta warn">${escapeHtml(conflictText(conflicts))}</div>` : ""}
-        ${caution.length ? `<div class="meta caution">laut deiner Notiz vorsichtig testen: ${escapeHtml(caution.join(", "))}</div>` : ""}
       </div>
-      <div class="add">+</div>
+      <span class="co2-pill ${heavy ? "bad" : co2Class(f.co2)}"${f.co2est ? ' title="CO₂ geschätzt"' : ""}>${f.co2est ? "≈" : ""}${co2Amount(grams)}</span>
+      <span class="add" aria-hidden="true">+</span>
     </div>`;
-  }).join("");
+  };
+  const block = (title, from, to) => {
+    const items = currentList.slice(from, to);
+    if (!items.length) return "";
+    return `${title ? `<div class="list-head">${title}</div>` : ""}<div class="food-card">${items.map((f, j) => row(f, from + j)).join("")}</div>`;
+  };
+  div.innerHTML = !q && frequentCount && activeCategory !== "oft"
+    ? block("Oft gegessen", 0, frequentCount) + block("Alle", frequentCount, currentList.length)
+    : block(!q && activeCategory === "oft" ? "Oft gegessen" : "", 0, currentList.length);
 }
 
+let onlineSearching = false;
 function defaultFoodStatus() {
-  const total = FOODS.length + customFoods.length;
-  return `${total} Lebensmittel und Gerichte sind sofort verfügbar. Ab 3 Buchstaben suche ich zusätzlich online bei Open Food Facts.`;
+  return ""; // Die Online-Suche läuft von selbst – dazu braucht es keinen Erklärsatz.
 }
 
 // Suchfeld, Auswahl und Online-Treffer zurücksetzen.
@@ -1868,7 +1888,8 @@ function handleFoodSearch(value) {
     status.textContent = defaultFoodStatus();
     return;
   }
-  status.textContent = "Treffer aus der eigenen Liste werden angezeigt. Online-Suche läuft …";
+  status.textContent = "Suche auch online …";
+  onlineSearching = true;
   // Ohne eigenen Server etwas länger warten: Open Food Facts begrenzt die Zahl der Suchanfragen pro Minute.
   foodSearchTimer = setTimeout(() => fetchOnlineFoods(query, runId), STATIC_HOSTING ? 800 : 500);
 }
@@ -1996,6 +2017,7 @@ async function fetchOnlineFoods(query, runId) {
     let result = readOnlineCache(key);
     if (!result) result = writeOnlineCache(key, await requestOnlineProducts(query));
     if (runId !== foodSearchRun) return;
+    onlineSearching = false;
     const terms = searchTermsOf(query).filter(t => t.length >= 3 && !["mit", "und", "der", "die", "das"].includes(t));
     onlineFoods = result.products
       .map(offProductToFood)
@@ -2008,13 +2030,14 @@ async function fetchOnlineFoods(query, runId) {
     const where = result.via === "kategorie" ? ` aus der Kategorie „${result.label}“`
       : result.via === "marke" ? ` der Marke „${result.label}“` : "";
     status.textContent = onlineFoods.length
-      ? `${onlineFoods.length} Produkte${where} aus Open Food Facts ergänzt. „≈“ heißt: CO₂ ist geschätzt.`
-      : "Keine passenden Online-Treffer. Versuche ein allgemeineres Wort (z. B. „Joghurt“) oder trage frei ein.";
+      ? `+ ${onlineFoods.length} online gefunden${where}`
+      : "";
   } catch (e) {
     if (runId !== foodSearchRun) return;
+    onlineSearching = false;
     onlineFoods = [];
     renderFoodList(query);
-    status.textContent = "Online-Suche gerade nicht erreichbar oder überlastet – versuche es in einer Minute noch einmal. Die eigene Liste bleibt nutzbar.";
+    status.textContent = "Online gerade nicht erreichbar – versuch es gleich noch einmal.";
   }
 }
 
@@ -2223,12 +2246,12 @@ function showToast(text, go = "teller") {
 }
 
 // ---------- Untere Leiste: immer nur einen Bereich zeigen ----------
-// Heute · Kochen · Einkauf · Fortschritt · Mehr. Profil und Einstellungen liegen hinter „Mehr“.
+// Heute · Kochen · Einkauf · Fortschritt · Mehr. Profil und Sync & Sicherung liegen hinter „Mehr“.
 const VIEW_KEY = "pt-bereich";
 const VIEWS = ["heute", "kochen", "einkauf", "fortschritt", "mehr", "profil", "einstellungen"];
 // Alte Namen (gemerkter Bereich, Knöpfe) zeigen auf die neuen Bereiche
 const VIEW_ALIAS = {entdecken: "kochen", woche: "fortschritt", auswertung: "fortschritt"};
-const VIEW_TITLES = {kochen: "Kochen", einkauf: "Einkauf", fortschritt: "Fortschritt", mehr: "Mehr", profil: "Profil & Ziele", einstellungen: "Einstellungen"};
+const VIEW_TITLES = {kochen: "Kochen", einkauf: "Einkauf", fortschritt: "Fortschritt", mehr: "Mehr", profil: "Profil & Ziele", einstellungen: "Sync & Sicherung"};
 const VIEW_TAB = {profil: "mehr", einstellungen: "mehr"};
 const THEMA_KEY = "pt-thema";
 const THEMEN = ["verlauf", "woche", "naehrstoffe", "co2"];
@@ -2428,23 +2451,22 @@ async function jumpToToday() {
 }
 
 function goTo(target) {
+  document.getElementById("toast").classList.remove("show");
+  if (target === "eintragen" || target === "gericht") {
+    showTab(target === "gericht" ? "dish" : "search");
+    return;
+  }
+  closeSheets();
   if (target === "heute") { jumpToToday(); return; }
   if (["kochen", "einkauf", "fortschritt"].includes(target)) { showView(target, true); return; }
-  const ids = {eintragen: "inputSection", gericht: "inputSection", teller: "tellerSection", woche: "weeklySection"};
+  const ids = {teller: "tellerSection", woche: "weeklySection"};
   const section = document.getElementById(ids[target]);
   if (!section) return;
   showView(target === "woche" ? "woche" : "heute");
-  if (target === "eintragen") showTab("search");
-  if (target === "gericht") showTab("dish");
   section.scrollIntoView({behavior: "smooth", block: "start"});
   section.classList.remove("flash");
   void section.offsetWidth; // Animation neu starten
   section.classList.add("flash");
-  if (target === "eintragen") {
-    // Suchfeld bereitmachen; die Tastatur öffnet sich erst beim Antippen des Feldes
-    setTimeout(() => document.getElementById("search").focus({preventScroll: true}), 450);
-  }
-  document.getElementById("toast").classList.remove("show");
 }
 
 // ---------- Frei eintragen ----------
@@ -2455,15 +2477,15 @@ function updateFreePreview() {
   const preview = document.getElementById("freePreview");
   const ownKcal = Number.isFinite(parseFloat(document.getElementById("fKcal").value));
   if (match && ownKcal && normalizeFoodName(name) !== match.nameNorm) {
-    preview.textContent = `Mit deinen eigenen Werten wird „${name}“ als eigenes Lebensmittel gemerkt.`;
+    preview.textContent = `„${name}“ wird mit deinen Werten gemerkt.`;
   } else if (match) {
-    preview.textContent = `Erkannt als ${match.n}. Bei ${Math.round(grams)} g: ${formatFoodValues(match, grams)}.`;
+    preview.textContent = `✓ ${match.n} · ${Math.round(grams)} g: ${formatFoodValues(match, grams)}`;
   } else if (name && ownKcal) {
-    preview.textContent = `„${name}“ wird mit deinen Werten eingetragen und für die Suche gemerkt. CO₂ schätze ich grob, wenn du keinen Wert einträgst.`;
+    preview.textContent = `„${name}“ wird mit deinen Werten gemerkt.`;
   } else if (name) {
-    preview.textContent = `„${name}“ kenne ich noch nicht. CO₂ schätze ich grob; bitte trage kcal und Protein ein, sonst zählt der Eintrag mit 0. Mit eigenen Werten merke ich mir das Lebensmittel für die Suche.`;
+    preview.textContent = `„${name}“ kenne ich noch nicht – bitte Kalorien und Protein eintragen.`;
   } else {
-    preview.textContent = "Wenn der Name bekannt ist, rechne ich kcal, Protein und CO₂ aus der Grammzahl automatisch aus.";
+    preview.textContent = "";
   }
 }
 
@@ -2655,7 +2677,7 @@ function renderDishList() {
   const dishes = customFoods.filter(f => f.src === "rezept");
   if (!dishes.length) {
     box.className = "entries empty";
-    box.innerHTML = '<div class="e-empty">Noch keine eigenen Gerichte gespeichert.</div>';
+    box.innerHTML = '<div class="e-empty">Noch keine Gerichte</div>';
     return;
   }
   box.className = "entries";
@@ -2663,7 +2685,7 @@ function renderDishList() {
     <div class="entry dish-entry">
       <div>
         <div class="e-name">${escapeHtml(f.n)}</div>
-        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${Math.round(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
+        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${Math.round(f.co2 * 100)} g CO₂</div>
       </div>
       <div class="e-vals">
         <button type="button" class="btn" data-dish-use="${escapeHtml(f.n)}">Eintragen</button>
@@ -3284,7 +3306,6 @@ function adoptRecipe(name) {
   showTab("dish");
   document.getElementById("dishStatus").textContent =
     "Rezept übernommen. Passe Zutaten und Mengen an deine Zubereitung an und speichere es – danach findest du es unter „Aus Liste“.";
-  document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
 // ---------- Was koche ich heute? (KI-Rezepte aus dem Vorrat) ----------
@@ -3427,7 +3448,7 @@ function updateCookHint() {
   button.disabled = !ready || cookBusy;
   hint.textContent = ready
     ? "Dafür gehen dein Vorrat, dein Wunsch, deine offenen Tageswerte, Ernährungsweise, Allergien, Vorlieben und die Namen deiner häufigsten Lebensmittel an Anthropic (Claude) – nicht deine Gesundheitsnotiz oder Körperdaten. Kosten: etwa 2–4 Cent pro Vorschlag."
-    : "Für die Rezeptvorschläge bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden.";
+    : "Für die Rezeptvorschläge bitte unter „Mehr“ → „Sync & Sicherung“ anmelden.";
 }
 
 function cookContext() {
@@ -3631,7 +3652,6 @@ function adoptCookRecipe(id) {
   renderCategoryChips();
   showTab("dish");
   document.getElementById("dishStatus").textContent = "Rezept übernommen. Passe Mengen an und speichere es – danach findest du es unter „Aus Liste“.";
-  document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
 // ---------- Foto mit KI-Erkennung ----------
@@ -3642,32 +3662,71 @@ let photoSuggestions = []; // [{name, food, grams, k100, p100, co2, est, on, sic
 let photoBusy = false;
 let photoAuto = false; // über den Kamera-Knopf gestartet: gleich erkennen
 
-// Alles zurücksetzen: Foto, Notiz und Vorschläge verschwinden, nichts wird eingetragen.
+let photoNote = "";
+let photoUrl = null;
+
+// Alles zurücksetzen: Foto, Hinweis und Vorschläge verschwinden, nichts wird eingetragen.
+// Zur Anmeldung (Sync & Sicherung)
+function openSyncSettings() {
+  showView("einstellungen");
+  const target = document.getElementById("syncDetails");
+  if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
+}
+
 function resetPhoto() {
   photoSuggestions = [];
   photoFile = null;
+  photoNote = "";
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = null;
   document.getElementById("photoInput").value = "";
-  document.getElementById("photoNote").value = "";
-  document.getElementById("photoPreview").textContent = "Foto vom Teller";
-  document.getElementById("photoResult").style.display = "none";
+  const shot = document.getElementById("photoPreview");
+  shot.querySelectorAll("img").forEach(img => img.remove());
   document.getElementById("photoResult").innerHTML = "";
-  updatePhotoButton();
 }
 
 function photoReady() {
   return !!(window.PlanetSync && PlanetSync.client && PlanetSync.user);
 }
 
-function updatePhotoButton() {
-  const button = document.getElementById("photoRecognize");
-  const hint = document.getElementById("photoHint");
-  button.disabled = !photoFile || !photoReady() || photoBusy;
-  document.getElementById("photoClear").style.display = photoFile && !photoBusy ? "" : "none";
-  if (!photoReady()) {
-    hint.textContent = "Für die KI-Erkennung bitte unter „Mehr“ → „Einstellungen“ → „Mac & Handy abgleichen“ anmelden. Bis dahin kannst du selbst aus der Liste wählen.";
-  } else {
-    hint.textContent = "Die KI schlägt Lebensmittel und Mengen vor – du prüfst und bestätigst. Dafür geht das Foto einmalig an Anthropic (Claude) und wird nicht gespeichert. Kosten: etwa 3–5 Cent pro Foto.";
-  }
+// 📷 antippen: Das Handy fragt selbst „Kamera oder Fotos“. Danach geht das Foto-Blatt auf.
+function startPhoto() {
+  if (photoBusy) { openSheet("photoSheet"); return; }
+  closeSheets();
+  const input = document.getElementById("photoInput");
+  input.value = "";
+  input.click();
+}
+
+function photoPlanet(text, busy) {
+  return `<div class="found${busy ? " busy" : ""}"><span class="planet-fig wobble">${planetSvg(30)}</span>${escapeHtml(text)}</div>`;
+}
+
+function renderPhotoLogin() {
+  document.getElementById("photoResult").innerHTML = `
+    ${photoPlanet("Für die Erkennung erst anmelden")}
+    <button type="button" class="btn go" data-photo="login">Anmelden</button>
+    <button type="button" class="link-btn center" data-photo="manual">Selbst eintragen</button>`;
+}
+
+function renderPhotoError(text) {
+  document.getElementById("photoResult").innerHTML = `
+    ${photoPlanet(text)}
+    <button type="button" class="btn go" data-photo="retry">Nochmal versuchen</button>
+    <button type="button" class="link-btn center" data-photo="manual">Selbst eintragen</button>`;
+}
+
+function onPhotoChosen(file) {
+  resetPhoto();
+  photoFile = file;
+  photoUrl = URL.createObjectURL(file);
+  const img = document.createElement("img");
+  img.src = photoUrl;
+  img.alt = "Dein Foto";
+  document.getElementById("photoPreview").prepend(img);
+  openSheet("photoSheet");
+  if (photoReady()) recognizePhoto();
+  else renderPhotoLogin();
 }
 
 // Verkleinert das Foto auf höchstens 1280 px an der langen Seite (spart Daten und Kosten).
@@ -3690,21 +3749,18 @@ function shrinkPhoto(file) {
 
 async function recognizePhoto() {
   const box = document.getElementById("photoResult");
-  const button = document.getElementById("photoRecognize");
-  if (!photoFile || !photoReady() || photoBusy) return;
+  if (!photoFile || photoBusy) return;
+  if (!photoReady()) { renderPhotoLogin(); return; }
   photoBusy = true;
-  button.disabled = true;
-  document.getElementById("photoClear").style.display = "none";
-  box.style.display = "";
-  box.innerHTML = '<div class="pr-head"><span class="spinner"></span>Die KI schaut sich dein Foto an … (dauert meist 10–30 Sekunden)</div>';
+  box.innerHTML = photoPlanet("Ich schaue mir deinen Teller an …", true);
   try {
     const bild = await shrinkPhoto(photoFile);
     const namen = [...new Set([...FOODS, ...customFoods].map(f => f.n))];
     const {data, error} = await PlanetSync.client.functions.invoke("foto-erkennung", {
-      body: {bild, media_type: "image/jpeg", notiz: document.getElementById("photoNote").value.trim(), namen}
+      body: {bild, media_type: "image/jpeg", notiz: photoNote, namen}
     });
     if (error) {
-      let message = "Die Fotoerkennung ist gerade nicht erreichbar.";
+      let message = "Die Erkennung ist gerade nicht erreichbar.";
       try { const detail = await error.context.json(); if (detail && detail.fehler) message = detail.fehler; } catch (e) { /* Standardtext */ }
       throw new Error(message);
     }
@@ -3723,12 +3779,11 @@ async function recognizePhoto() {
         hinweis: item.hinweis || ""
       };
     });
-    renderPhotoSuggestions(data);
+    renderPhotoSuggestions();
   } catch (err) {
-    box.innerHTML = `<div class="pr-error">${escapeHtml(err.message || String(err))}</div><div class="backup-row"><button type="button" class="btn ghost" id="photoDiscard">Verwerfen</button></div>`;
+    renderPhotoError(err.message || String(err));
   } finally {
     photoBusy = false;
-    updatePhotoButton();
   }
 }
 
@@ -3736,55 +3791,54 @@ function photoItemValues(item) {
   return {k: item.k100 * item.grams / 100, p: item.p100 * item.grams / 100, c: item.co2 * item.grams};
 }
 
-function renderPhotoSuggestions(data) {
+function renderPhotoSuggestions() {
   const box = document.getElementById("photoResult");
   if (!photoSuggestions.length) {
-    box.innerHTML = `<div class="pr-head">${escapeHtml(data.beschreibung || "")}</div><div class="pr-error">Die KI hat auf dem Foto nichts Essbares erkannt. Bitte selbst eintragen.</div><div class="backup-row"><button type="button" class="btn ghost" id="photoDiscard">Verwerfen</button></div>`;
+    renderPhotoError("Auf dem Foto finde ich nichts zu essen.");
     return;
   }
-  const cost = num(data.kosten_usd);
   box.innerHTML = `
-    <div class="pr-head">${escapeHtml(data.beschreibung || "Das habe ich erkannt:")}</div>
-    ${photoSuggestions.map((item, i) => {
-      const v = photoItemValues(item);
-      const source = item.food ? "aus deiner Liste" : "Werte von der KI geschätzt";
-      const unsure = item.sicherheit !== "hoch" ? `<span class="pr-unsure"> · ${item.sicherheit === "niedrig" ? "unsicher" : "eher sicher"}</span>` : "";
-      const conflicts = item.food ? foodConflicts(item.food) : [];
-      return `
-      <label class="pr-item">
-        <input type="checkbox" data-pr-check="${i}" ${item.on ? "checked" : ""}>
-        <div>
-          <div class="pr-name">${escapeHtml(item.name)}</div>
-          <div class="pr-info" data-pr-info="${i}">${Math.round(v.k)} kcal · ${dec1(v.p)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${source}${unsure}</div>
-          ${item.hinweis ? `<div class="pr-info">${escapeHtml(item.hinweis)}</div>` : ""}
-          ${conflicts.length ? `<div class="pr-info pr-unsure">Achtung: ${escapeHtml(conflictText(conflicts))}</div>` : ""}
-        </div>
-        <input type="number" min="0" step="1" value="${item.grams}" data-pr-grams="${i}" aria-label="Gramm ${escapeHtml(item.name)}">
-      </label>`;
-    }).join("")}
-    <div class="pr-meta" id="photoTotals"></div>
-    <div class="backup-row">
-      <button type="button" class="btn" id="photoAddAll">Ausgewählte eintragen</button>
-      <button type="button" class="btn ghost" id="photoDiscard">Verwerfen</button>
+    ${photoPlanet("Das sehe ich auf deinem Teller")}
+    <div class="food-card photo-list">
+      ${photoSuggestions.map((item, i) => {
+        const conflicts = item.food ? foodConflicts(item.food) : [];
+        const unsure = item.sicherheit === "niedrig" ? '<span class="warn-tag soft">unsicher</span>' : "";
+        const warn = conflicts.length ? `<span class="warn-tag" title="${escapeHtml(conflictText(conflicts))}">${conflicts.some(c => c.startsWith("meiden: ")) ? "meiden" : "Achtung"}</span>` : "";
+        return `
+        <div class="food-item pr-row${item.on ? "" : " off"}" data-pr-row="${i}">
+          <button type="button" class="chk" data-pr-check="${i}" aria-pressed="${item.on}" aria-label="${escapeHtml(item.name)} ${item.on ? "abwählen" : "auswählen"}">✓</button>
+          <span class="fi-em" aria-hidden="true">${foodEmoji(item.name, item.food ? item.food.group : null)}</span>
+          <div class="fi-text"><div class="name">${escapeHtml(item.name)}${unsure}${warn}</div>${item.hinweis ? `<div class="meta">${escapeHtml(item.hinweis)}</div>` : ""}</div>
+          <label class="amt"><input type="number" min="0" step="5" inputmode="numeric" value="${item.grams}" data-pr-grams="${i}" aria-label="Gramm ${escapeHtml(item.name)}">g</label>
+          <span class="co2-pill" data-pr-co2="${i}"></span>
+        </div>`;
+      }).join("")}
     </div>
-    <div class="pr-meta">Mengen sind Schätzungen – bitte anpassen, wenn du mehr oder weniger gegessen hast.${cost ? ` Diese Erkennung kostete etwa ${cost < 0.01 ? "unter 1 Cent" : dec1((cost * 100)) + " US-Cent"}.` : ""}</div>`;
+    <button type="button" class="btn go" id="photoAddAll"></button>
+    <div class="photo-note-box" id="photoNoteBox" hidden>
+      <input type="text" id="photoNoteIn" maxlength="300" placeholder="z. B. nur die Hälfte gegessen" value="${escapeHtml(photoNote)}">
+      <button type="button" class="btn ghost" data-photo="again">Nochmal ansehen</button>
+    </div>
+    <button type="button" class="link-btn center" data-photo="note">✏️ Hinweis, z. B. „nur die Hälfte“</button>`;
   updatePhotoTotals();
 }
 
 function updatePhotoTotals() {
-  let k = 0, p = 0, c = 0, count = 0;
+  let count = 0;
   photoSuggestions.forEach((item, i) => {
     const v = photoItemValues(item);
-    const info = document.querySelector(`[data-pr-info="${i}"]`);
-    if (info) {
-      const rest = info.innerHTML.split(" · ").slice(3).join(" · ");
-      info.innerHTML = `${Math.round(v.k)} kcal · ${dec1(v.p)} g P · ${item.est ? "≈ " : ""}${Math.round(v.c)} g CO₂ · ${rest}`;
+    const pill = document.querySelector(`[data-pr-co2="${i}"]`);
+    if (pill) {
+      pill.className = `co2-pill ${co2Class(item.co2)}`;
+      pill.textContent = `${item.est ? "≈" : ""}${co2Amount(v.c)}`;
     }
-    if (!item.on) return;
-    k += v.k; p += v.p; c += v.c; count++;
+    if (item.on && item.grams > 0) count++;
   });
-  const totals = document.getElementById("photoTotals");
-  if (totals) totals.textContent = `Zusammen (${count} ausgewählt): ${Math.round(k)} kcal · ${dec1(p)} g Protein · ${Math.round(c)} g CO₂`;
+  const button = document.getElementById("photoAddAll");
+  if (button) {
+    button.textContent = count === 1 ? "1 Sache eintragen" : `${count} Sachen eintragen`;
+    button.disabled = !count;
+  }
 }
 
 async function addPhotoSuggestions() {
@@ -3815,20 +3869,51 @@ async function addPhotoSuggestions() {
     renderFoodList(document.getElementById("search").value);
   }
   render();
-  showToast(`✓ ${chosen.length} Lebensmittel vom Foto eingetragen` +
-    (learned.length ? ` · neu gemerkt: ${learned.join(", ")}` : ""));
+  closeSheets();
   resetPhoto();
+  showToast(`✓ ${chosen.length} vom Foto eingetragen` + (learned.length ? ` · neu gemerkt: ${learned.join(", ")}` : ""));
 }
 
-// ---------- Foto: selbst aus der Liste wählen ----------
-function renderPhotoOptions() {
-  const select = document.getElementById("photoGuess");
-  if (!select) return;
-  const groups = [...OTHER_GROUPS.slice(0, 1), ...FOOD_GROUPS, ...OTHER_GROUPS.slice(1)];
-  select.innerHTML = '<option value="">— bitte wählen —</option>' + groups.map(g => {
-    const foods = FOODS.filter(f => f.group === g.id);
-    return `<optgroup label="${escapeHtml(g.label)}">${foods.map(f => `<option value="${escapeHtml(f.n)}">${escapeHtml(f.n)} · ${escapeHtml(f.u)}</option>`).join("")}</optgroup>`;
-  }).join("");
+function setupPhoto() {
+  const input = document.getElementById("photoInput");
+  input.addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (file) onPhotoChosen(file);
+  });
+  document.getElementById("photoClose").addEventListener("click", () => { closeSheets(); if (!photoBusy) resetPhoto(); });
+  const box = document.getElementById("photoResult");
+  box.addEventListener("input", e => {
+    const field = e.target.closest("[data-pr-grams]");
+    if (!field) return;
+    const item = photoSuggestions[parseInt(field.dataset.prGrams)];
+    if (item) item.grams = Math.max(0, parseFloat(field.value) || 0);
+    updatePhotoTotals();
+  });
+  box.addEventListener("click", e => {
+    const check = e.target.closest("[data-pr-check]");
+    if (check) {
+      const item = photoSuggestions[parseInt(check.dataset.prCheck)];
+      if (!item) return;
+      item.on = !item.on;
+      check.setAttribute("aria-pressed", String(item.on));
+      check.closest(".pr-row").classList.toggle("off", !item.on);
+      updatePhotoTotals();
+      return;
+    }
+    if (e.target.closest("#photoAddAll")) { addPhotoSuggestions(); return; }
+    const action = e.target.closest("[data-photo]");
+    if (!action) return;
+    const what = action.dataset.photo;
+    if (what === "note") {
+      const noteBox = document.getElementById("photoNoteBox");
+      noteBox.hidden = !noteBox.hidden;
+      if (!noteBox.hidden) document.getElementById("photoNoteIn").focus();
+    }
+    if (what === "again") { photoNote = document.getElementById("photoNoteIn").value.trim(); recognizePhoto(); }
+    if (what === "retry") recognizePhoto();
+    if (what === "manual") { resetPhoto(); showTab("search"); }
+    if (what === "login") { closeSheets(); resetPhoto(); openSyncSettings(); }
+  });
 }
 
 // ---------- Tagesvorschlag ausgleichen ----------
@@ -3898,37 +3983,59 @@ function buildBalanceSuggestions() {
     return {...scaled, fits, over: Math.round(scaled.c - Math.max(0, need.c)), score};
   }).filter(Boolean);
   meals.sort((a, b) => (b.fits - a.fits) || (b.score - a.score));
-  return {need, meals: meals.slice(0, 3), done: false};
+  return {need, meals: meals.slice(0, 5), done: false};
 }
 
+const BALANCE_EMOJI = {"Protein-Frühstück": "🥣", "Linsen-Kartoffel-Teller": "🥔", "Tofu-Vollkorn-Abend": "🥢", "Hüttenkäse-Brot-Teller": "🥪",
+  "Ei-Kartoffel-Gemüse": "🍳", "Quark-Bananen-Boost": "🍌", "Hafer-Frühstück pflanzlich": "🥣", "Kichererbsen-Quinoa-Schale": "🥙",
+  "Erdnuss-Brot mit Apfel": "🍎", "Bohnen-Reis-Teller": "🌯", "Linsen-Pasta": "🍝", "Räuchertofu-Kartoffel-Pfanne": "🍳"};
+
+// „Was passt heute noch?“: Kacheln zum Wischen, passen sich nach jedem Eintrag an
 function renderBalanceSuggestions() {
   const container = document.getElementById("balanceSuggestions");
   if (!container) return;
+  const detail = document.getElementById("balanceDetail");
   const result = buildBalanceSuggestions();
+  const before = currentSuggestions[balanceOpen];
   currentSuggestions = result.meals;
-  if (result.done) {
-    container.innerHTML = '<div class="suggestion-card"><strong>Heute sieht es schon rund aus</strong><p>Kalorien und Protein sind nah am Ziel. Wenn du noch Hunger hast, nimm etwas Kleines nach Gefühl.</p></div>';
+  balanceOpen = before ? currentSuggestions.findIndex(m => m.title === before.title) : -1;
+  if (result.done || !result.meals.length) {
+    container.innerHTML = result.done
+      ? '<div class="tile-done"><b>Heute sieht es rund aus 🌿</b>Kalorien und Protein sind nah am Ziel.</div>'
+      : '<div class="tile-done"><b>Gerade kein Vorschlag</b>Zu deinen Allergien und deiner Ernährungsweise passt keine der Mahlzeiten.</div>';
+    detail.hidden = true;
     return;
   }
-  if (!result.meals.length) {
-    container.innerHTML = '<div class="suggestion-card"><strong>Kein passender Vorschlag</strong><p>Mit deinen Allergien und deiner Ernährungsweise passt gerade keine der hinterlegten Mahlzeiten. Unter „Neues entdecken“ findest du einzelne Lebensmittel, die passen.</p></div>';
-    return;
-  }
-  const intro = result.need.c <= 0
-    ? '<div class="balance-rest">Dein CO₂-Budget ist heute schon aufgebraucht. Das sind die leichtesten Möglichkeiten, Energie und Protein aufzufüllen.</div>'
-    : "";
-  container.innerHTML = intro + result.meals.map((meal, index) => `
-    <div class="suggestion-card">
-      <strong>${escapeHtml(meal.title)}</strong>
-      <p>${escapeHtml(meal.items.map(item => `${item.n} ${item.u}`).join(" · "))}</p>
-      <p>${escapeHtml(meal.note)}</p>
-      ${BALANCE_HOWTO[meal.title] ? `<p class="recipe-note">So geht's: ${escapeHtml(BALANCE_HOWTO[meal.title])}</p>` : ""}
-      <div class="suggestion-foot">
-        <div class="suggestion-values">${Math.round(meal.k)} kcal · ${dec1(meal.p)} g Protein · ${Math.round(meal.c)} g CO₂
-          <span class="${meal.fits ? "fit-ok" : "fit-over"}">${meal.fits ? "· passt in dein CO₂-Budget" : `· ${meal.over} g über deinem CO₂-Rest`}</span></div>
-        <button class="btn add-suggestion" data-i="${index}">Übernehmen</button>
+  container.innerHTML = result.meals.map((meal, i) => {
+    const [c1, c2] = THUMB_COLORS[[...meal.title].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % THUMB_COLORS.length];
+    return `
+    <div class="tile${i === balanceOpen ? " open" : ""}" role="button" tabindex="0" data-tile="${i}" aria-expanded="${i === balanceOpen}">
+      <div class="tp" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${BALANCE_EMOJI[meal.title] || "🍽️"}</div>
+      <div class="tb">
+        <b>${escapeHtml(meal.title)}</b>
+        <small>${Math.round(meal.k)} kcal · ${Math.round(meal.p)} g P</small>
+        <span class="co2-pill ${meal.fits ? co2Class(meal.c / meal.items.reduce((g, x) => g + x.grams, 0)) : "bad"}">${co2Amount(meal.c)}</span>
+        <button type="button" class="tile-add add-suggestion" data-i="${i}">+ Eintragen</button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+  renderBalanceDetail();
+}
+
+function renderBalanceDetail() {
+  const detail = document.getElementById("balanceDetail");
+  const meal = currentSuggestions[balanceOpen];
+  if (!meal) { detail.hidden = true; return; }
+  const howto = typeof BALANCE_HOWTO !== "undefined" && BALANCE_HOWTO[meal.title];
+  detail.hidden = false;
+  detail.innerHTML = `<b>${escapeHtml(meal.title)}</b>
+    <ul>${meal.items.map(item => `<li>${escapeHtml(baseEntryName(item.n))} · ${escapeHtml(item.u)}</li>`).join("")}</ul>
+    ${howto ? `<div><b style="font-size:14px">So geht's</b><br>${escapeHtml(howto)}</div>` : ""}
+    ${meal.fits ? "" : `<div class="recipe-warn">${meal.over} g über deinem CO₂-Rest</div>`}
+    <div class="rcard-actions">
+      <button type="button" class="btn add-suggestion" data-i="${balanceOpen}">🍽️ Eintragen</button>
+      <button type="button" class="btn ghost" data-balance-shop="${balanceOpen}">🛒 Auf die Einkaufsliste</button>
+    </div>`;
 }
 
 // ---------- Neues entdecken ----------
@@ -3992,19 +4099,44 @@ function openFoodInList(food) {
   onlineFoods = [];
   renderFoodList(food.n);
   selectFood(food);
-  document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+// Beim Runterscrollen gleiten Chat und Kamera weg, nur ein kleines + bleibt.
+// Beim Hochscrollen oder Anhalten kommen sie wieder.
+function setupFabScroll() {
+  let lastY = window.scrollY;
+  let idle = null;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    if (y > lastY + 6 && y > 80) document.body.classList.add("fabs-min");
+    else if (y < lastY - 6) document.body.classList.remove("fabs-min");
+    lastY = y;
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.remove("fabs-min"), 900);
+  }, {passive: true});
+}
+
+// Blätter von unten: Eintragen und Foto. Der Hintergrund bleibt stehen, die Knöpfe verschwinden.
+function openSheet(id) {
+  document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = el.id !== id; });
+  document.getElementById("sheetShade").hidden = false;
+  document.body.classList.add("sheet-open");
+}
+function closeSheets() {
+  document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = true; });
+  document.getElementById("sheetShade").hidden = true;
+  document.body.classList.remove("sheet-open");
 }
 
 function showTab(tab) {
-  if (currentView !== "heute") showView("heute");
-  document.getElementById("inputSection").hidden = false;
-  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  if (tab === "photo") { startPhoto(); return; }
+  openSheet("inputSection");
+  document.querySelectorAll("#inputSection .tab").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
   document.getElementById("tabSearch").style.display = tab === "search" ? "" : "none";
   document.getElementById("tabFree").style.display = tab === "free" ? "" : "none";
   document.getElementById("tabDish").style.display = tab === "dish" ? "" : "none";
-  document.getElementById("tabPhoto").style.display = tab === "photo" ? "" : "none";
   if (tab === "dish") renderDishBuilder();
-  if (tab === "photo") updatePhotoButton();
+  if (tab === "search") renderCategoryChips(); // „⭐ Oft“ braucht die aktuelle Häufigkeit
 }
 
 // ---------- Sicherung: Daten als Datei speichern und wieder einlesen ----------
@@ -4217,11 +4349,22 @@ function setupListeners() {
 
   // Profil
   let noteTimer = null;
+  let goalTimer = null;
   const profileChanged = async e => {
     profile = readProfileForm();
-    updateCalculatedPreview(calculateTargetsFromProfile(profile));
     await saveProfile(profile);
+    if (e && e.target && e.target.id !== "healthNoteIn") {
+      // Ziele rechnen sich neu, sobald sich am Körper etwas ändert – ohne extra Knopf
+      targets = calculateTargetsFromProfile(profile);
+      updateCalculatedPreview(targets);
+      document.getElementById("tKcalIn").value = targets.kcal;
+      document.getElementById("tProtIn").value = targets.prot;
+      document.getElementById("tCO2In").value = targets.co2;
+      clearTimeout(goalTimer);
+      goalTimer = setTimeout(async () => { await saveSettings(targets); render(); }, 400);
+    }
     if (e && e.target && e.target.id === "healthNoteIn") {
+      renderProfileSummaries();
       saveAvoidListFromNote();
       renderNoteUnderstanding();
       // Rezepte und Vorschläge kurz nach dem Tippen neu berechnen
@@ -4247,6 +4390,7 @@ function setupListeners() {
   const restrictionsChanged = async () => {
     await saveProfile(profile);
     renderAvoidChips();
+    renderProfileSummaries();
     render();
     renderFoodList(document.getElementById("search").value);
     if (selectedFood) selectFood(selectedFood);
@@ -4261,18 +4405,6 @@ function setupListeners() {
     const id = chip.dataset.avoid;
     profile.avoid = profile.avoid.includes(id) ? profile.avoid.filter(x => x !== id) : [...profile.avoid, id];
     await restrictionsChanged();
-  });
-
-  document.getElementById("calcProfile").addEventListener("click", async () => {
-    profile = readProfileForm();
-    targets = calculateTargetsFromProfile(profile);
-    document.getElementById("tKcalIn").value = targets.kcal;
-    document.getElementById("tProtIn").value = targets.prot;
-    document.getElementById("tCO2In").value = targets.co2;
-    await saveProfile(profile);
-    await saveSettings(targets);
-    document.getElementById("calcNote").textContent = explainProfileCalculation(profile, targets);
-    render();
   });
 
   document.getElementById("prefGrid").addEventListener("click", async e => {
@@ -4301,14 +4433,26 @@ function setupListeners() {
     text.hidden = !text.hidden;
     e.currentTarget.setAttribute("aria-expanded", String(!text.hidden));
   });
-  document.getElementById("inputClose").addEventListener("click", () => {
-    document.getElementById("inputSection").hidden = true;
-    window.scrollTo({top: 0, behavior: "smooth"});
+  document.getElementById("inputClose").addEventListener("click", closeSheets);
+  document.getElementById("sheetShade").addEventListener("click", () => { if (!photoBusy) resetPhoto(); closeSheets(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheets(); });
+  // ⓘ in den Blättern: Erklärung auf- und zuklappen
+  document.addEventListener("click", e => {
+    const button = e.target.closest("[data-hint]");
+    const text = button && document.getElementById(button.dataset.hint);
+    if (!text) return;
+    text.hidden = !text.hidden;
+    button.setAttribute("aria-expanded", String(!text.hidden));
   });
+  document.getElementById("foodList").addEventListener("click", e => {
+    const go = e.target.closest("[data-tab-go]");
+    if (go) showTab(go.dataset.tabGo);
+  });
+  setupFabScroll();
   document.getElementById("mehrSection").addEventListener("click", e => {
     const item = e.target.closest("[data-mehr-go]");
     if (!item) return;
-    if (item.dataset.mehrGo === "gerichte") { showTab("dish"); document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    if (item.dataset.mehrGo === "gerichte") { showTab("dish"); return; }
     showView("einstellungen");
     const target = document.getElementById(item.dataset.mehrGo);
     if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
@@ -4326,14 +4470,8 @@ function setupListeners() {
   setupKochen();
   setupChat();
 
-  // Kamera-Knopf: Foto aufnehmen oder wählen, danach erkennt die KI es gleich
-  document.getElementById("fabCam").addEventListener("click", () => {
-    if (currentView !== "heute") showView("heute");
-    showTab("photo");
-    photoAuto = true;
-    document.getElementById("photoInput").click();
-    document.getElementById("inputSection").scrollIntoView({behavior: "smooth", block: "start"});
-  });
+  // Kamera-Knopf: Das Handy fragt „Kamera oder Fotos“, danach erkennt die KI gleich
+  document.getElementById("fabCam").addEventListener("click", startPhoto);
   let savedView = "heute";
   try { savedView = localStorage.getItem(VIEW_KEY) || "heute"; } catch (e) { /* Standard */ }
   showView(savedView);
@@ -4426,64 +4564,31 @@ function setupListeners() {
     }
   });
 
-  // Foto
-  document.getElementById("photoInput").addEventListener("change", e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    photoFile = file;
-    photoSuggestions = [];
-    document.getElementById("photoResult").style.display = "none";
-    updatePhotoButton();
-    const url = URL.createObjectURL(file);
-    document.getElementById("photoPreview").innerHTML = `<img src="${url}" alt="Ausgewähltes Essen">`;
-    const guess = rankFoods(FOODS, file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " "))[0];
-    document.getElementById("photoGuess").value = guess ? guess.n : "";
-    if (guess) document.getElementById("photoPortions").value = guess.g;
-    if (photoAuto && photoReady()) recognizePhoto();
-    photoAuto = false;
-  });
-  document.getElementById("photoGuess").addEventListener("change", e => {
-    const food = foodByName(e.target.value);
-    if (food) document.getElementById("photoPortions").value = food.g;
-  });
-  document.getElementById("photoRecognize").addEventListener("click", recognizePhoto);
-  document.getElementById("photoClear").addEventListener("click", resetPhoto);
-  document.getElementById("photoResult").addEventListener("input", e => {
-    const input = e.target.closest("[data-pr-grams]");
-    if (!input) return;
-    const item = photoSuggestions[parseInt(input.dataset.prGrams)];
-    if (item) item.grams = Math.max(0, parseFloat(input.value) || 0);
-    updatePhotoTotals();
-  });
-  document.getElementById("photoResult").addEventListener("change", e => {
-    const box = e.target.closest("[data-pr-check]");
-    if (!box) return;
-    const item = photoSuggestions[parseInt(box.dataset.prCheck)];
-    if (item) item.on = box.checked;
-    box.closest(".pr-item").classList.toggle("off", !box.checked);
-    updatePhotoTotals();
-  });
-  document.getElementById("photoResult").addEventListener("click", e => {
-    if (e.target.closest("#photoAddAll")) addPhotoSuggestions();
-    if (e.target.closest("#photoDiscard")) {
-      resetPhoto();
-      showToast("Foto verworfen – nichts eingetragen");
-    }
-  });
-  document.getElementById("addPhotoGuess").addEventListener("click", async () => {
-    const food = foodByName(document.getElementById("photoGuess").value);
-    if (!food) return;
-    const grams = parseFloat(document.getElementById("photoPortions").value) || food.g;
-    await addEntry({...scaleFood(food, grams), n: food.n + " (Foto bestätigt)", src: "foto"});
-  });
+  setupPhoto();
 
   // Tagesvorschläge
-  document.getElementById("balanceDay").addEventListener("click", () => {
-    balanceShown = true;
-    renderBalanceSuggestions();
-  });
-  document.getElementById("balanceSuggestions").addEventListener("click", async e => {
+  const balanceClick = async e => {
+    const shop = e.target.closest("[data-balance-shop]");
+    if (shop) {
+      const meal = currentSuggestions[parseInt(shop.dataset.balanceShop)];
+      if (!meal) return;
+      const added = addShopItems(meal.items.map(item => `${baseEntryName(item.n).replace(/,.*$/, "")}, ${item.u}`), meal.title);
+      showToast(added ? `🛒 ${added} ${added === 1 ? "Zutat" : "Zutaten"} auf der Einkaufsliste` : "Alles schon auf der Liste", added ? "einkauf" : null);
+      return;
+    }
     const button = e.target.closest(".add-suggestion");
+    const tile = e.target.closest("[data-tile]");
+    if (!button && tile) {
+      const i = parseInt(tile.dataset.tile);
+      balanceOpen = balanceOpen === i ? -1 : i;
+      document.querySelectorAll("#balanceSuggestions [data-tile]").forEach(t => {
+        const on = parseInt(t.dataset.tile) === balanceOpen;
+        t.classList.toggle("open", on);
+        t.setAttribute("aria-expanded", String(on));
+      });
+      renderBalanceDetail();
+      return;
+    }
     if (!button) return;
     const meal = currentSuggestions[parseInt(button.dataset.i)];
     if (!meal) return;
@@ -4491,6 +4596,11 @@ function setupListeners() {
     await saveDay(currentDate, entries);
     render();
     showToast(`✓ ${meal.title} eingetragen (${meal.items.length} Lebensmittel)`);
+  };
+  document.getElementById("balanceSuggestions").addEventListener("click", balanceClick);
+  document.getElementById("balanceDetail").addEventListener("click", balanceClick);
+  document.getElementById("balanceSuggestions").addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-tile]")) { e.preventDefault(); e.target.click(); }
   });
 
   // Neues entdecken
@@ -4524,6 +4634,7 @@ function setupListeners() {
         co2: parseInt(document.getElementById("tCO2In").value) || DEFAULT_TARGETS.co2
       };
       await saveSettings(targets);
+      updateCalculatedPreview(targets);
       render();
     });
   });

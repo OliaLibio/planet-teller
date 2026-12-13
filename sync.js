@@ -303,7 +303,6 @@ const PlanetSync = {
 
   // ---- Anzeige ----
   render() {
-    if (typeof updatePhotoButton === "function") updatePhotoButton(); // Fotoerkennung braucht die Anmeldung
     if (typeof updateCookHint === "function") updateCookHint();     // Rezeptvorschläge ebenso
     const box = document.getElementById("syncBox");
     const badge = document.getElementById("syncBadge");
@@ -338,7 +337,7 @@ const PlanetSync = {
       if (box.dataset.view === "login") return; // Formular nicht beim Tippen neu aufbauen
       box.dataset.view = "login";
       box.innerHTML = `
-        <div>Melde dich auf jedem Gerät einmal an. Danach siehst du überall dieselben Einträge. Deine Gesundheitsnotiz bleibt nur auf dem jeweiligen Gerät.</div>
+        <div>Auf jedem Gerät einmal anmelden – dann siehst du überall dieselben Einträge.</div>
         <form id="syncForm" class="sync-form" autocomplete="on">
           <input type="email" id="syncEmail" autocomplete="username" placeholder="E-Mail" required>
           <input type="password" id="syncPassword" autocomplete="current-password" placeholder="Passwort (mind. 8 Zeichen)" minlength="8" required>
@@ -352,7 +351,7 @@ const PlanetSync = {
     }
     box.dataset.view = "user";
     box.innerHTML = `
-      <div>Angemeldet als <strong>${escapeHtml(this.user.email || "")}</strong>. Einträge, Ziele, Profil und Vorlieben werden automatisch mit deinen anderen Geräten abgeglichen.</div>
+      <div>Angemeldet als <strong>${escapeHtml(this.user.email || "")}</strong>. Alles gleicht sich von selbst ab.</div>
       <div>${lastText ? `Zuletzt abgeglichen: ${escapeHtml(lastText)}` : "Noch nicht abgeglichen."}${pending ? ` · ${pending} Änderung(en) warten` : ""}</div>
       ${this.message ? `<div class="sync-message">${escapeHtml(this.message)}</div>` : ""}
       <div class="backup-row">
