@@ -422,6 +422,94 @@
   .recipe-adapt { font-size: 12.5px; color: var(--leaf); background: #e6efe5; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
   .recipe-caution { font-size: 12.5px; color: #7a5a12; margin: 6px 0; }
   .caution-tag { font-size: 10.5px; background: #f8efd4; color: #7a5a12; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+  /* Meiden & Vorlieben */
+  .mv-pill { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.3; background: #eef3f1; color: var(--ink-soft); border: 0; white-space: nowrap; }
+  .mv-pill.meiden { background: #fde8e6; color: #b3362f; }
+  .mv-pill.wenig { background: #fff2d6; color: #8a5a00; }
+  .mv-pill.gerne, .mv-pill.ok { background: #dcf5eb; color: #17664c; }
+  .mv-pill.gerne.soft { background: #f0f7f4; color: #2c5a4c; font-weight: 500; }
+  .mv-pill.swap { background: #e6eefc; color: #2f4f8a; }
+  .mv-pill.more { background: #eef3f1; color: var(--ink-soft); }
+  .mv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mv-empty { font-size: 13.5px; color: var(--ink-soft); }
+  .mv-card { display: block; width: 100%; text-align: left; margin-top: 12px; background: #fff; border: 2px solid var(--leaf); border-radius: 16px; padding: 12px 14px 14px; box-shadow: 0 1px 3px rgba(20,60,50,.08); cursor: pointer; font: inherit; color: var(--ink); }
+  .mv-card-h { display: flex; justify-content: space-between; align-items: center; font-size: 15.5px; font-weight: 700; margin-bottom: 10px; }
+  .mv-card-h span { color: var(--ink-faint); font-size: 20px; font-weight: 400; }
+  .mv-sheet .input-head { gap: 8px; }
+  .mv-sheet .sheet-title { flex: 1; }
+  .mv-back { width: 34px; height: 34px; border-radius: 999px; background: #e6efec; color: #4b6660; font-size: 22px; line-height: 1; display: grid; place-items: center; border: 0; padding: 0 0 3px; }
+  .mv-seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #e6efec; border-radius: 13px; padding: 3px; }
+  .mv-seg button { padding: 10px 4px; border-radius: 10px; font-size: 14.5px; font-weight: 700; color: #4b6660; background: none; border: 0; }
+  .mv-seg button.on.meiden { background: #d9443b; color: #fff; }
+  .mv-seg button.on.wenig { background: #f2b630; color: #4d3300; }
+  .mv-seg button.on.gerne { background: #1f8a63; color: #fff; }
+  .mv-hint { font-size: 13px; color: var(--ink-soft); margin: 7px 2px 12px; line-height: 1.45; }
+  .mv-search input { width: 100%; background: #fff; border: 1px solid #d3e3de; border-radius: 14px; font-size: 15px; padding: 12px 14px; font-family: inherit; color: var(--ink); }
+  .mv-results { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; }
+  .mv-results:empty { display: none; }
+  .mv-res { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1.5px solid #dfe9e5; border-radius: 12px; padding: 9px 12px; font-size: 14.5px; color: var(--ink); }
+  .mv-res span:nth-child(2) { flex: 1; }
+  .mv-res b { font-size: 15px; color: var(--leaf); }
+  .mv-start { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding: 12px 14px; border: 1.5px dashed #8cc7ad; border-radius: 14px; background: #f3faf6; }
+  .mv-start b { font-size: 14.5px; }
+  .mv-start p { font-size: 13px; color: var(--ink-soft); margin: 3px 0 0; line-height: 1.4; }
+  .mv-start .link-btn { flex: none; font-size: 14.5px; }
+  .mv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mv-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-height: 82px; padding: 10px 3px 8px; background: #fff; border: 1.5px solid #dfe9e5; border-radius: 14px; color: var(--ink); font-family: inherit; }
+  .mv-tile .mv-em { font-size: 25px; line-height: 1.1; }
+  .mv-tile .mv-lb { font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; }
+  .mv-tile small { font-size: 11px; color: inherit; opacity: .85; }
+  .mv-tile.s-meiden { background: #fde8e6; border-color: #d9443b; color: #8f2a24; }
+  .mv-tile.s-wenig { background: #fff2d6; border-color: #e0a21b; color: #6b4600; }
+  .mv-tile.s-gerne, .mv-tile.s-ok { background: #dcf5eb; border-color: #2e9e72; color: #17664c; }
+  .mv-tile.mixed { border-style: dashed; }
+  .mv-badge { position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(20,60,50,.2); font-size: 12px; display: grid; place-items: center; }
+  .mv-link { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 12px; padding: 12px 14px; background: #fff7e6; border: 1.5px solid #f0c66b; border-radius: 14px; font-size: 14px; color: #6b4600; font-family: inherit; }
+  .mv-link span { flex: 1; }
+  .mv-link.green { background: #eef8f3; border-color: #9fd3bb; color: #17664c; }
+  .mv-sub { font-size: 14px; font-weight: 700; margin: 16px 2px 8px; }
+  .mv-sub span { font-weight: 400; font-size: 12.5px; color: var(--ink-soft); }
+  .mv-menge { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; font-size: 14.5px; }
+  .mv-g { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: #6b4600; }
+  .mv-g input { width: 64px; padding: 6px 8px; border: 1.5px solid #e0a21b; border-radius: 9px; background: #fff7e6; font: 600 15px 'Inter', sans-serif; text-align: right; color: #6b4600; }
+  .mv-foot { font-size: 12.5px; color: var(--ink-soft); text-align: center; margin: 12px 0 0; }
+  .mv-done { width: 100%; margin-top: 16px; }
+  .mv-head { display: flex; gap: 12px; align-items: center; background: #fff; border: 2px solid #dfe9e5; border-radius: 16px; padding: 12px 14px; }
+  .mv-head.s-wenig { border-color: #e0a21b; }
+  .mv-head b { font-size: 16px; display: block; margin-bottom: 6px; }
+  .mv-em.big { font-size: 34px; }
+  .mv-rows { display: flex; flex-direction: column; background: #fff; border-radius: 16px; padding: 2px 12px; margin-top: 10px; }
+  .mv-rows:empty { display: none; }
+  .mv-row { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0; border-top: 1px solid #eef3f1; }
+  .mv-row:first-child { border-top: 0; }
+  .mv-rt { flex: 1; min-width: 0; }
+  .mv-rt b { display: block; font-size: 15px; }
+  .mv-rt small { display: block; font-size: 12px; color: var(--ink-soft); }
+  .mv-state { flex: none; width: 44px; height: 34px; border-radius: 999px; border: 1.5px solid #dfe9e5; background: #f4f8f6; font-size: 15px; color: var(--ink-faint); }
+  .mv-state.s-meiden { background: #fde8e6; border-color: #d9443b; }
+  .mv-state.s-wenig { background: #fff2d6; border-color: #e0a21b; }
+  .mv-state.s-ok { background: #dcf5eb; border-color: #2e9e72; color: #17664c; font-weight: 700; }
+  .mv-note { font-size: 12.5px; line-height: 1.45; color: #6b5a3a; background: #f6f0e4; border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; }
+  .mv-card-e { background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+  .mv-card-e > b { display: block; font-size: 15px; margin-bottom: 8px; }
+  .mv-toggle { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1.5px solid #dfe9e5; border-radius: 16px; padding: 12px 14px; font-family: inherit; color: var(--ink); }
+  .mv-toggle > span:nth-child(2) { flex: 1; }
+  .mv-toggle b { display: block; font-size: 15px; }
+  .mv-toggle small { display: block; font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; margin-top: 2px; }
+  .mv-toggle i { flex: none; width: 46px; height: 28px; border-radius: 999px; background: #d3e0dc; position: relative; transition: background .2s; }
+  .mv-toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+  .mv-toggle.on { border-color: #2e9e72; }
+  .mv-toggle.on i { background: #1f8a63; }
+  .mv-toggle.on i::after { transform: translateX(18px); }
+  .mv-safe { display: flex; gap: 10px; background: #dcf5eb; color: #17664c; border-radius: 14px; padding: 11px 14px; margin-top: 10px; font-size: 13.5px; line-height: 1.45; }
+  .mv-adapt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .mv-adapt small { flex-basis: 100%; font-size: 12px; color: var(--ink-soft); }
+  .mv-banner { font-size: 13px; line-height: 1.45; color: #2f4f8a; background: #e6eefc; border-radius: 12px; padding: 9px 12px; margin: 0 0 12px; }
+  .swap-in { font-weight: 600; color: #2f4f8a; }
+  .swap-tag { font-size: 10.5px; background: #e6eefc; color: #2f4f8a; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+  .adapt-tag { border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; background: #e6eefc; color: #2f4f8a; white-space: nowrap; }
+  .like-tag { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11.5px; font-weight: 600; background: #dcf5eb; color: #17664c; white-space: nowrap; margin-left: 4px; }
+  .food-item.fi-off { opacity: .55; }
   .avoid-strike { color: var(--ink-faint); text-decoration-color: #b0503a; }
   .recipe-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .recipe-list-item { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 14px; }
@@ -1064,13 +1152,12 @@
         <option value="6">6 Portionen</option>
         <option value="8">8 Portionen</option>
       </select></span></label>
-      <details class="row-more">
-        <summary class="row">Meiden<span id="noteSummary">nichts</span></summary>
-        <textarea id="healthNoteIn" placeholder="z. B. Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen."></textarea>
-        <div class="note-parsed" id="healthNoteParsed"></div>
-        <p class="grp-note">Die Notiz bleibt nur auf diesem Gerät.</p>
-      </details>
     </div>
+    <button type="button" class="mv-card" id="meidenCard">
+      <span class="mv-card-h">🍽️ Was ich meide &amp; mag <span aria-hidden="true">›</span></span>
+      <span class="mv-chips" id="meidenPills"></span>
+    </button>
+    <p class="grp-note">Gilt für alle Rezepte, Vorschläge, die Liste und die KI.</p>
   </div>
 
   <details class="settings" id="syncDetails" data-bereich="einstellungen" open>
@@ -1187,6 +1274,13 @@
   <div class="photo-shot" id="photoPreview"><button type="button" class="input-close on-photo" id="photoClose" aria-label="Schließen">✕</button></div>
   <div class="photo-body" id="photoResult"></div>
 </div>
+<div class="entry-sheet mv-sheet" id="meidenSheet" hidden role="dialog" aria-modal="true" aria-labelledby="meidenTitle">
+  <div class="sheet-top">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="input-head"><button type="button" class="mv-back" id="meidenBack" aria-label="Zurück" hidden>‹</button><h2 class="sheet-title" id="meidenTitle">Was verträgst du?</h2><button type="button" class="input-close" id="meidenClose" aria-label="Schließen">✕</button></div>
+  </div>
+  <div id="meidenBody"></div>
+</div>
 <input type="file" id="photoInput" accept="image/*" class="visually-hidden-file" tabindex="-1" aria-hidden="true">
 
 <div class="fabs" id="fabs">
@@ -1216,9 +1310,9 @@
   <button type="button" data-view-go="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" class="dot"/><circle cx="12" cy="12" r="1.7" class="dot"/><circle cx="19" cy="12" r="1.7" class="dot"/></svg>Mehr</button>
 </nav>
 
-<script src="./foods.js?v=32"></script>
+<script src="./foods.js?v=33"></script>
 <script src="./recipes.js?v=12"></script>
-<script src="./app.js?v=48"></script>
+<script src="./app.js?v=49"></script>
 <script src="./sync.js?v=13"></script>
 </body>
 </html>
