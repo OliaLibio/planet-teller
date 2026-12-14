@@ -120,6 +120,9 @@ const FOOD_ROWS = [
   ["Magerquark", "milch", 67, 12.7, 3.15, "150;1 Becher=250", "", "quark topfen", "joghurt"],
   ["Skyr", "milch", 60, 11.3, 3.15, "150", "", "", "joghurt"],
   ["Milch 1,5 %", "milch", 47.5, 3.5, 3.15, "1 Glas=200", "l", "kuhmilch fettarm", "milchdrink"],
+  // Laktosefrei: Nährwerte wie normale Milch bzw. Joghurt (die Laktose ist nur aufgespalten).
+  ["Laktosefreie Milch 1,5 %", "milch", 47, 3.4, 3.15, "1 Glas=200", "l", "laktosefrei minus l kuhmilch"],
+  ["Laktosefreier Joghurt 3,5 %", "milch", 63, 3.3, 3.15, "150;1 EL=15", "", "laktosefrei minus l joghurt natur"],
   ["Milch 3,5 %", "milch", 65, 3.5, 3.15, "1 Glas=200", "l", "kuhmilch vollmilch", "milchdrink"],
   ["Hartkäse (Gouda etc.)", "milch", 350, 23.3, 15, "1 Scheibe=30", "", "kaese gouda edamer schnittkaese", "kaese"],
   ["Hüttenkäse", "milch", 98, 11, 3.5, "100;1 Becher=200", "", "koerniger frischkaese cottage cheese"],
@@ -212,6 +215,10 @@ const FOOD_ROWS = [
   ["Reis (trocken)", "getreide", 350, 7, 4.45, "60", "", "basmati jasmin ungekocht"],
   ["Vollkornreis, gekocht", "getreide", 120, 2.6, 1.5, "150", "", "naturreis brauner reis"],
   ["Pasta (trocken)", "getreide", 355, 12.5, 1.57, "100", "G", "nudeln spaghetti ungekocht"],
+  // Glutenfreie Nudeln aus Mais und Reis: typische Packungswerte ~355 kcal und ~7 g Protein je 100 g trocken;
+  // gekocht etwa das 2,4-fache Gewicht. CO₂ wie Weizennudeln.
+  ["Glutenfreie Nudeln (trocken)", "getreide", 355, 7, 1.57, "100", "", "glutenfrei mais reis nudeln pasta spaghetti trocken ungekocht"],
+  ["Glutenfreie Nudeln, gekocht", "getreide", 148, 2.9, 0.7, "200", "", "glutenfrei mais reis nudeln pasta spaghetti"],
   ["Vollkornpasta, gekocht", "getreide", 140, 5.5, 0.7, "200", "G", "nudeln vollkornnudeln"],
   ["Couscous, gekocht", "getreide", 112, 3.8, 0.7, "150", "G", ""],
   ["Bulgur, gekocht", "getreide", 85, 3.1, 0.7, "150", "G", ""],
@@ -269,6 +276,9 @@ const FOOD_ROWS = [
   ["Champignons", "gemuese", 22, 3.1, 1, "150", "", "pilze"],
   ["Zwiebeln", "gemuese", 40, 1.1, 0.5, "1 Stück=80", "", "zwiebel"],
   ["Lauch", "gemuese", 30, 1.5, 0.5, "100", "", "porree"],
+  // Tausch-Zutaten für „Meiden & Vorlieben“ (FODMAP): nur das Grün der Frühlingszwiebel gilt als verträglich.
+  // Werte: USDA FoodData Central, Frühlingszwiebel roh (32 kcal, 1,8 g Protein je 100 g); CO₂ wie Lauch.
+  ["Frühlingszwiebel, nur das Grüne", "gemuese", 32, 1.8, 0.5, "20;1 EL=5", "", "lauchzwiebel fruehlingszwiebelgruen low fodmap"],
   ["Kürbis", "gemuese", 35, 1.1, 0.43, "200", "", "hokkaido butternut"],
   ["Rote Bete", "gemuese", 43, 1.6, 0.43, "150", "", "rote ruebe"],
   ["Fenchel", "gemuese", 31, 1.2, 0.53, "150", "", ""],
@@ -326,6 +336,8 @@ const FOOD_ROWS = [
   ["Chia-Samen", "nuesse", 485, 17, 1.5, "20;1 EL=10", "", "kerne samen chiasamen"],
   ["Leinsamen", "nuesse", 535, 18.5, 1.5, "20;1 EL=10", "", "kerne samen"],
   ["Olivenöl", "nuesse", 900, 0, 6, "1 EL=10;1 TL=4", "l", "oel"],
+  // Knoblauchöl: Öl, in dem Knoblauch gezogen hat – die FODMAPs gehen nicht ins Öl über (Monash). Werte wie Olivenöl.
+  ["Knoblauchöl", "nuesse", 900, 0, 6, "1 EL=10;1 TL=4", "l", "knoblauchoel infused oel low fodmap"],
   ["Erdnussbutter", "nuesse", 600, 25, 3.23, "20", "P", "erdnussmus"],
   ["Nussmischung", "nuesse", 620, 18, 1, "1 Handvoll=25", "N", "nuesse gemischt"],
   ["Studentenfutter", "nuesse", 480, 12, 1.2, "1 Handvoll=30", "NP", "nuesse rosinen trail mix"],

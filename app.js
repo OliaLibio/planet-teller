@@ -1171,9 +1171,7 @@ function fillProfileForm() {
   document.getElementById("planetModeIn").value = String(profile.planetMode);
   document.getElementById("sexIn").value = profile.sex === "m" ? "m" : "w";
   document.getElementById("dietIn").value = profile.diet || "alles";
-  document.getElementById("healthNoteIn").value = profile.healthNote || "";
   document.getElementById("kochPortionenIn").value = String(kochPortionen());
-  renderNoteUnderstanding();
   updateCalculatedPreview(targets);
   renderProfileSummaries();
 }
@@ -1183,11 +1181,8 @@ function renderProfileSummaries() {
   const allergies = ALLERGENS.filter(a => (profile.avoid || []).includes(a.id)).map(a => a.label);
   const avoid = document.getElementById("avoidSummary");
   if (avoid) avoid.textContent = allergies.length ? allergies.join(", ") : "keine";
-  const note = document.getElementById("noteSummary");
-  if (note) {
-    const a = avoidTerms();
-    note.textContent = a.meiden.length ? a.meiden.map(t => t.label).join(", ") : (a.vorsichtig.length ? "vorsichtig: " + a.vorsichtig.map(t => t.label).join(", ") : "nichts");
-  }
+  renderAvoidCard();
+  renderMeidenSheet();
 }
 
 function readProfileForm() {
@@ -1201,7 +1196,7 @@ function readProfileForm() {
     sex: document.getElementById("sexIn").value === "m" ? "m" : "w",
     diet: document.getElementById("dietIn").value || "alles",
     avoid: Array.isArray(profile.avoid) ? profile.avoid : [],
-    healthNote: document.getElementById("healthNoteIn").value.trim(),
+    healthNote: profile.healthNote || "", // alte Notiz, nur noch für die einmalige Übernahme
     kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 3,
     kpStand: 3
   };
@@ -1228,7 +1223,7 @@ function explainProfileCalculation(p, nextTargets) {
   const note = [];
   note.push(`Berechnet aus ${p.weight} kg, ${p.height} cm, ${p.age} Jahren und Aktivität.`);
   note.push(`Protein: ${p.proteinFactor.toString().replace(".", ",")} g pro kg Körpergewicht.`);
-  if (p.healthNote) note.push("Was du laut Notiz meidest, nimmt die App aus Rezepten und Vorschlägen.");
+  if (Object.keys(avoidState().items).length) note.push("Was du meidest, tauscht oder kürzt die App in Rezepten und Vorschlägen.");
   note.push(`Gespeichert: ${nextTargets.kcal} kcal, ${nextTargets.prot} g Protein, ${gCO2(nextTargets.co2)} g CO₂ pro Tag.`);
   return note.join(" ");
 }
@@ -1271,225 +1266,755 @@ function conflictText(reasons) {
   const parts = [];
   if (allergens.length) parts.push(`enthält ${allergens.join(", ")}`);
   parts.push(...diet);
-  if (avoid.length) parts.push(`laut deiner Notiz meiden: ${[...new Set(avoid)].join(", ")}`);
+  if (avoid.length) parts.push(`du meidest: ${[...new Set(avoid)].join(", ")}`);
   return parts.join(" · ");
 }
 
-// ---------- Meiden laut Gesundheitsnotiz ----------
-// Die Notiz wird nur hier auf dem Gerät gelesen (sie verlässt das Gerät nie).
-// Aus Sätzen wie „Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen.“ entstehen
-// zwei Listen: „meiden“ (Zutat fliegt aus Rezepten und Vorschlägen) und „vorsichtig“ (bleibt, mit Hinweis).
-// Ein Wort meint die ganze Familie: „Zwiebel“ trifft auch rote Zwiebel, Frühlingszwiebeln, Schalotten.
-const AVOID_FAMILIES = [
-  {label: "Zwiebeln", triggers: ["zwiebel", "schalotte"], words: ["zwiebel", "schalotte"]},
-  {label: "Knoblauch", triggers: ["knoblauch"], words: ["knoblauch"]},
-  {label: "Pilze", triggers: ["pilz", "champignon"], words: ["pilz", "champignon", "pfifferling", "shiitake", "seitling", "morchel", "truffel", "trueffel"]},
-  {label: "Lauch", triggers: ["lauch", "porree"], words: ["lauch", "porree"], exclude: ["knoblauch", "schnittlauch", "baerlauch"]},
-  {label: "Brot", triggers: ["brot"], words: ["brot", "broetchen", "toast", "baguette", "ciabatta", "semmel", "pita"], exclude: ["brotaufstrich"]},
-  {label: "Weizen", triggers: ["weizen"], words: ["weizen", "nudel", "spaghetti", "fusilli", "penne", "pasta", "couscous", "bulgur", "seitan", "brot", "broetchen", "toast", "baguette", "ciabatta", "croissant"]},
-  {label: "Kohl", triggers: ["kohl"], words: ["kohl", "brokkoli", "broccoli", "wirsing", "kraut"], exclude: ["kraeuter"]},
-  {label: "Hülsenfrüchte", triggers: ["huelsenfrucht", "huelsenfruecht"], groups: ["huelsen"]},
-  {label: "Milchprodukte", triggers: ["milch", "milchprodukt", "laktos", "lactos"], groups: ["milch"], words: ["milch"], exclude: ["kokosmilch", "hafermilch", "sojamilch", "mandelmilch", "reismilch"]},
-  {label: "Eier", triggers: ["ei", "eier"], groups: ["ei"], flag: "E"},
-  {label: "Fleisch", triggers: ["fleisch"], groups: ["fleisch"], flag: "T"},
-  {label: "Fisch", triggers: ["fisch"], groups: ["fisch"], flag: "F"},
-  {label: "Nüsse", triggers: ["nuss", "nuess"], groups: ["nuesse"], flag: "N"},
-  {label: "Äpfel", triggers: ["apfel", "aepfel"], words: ["apfel", "aepfel"]},
-  {label: "Scharfes", triggers: ["scharf", "chili"], words: ["chili", "peperoni", "sriracha", "harissa", "jalapeno"]},
-  {label: "Alkohol", triggers: ["alkohol"], words: ["wein", "bier", "sekt", "likoer", "schnaps"], exclude: ["weinbeere", "weintraube", "weinessig", "weinstein", "schwein"]},
-  {label: "Kaffee", triggers: ["kaffee"], words: ["kaffee", "espresso", "cappuccino", "latte"]}
+// ---------- Meiden & Vorlieben ----------
+// Was jemand meidet, nur in kleiner Menge verträgt oder gerne isst. Gespeichert in „mein-tag-meiden“
+// (wird mit den anderen Geräten abgeglichen):
+//   {v: 2, items: {"zwiebeln": {s: "meiden"}, "huelsen.kichererbsen": {s: "wenig", g: 42}, "beeren": {s: "gerne"}, …},
+//    fleischWeniger: true/false, geaendert, meiden: [...], vorsichtig: [...]}
+// meiden/vorsichtig sind die alte Form (Wörter) – damit ältere App-Versionen auf dem anderen Gerät weiter funktionieren.
+// Schlüssel: Gruppe („zwiebeln“), Sorte einer Gruppe („huelsen.linsen“), einzelnes Lebensmittel („f:mango“)
+// oder ein freies Wort aus der alten Notiz („w:mango“).
+// Geprüft wird mit Mustern auf dem Namen (ä→ae usw.); bei fertigen Gerichten auch auf ihren Suchwörtern.
+const AVOID_CATALOG = [
+  {id: "huelsen", label: "Hülsenfrüchte", emoji: "🫘", subs: [
+    {id: "bohnen", label: "Bohnen", hint: "Kidney, weiße, schwarze, Mung …", re: /bohne|kidney|borlotti|cannellini|azuki/,
+      not: /gruene bohne|prinzessbohne|brechbohne|buschbohne|stangenbohne|kaffeebohne|kakaobohne|vanilleschote|sojabohne|bohnenkraut/g},
+    {id: "erbsen", label: "Erbsen", hint: "getrocknet, Spalterbsen", re: /erbse/, not: /kichererbse|zuckererbse|erbsenschote/g},
+    {id: "kichererbsen", label: "Kichererbsen", hint: "aus der Dose, abgespült", re: /kichererbse|hummus|falafel/},
+    {id: "linsen", label: "Linsen", hint: "aus der Dose, abgespült", re: /linse/},
+    {id: "tofu", label: "Tofu, fest", hint: "nicht Seidentofu", re: /tofu/, not: /seidentofu/g},
+    {id: "sojasauce", label: "Sojasauce", hint: "2 EL", re: /sojasauce|sojasosse|tamari|shoyu/},
+    {id: "soja", label: "Soja sonst", hint: "Sojadrink, Seidentofu, Edamame", re: /soja|edamame|seidentofu|tempeh|veggie|vegane? ?(brat)?wurst|veganes hack/},
+    {id: "erdnuesse", label: "Erdnüsse", hint: "auch Erdnussbutter", re: /erdnuss|erdnuesse/},
+    {id: "lupinen", label: "Lupinen", extra: true, re: /lupine/},
+    {id: "gruenebohnen", label: "Grüne Bohnen", hint: "Prinzess-, Busch-, Stangenbohnen", extra: true, re: /gruene bohne|prinzessbohne|brechbohne|buschbohne|stangenbohne/},
+    {id: "zuckerschoten", label: "Zuckerschoten", extra: true, re: /zuckerschote|zuckererbse|kaiserschote|erbsenschote/}
+  ], core: ["bohnen", "erbsen", "kichererbsen", "linsen", "tofu", "sojasauce", "soja", "erdnuesse", "lupinen"],
+    skip: /seitan/},
+  {id: "zwiebeln", label: "Zwiebeln", emoji: "🧅", re: /zwiebel|schalotte/, skip: /nur das gruene/,
+    swap: {to: "Frühlingszwiebel, nur das Grüne", label: "Frühlingszwiebel (nur Grün)", from: "Zwiebel", short: "Frühlingszwiebel (nur Grün)", factor: 0.5}},
+  {id: "knoblauch", label: "Knoblauch", emoji: "🧄", re: /knoblauch/, skip: /knoblauchoel/,
+    swap: {to: "Knoblauchöl", label: "Knoblauchöl", from: "Knoblauch", short: "Knoblauchöl", factor: 1}},
+  {id: "weizen", label: "Weizen", emoji: "🌾", re: /weizen|nudel|spaghetti|pasta|penne|fusilli|lasagne|couscous|bulgur|griess|pelmeni|maultasche/,
+    not: /buchweizen/g, flag: "G", skip: /hafer|porridge|glutenfrei|sojasauce|sojasosse|tamari/,
+    swaps: [{when: /(pasta|nudel|spaghetti|penne|fusilli).*trocken|trocken.*(pasta|nudel)/, to: "Glutenfreie Nudeln (trocken)", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1},
+            {when: /pasta|nudel|spaghetti|penne|fusilli/, to: "Glutenfreie Nudeln, gekocht", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1}]},
+  {id: "brot", label: "Brot", emoji: "🍞", re: /brot|broetchen|toast|baguette|ciabatta|semmel|pita|wrap|tortilla|bagel|knaecke|croissant|brezel/,
+    not: /brotaufstrich|brotzeit/g},
+  {id: "milch", label: "Milch & Laktose", emoji: "🥛",
+    re: /milch|joghurt|quark|sahne|frischkaese|skyr|kefir|schmand|creme fraiche|mascarpone|ricotta|huettenkaese|pudding|kakao|latte macchiato|chai latte|caffe latte|milchkaffee|cappuccino|milchreis|eiscreme|speiseeis/,
+    not: /kokosmilch|hafermilch|mandelmilch|reismilch|sojamilch|cashewmilch|kokos ?drink|haferdrink|mandeldrink|reisdrink|sojadrink|erbsendrink|kakaonibs|kakaopulver|backkakao/g,
+    group: "milch", skip: /laktosefrei|parmesan|gouda|emmentaler|bergkaese|cheddar|pecorino|grana|hartkaese|mozzarella|feta|camembert|brie|halloumi|manchego|edamer|tilsiter|appenzeller|butterkaese|hirtenkaese|butter(?!milch)|ghee|vegan|hafermilch|haferdrink|sojadrink|sojajoghurt|mandeldrink|kokos/,
+    swaps: [{when: /joghurt/, to: "Laktosefreier Joghurt 3,5 %", label: "laktosefreier Joghurt", short: "laktosefreier Joghurt", factor: 1},
+            {when: /milch|drink/, to: "Laktosefreie Milch 1,5 %", label: "laktosefreie Milch", short: "laktosefreie Milch", factor: 1, liquid: true}]},
+  {id: "aepfel", label: "Äpfel & Birnen", emoji: "🍎", re: /apfel|aepfel|birne/, not: /granatapfel|apfelessig|erdapfel|gluehbirne/g},
+  {id: "steinobst", label: "Steinobst", emoji: "🍑", re: /kirsch|pflaume|zwetsch|aprikose|pfirsich|nektarine|mirabelle|reneklode/, not: /kirschtomate/g},
+  {id: "pilze", label: "Pilze", emoji: "🍄", re: /pilz|champignon|pfifferling|shiitake|seitling|morchel|trueffel|portobello/},
+  {id: "kohl", label: "Kohl", emoji: "🥦", re: /kohl|brokkoli|broccoli|wirsing|kraut|kimchi/, not: /kraeuter|kraut(?=er)|kohlenhydrat/g},
+  {id: "lauch", label: "Lauch", emoji: "🥬", re: /lauch|porree/, not: /knoblauch|schnittlauch|baerlauch/g,
+    swap: {to: "Frühlingszwiebel, nur das Grüne", label: "Frühlingszwiebel (nur Grün)", from: "Lauch", short: "Frühlingszwiebel (nur Grün)", factor: 0.5}},
+  {id: "honig", label: "Honig & Sirup", emoji: "🍯", re: /honig|agave|dicksaft|sirup/, not: /honigmelone|ahornsirup|reissirup/g,
+    swap: {to: "Ahornsirup", label: "Ahornsirup", from: "Honig", short: "Ahornsirup", factor: 1}},
+  {id: "nuesse", label: "Nüsse", emoji: "🥜", re: /nuss|nuesse|mandel|cashew|pistazie|pekan|macadamia/, not: /erdnuss|erdnuesse|muskatnuss|kokosnuss/g, flag: "N", skip: /erdnuss|erdnuesse/},
+  {id: "scharf", label: "Scharfes", emoji: "🌶️", re: /chili|peperoni|sriracha|harissa|jalapeno|sambal|scharf|cayenne|tabasco/},
+  {id: "beeren", label: "Beeren", emoji: "🫐", re: /beere|cranberr/, not: /weinbeere/g},
+  {id: "kaffee", label: "Kaffee", emoji: "☕", re: /kaffee|espresso|cappuccino|latte macchiato|flat white/},
+  // Ohne eigene Kachel – über die Suche oder aus der alten Notiz
+  {id: "eier", label: "Eier", emoji: "🥚", hidden: true, re: /(^| )eier?( |$|,)|eiweiss|omelett|ruehrei|spiegelei/, group: "ei", flag: "E"},
+  {id: "fleisch", label: "Fleisch", emoji: "🥩", hidden: true, group: "fleisch", flag: "T"},
+  {id: "fisch", label: "Fisch", emoji: "🐟", hidden: true, group: "fisch", flag: "F"},
+  {id: "alkohol", label: "Alkohol", emoji: "🍷", hidden: true, re: /wein|bier|(^| )sekt( |$|\/)|likoer|schnaps|prosecco/, not: /weinbeere|weintraube|weinessig|weinstein|schwein/g, skip: /alkoholfrei/}
 ];
-const AVOID_STOP = new Set(["meiden", "vermeiden", "weglassen", "keine", "kein", "ohne", "nicht", "vorsichtig", "testen", "probieren",
-  "erstmal", "gerade", "momentan", "weile", "bitte", "wieder", "darf", "essen", "esse", "trinken", "roh", "rohe", "frisch", "gekocht",
-  "fett", "fettig", "natur", "light", "sorte", "sorten", "menge", "mengen", "kleine", "grosse", "alle", "alles", "nur", "auch", "und", "oder"]);
+const AVOID_FAM = Object.fromEntries(AVOID_CATALOG.map(f => [f.id, f]));
+const AVOID_STATES = {
+  meiden: {emoji: "🚫", label: "meiden", rank: 3},
+  wenig: {emoji: "🟡", label: "wenig", rank: 2},
+  gerne: {emoji: "💚", label: "gerne", rank: 0},
+  ok: {emoji: "✓", label: "darf ich", rank: 0}
+};
+// Typische FODMAP-Gruppen für den Start. Mengen: Monash-Angaben für „low FODMAP“ je Mahlzeit
+// (Kichererbsen und Linsen aus der Dose, abgespült; fester Tofu; Sojasauce 2 EL) – nur Beispiele zum Abgleichen.
+const FODMAP_START = {
+  "huelsen.bohnen": {s: "meiden"}, "huelsen.erbsen": {s: "meiden"}, "huelsen.kichererbsen": {s: "wenig", g: 42},
+  "huelsen.linsen": {s: "wenig", g: 46}, "huelsen.tofu": {s: "wenig", g: 170}, "huelsen.sojasauce": {s: "wenig", g: 42},
+  "huelsen.soja": {s: "meiden"}, "huelsen.erdnuesse": {s: "ok"}, "huelsen.lupinen": {s: "meiden"},
+  zwiebeln: {s: "meiden"}, knoblauch: {s: "meiden"}, lauch: {s: "meiden"}, weizen: {s: "wenig"}, brot: {s: "wenig"},
+  milch: {s: "meiden"}, aepfel: {s: "meiden"}, steinobst: {s: "meiden"}, pilze: {s: "meiden"}, honig: {s: "meiden"}
+};
+const AVOID_KEY = "mein-tag-meiden";
 
-function avoidStem(word) {
+// Alle Prüfer in der Reihenfolge, in der sie greifen: bei Gruppen mit Sorten zählt die erste passende Sorte.
+const AVOID_MATCHERS = AVOID_CATALOG.flatMap(fam => fam.subs
+  ? fam.subs.map(sub => ({...sub, key: `${fam.id}.${sub.id}`, fam, sub: true, skip: fam.skip}))
+  : [{...fam, key: fam.id, fam, sub: false}]);
+
+function avoidTextOf(food, label) {
+  const parts = [];
+  if (food) parts.push(food.group === "gericht" ? (food.hay || food.nameNorm || normalizeSearchText(food.n)) : (food.nameNorm || normalizeSearchText(food.n)));
+  if (label) parts.push(normalizeSearchText(label));
+  return parts.join(" ");
+}
+
+function matcherHitsText(m, text, ignoreSkip) {
+  if (!m.re) return false;
+  if (!ignoreSkip && m.skip && m.skip.test(text)) return false;
+  const t = m.not ? text.replace(m.not, " ") : text;
+  return m.re.test(t);
+}
+
+function matcherHitsFood(m, food, text) {
+  const name = food ? (food.nameNorm || normalizeSearchText(food.n)) : text;
+  if (m.skip && m.skip.test(name)) return false;
+  if (food && m.group && food.group === m.group) return true;
+  if (food && m.flag && food.group !== "gericht" && String(food.flags || "").includes(m.flag)) return true;
+  if (food && m.flag && food.group === "gericht" && ["T", "F"].includes(m.flag) && String(food.flags || "").includes(m.flag)) return true;
+  return matcherHitsText(m, text, true);
+}
+
+// Welche Prüfer ein Lebensmittel trifft (je Gruppe höchstens einer)
+function avoidMatchersFor(food, label) {
+  const text = avoidTextOf(food, label);
+  const hits = [];
+  const seenFam = new Set();
+  AVOID_MATCHERS.forEach(m => {
+    if (seenFam.has(m.fam.id)) return;
+    if (matcherHitsFood(m, food, text)) { hits.push(m); seenFam.add(m.fam.id); }
+  });
+  // Hülsenfrüchte ohne passende Sorte (z. B. ein Gericht mit viel Hülsenfrüchten)
+  if (!seenFam.has("huelsen") && food && !AVOID_FAM.huelsen.skip.test(food.nameNorm || normalizeSearchText(food.n))) {
+    const share = food.group === "gericht" && typeof DISH_SHARES !== "undefined" && DISH_SHARES[food.n] ? (DISH_SHARES[food.n].huelsen || 0) : 0;
+    if (food.group === "huelsen" || share >= 0.15) hits.push({key: "huelsen.*", label: "Hülsenfrüchte", fam: AVOID_FAM.huelsen, sub: true, any: true});
+  }
+  return hits;
+}
+
+// ---- Gespeicherter Stand ----
+let avoidStateCache = {raw: undefined, note: undefined, state: null, version: 0};
+
+function avoidStemWord(word) {
   const w = normalizeSearchText(word);
   for (const end of ["en", "n", "e", "s"]) if (w.length > 4 && w.endsWith(end)) return w.slice(0, -end.length);
   return w;
 }
 
-function nameWords(text) {
-  return normalizeSearchText(text).split(/[^a-z0-9]+/).filter(Boolean).map(avoidStem);
+const AVOID_LEGACY = {zwiebeln: "zwiebeln", knoblauch: "knoblauch", pilze: "pilze", lauch: "lauch", brot: "brot", weizen: "weizen",
+  kohl: "kohl", huelsenfruechte: "huelsen", milchprodukte: "milch", eier: "eier", fleisch: "fleisch", fisch: "fisch", nuesse: "nuesse",
+  aepfel: "aepfel", scharfes: "scharf", alkohol: "alkohol", kaffee: "kaffee"};
+const AVOID_STOP = new Set(["meiden", "vermeiden", "weglassen", "keine", "kein", "ohne", "nicht", "vorsichtig", "testen", "probieren",
+  "erstmal", "gerade", "momentan", "weile", "bitte", "wieder", "darf", "essen", "esse", "trinken", "roh", "rohe", "frisch", "gekocht",
+  "fett", "fettig", "natur", "light", "sorte", "sorten", "menge", "mengen", "kleine", "grosse", "alle", "alles", "nur", "auch", "und", "oder"]);
+
+// Ein Wort (aus der alten Notiz oder Liste) → Schlüssel
+function avoidKeysForWord(word) {
+  const w = normalizeSearchText(word).trim();
+  if (w.length < 3 || AVOID_STOP.has(w)) return [];
+  if (AVOID_LEGACY[w]) return famKeys(AVOID_LEGACY[w]);
+  if (/^huelsenfr/.test(w)) return famKeys("huelsen");
+  if (/^milchprod|^laktos|^lactos/.test(w)) return ["milch"];
+  if (/^scharf|^chili/.test(w)) return ["scharf"];
+  const m = AVOID_MATCHERS.find(x => !x.fam.hidden && matcherHitsText(x, w)) || AVOID_MATCHERS.find(x => matcherHitsText(x, w));
+  if (m) return [m.key];
+  const stem = avoidStemWord(w);
+  if (stem.length < 4) return [];
+  return FOODS.some(f => f.nameNorm.includes(stem)) ? ["w:" + stem] : [];
 }
 
-function termHitsWord(term, w) {
-  if ((term.exclude || []).some(x => w.startsWith(x) || w.endsWith(x))) return false;
-  return term.words.some(s => s.length < 4 ? w === s : (w.startsWith(s) || w.endsWith(s)));
+function famKeys(famId) {
+  const fam = AVOID_FAM[famId];
+  return fam && fam.subs ? fam.core.map(id => `${famId}.${id}`) : [famId];
 }
 
-function termHitsText(term, text) {
-  return nameWords(text).some(w => termHitsWord(term, w));
-}
-
-function termHitsFood(term, food, label) {
-  if (!food) return label ? termHitsText(term, label) : false;
-  if ((term.groups || []).includes(food.group)) return true;
-  if (term.flag && String(food.flags || "").includes(term.flag)) return true;
-  if (termHitsText(term, food.n) || (label && termHitsText(term, label))) return true;
-  return Array.isArray(food.zutaten) && food.zutaten.some(z => termHitsText(term, z.n));
-}
-
-function termFromWord(word) {
-  const stem = avoidStem(word);
-  if (stem.length < 2 || AVOID_STOP.has(normalizeSearchText(word))) return null;
-  const family = AVOID_FAMILIES.find(f => f.triggers.some(raw => {
-    const t = avoidStem(raw);
-    return stem === t || (t.length >= 4 && stem.startsWith(t));
-  }));
-  if (family) {
-    return {key: family.label, label: family.label, words: (family.words || []).map(avoidStem), groups: family.groups, flag: family.flag,
-            exclude: (family.exclude || []).map(x => normalizeSearchText(x))};
-  }
-  if (stem.length < 4) return null;
-  // Sonst jedes Wort, das zu einem Lebensmittel der Liste passt („Mango“, „Bohnen“, „Paprika“)
-  const term = {key: stem, label: word.charAt(0).toUpperCase() + word.slice(1), words: [stem]};
-  return FOODS.some(f => termHitsText(term, f.n)) ? term : null;
-}
-
-// Liest die Notiz Satz für Satz. Ohne Signalwort gilt das Wort danach im selben Satz
-// („Brot und Nudeln vorsichtig testen“), sonst das davor, sonst „meiden“.
-// Was später in der Notiz steht, gilt („… Zwiebel darf ich wieder essen“ hebt das Meiden auf).
-function parseHealthNote(text) {
-  const state = new Map(); // key → {term, level}
-  const modeOf = part => {
-    const p = normalizeSearchText(part);
-    if (/vorsicht|testen|probier|wenig|ab und zu|langsam|wieder einfuehr|in kleinen/.test(p)) return "vorsichtig";
-    if (/meid|verzicht|weglass|weg lassen|\bkein|\bohne\b|\bnicht\b|streich|vertraegt|unvertraeg|\braus\b|\bstopp|\bnie\b/.test(p)) return "meiden";
-    if (/\bdarf\b|erlaubt|wieder|vertraeglich|geht gut|problemlos|kein problem/.test(p)) return "frei";
-    return null;
-  };
-  let carry = null;
-  String(text || "").split(/[.!?;\n]+/).forEach(sentence => {
-    const parts = sentence.split(/,|\bsowie\b/);
-    const modes = parts.map(modeOf);
-    parts.forEach((part, i) => {
-      const mode = modes[i] || modes.slice(i + 1).find(Boolean) || modes.slice(0, i).reverse().find(Boolean) || carry || "meiden";
-      (part.match(/[A-Za-zÄÖÜäöüß]+/g) || []).forEach(word => {
-        const term = termFromWord(word);
-        if (!term) return;
-        if (mode === "frei") state.delete(term.key);
-        else state.set(term.key, {term, level: mode});
-      });
-    });
-    const last = modes.filter(Boolean).pop();
-    carry = sentence.trim().endsWith(":") ? (last || carry) : null;
+// Alte Liste {meiden: [Wörter], vorsichtig: [Wörter]} oder die alte Notiz → neue Form
+function importLegacyAvoid(list, note) {
+  const items = {};
+  const put = (word, s) => avoidKeysForWord(word).forEach(key => {
+    items[key] = {s};
+    if (key.startsWith("w:")) items[key].label = word.charAt(0).toUpperCase() + word.slice(1);
   });
-  const meiden = [], vorsichtig = [];
-  state.forEach(({term, level}) => (level === "meiden" ? meiden : vorsichtig).push(term));
-  return {meiden, vorsichtig};
-}
-
-// Die erkannten Wörter (nicht die Notiz) liegen in „mein-tag-meiden“ und werden mit den anderen
-// Geräten abgeglichen: {meiden: ["Zwiebeln", …], vorsichtig: ["Brot"], geaendert: Zeitpunkt}.
-// Wer die Notiz zuletzt geändert hat – egal auf welchem Gerät –, bestimmt die Liste.
-const AVOID_KEY = "mein-tag-meiden";
-
-function readAvoidList() {
-  const v = readJson(AVOID_KEY, null);
-  return v && Array.isArray(v.meiden) ? v : null;
-}
-
-// Nach einer Änderung der Notiz: Liste neu schreiben (nur wenn sich etwas geändert hat)
-function saveAvoidListFromNote() {
-  const parsed = parseHealthNote((profile && profile.healthNote) || "");
-  const next = {meiden: parsed.meiden.map(t => t.label), vorsichtig: parsed.vorsichtig.map(t => t.label)};
-  const current = readAvoidList();
-  if (current && JSON.stringify([current.meiden, current.vorsichtig]) === JSON.stringify([next.meiden, next.vorsichtig])) return;
-  writeStoredValue(AVOID_KEY, JSON.stringify({...next, geaendert: Date.now()}));
-}
-
-let avoidCache = {raw: null, result: {meiden: [], vorsichtig: []}};
-function avoidTerms() {
-  const list = readAvoidList();
-  const raw = list ? JSON.stringify([list.meiden, list.vorsichtig]) : "note:" + ((profile && profile.healthNote) || "");
-  if (avoidCache.raw !== raw) {
-    const fromWords = words => words.map(termFromWord).filter(Boolean);
-    avoidCache = {raw, result: list
-      ? {meiden: fromWords(list.meiden), vorsichtig: fromWords(list.vorsichtig)}
-      : parseHealthNote((profile && profile.healthNote) || "")};
+  if (list) {
+    (list.meiden || []).forEach(w => put(w, "meiden"));
+    (list.vorsichtig || []).forEach(w => put(w, "wenig"));
+  } else if (note) {
+    String(note).split(/[.!?;\n]+/).forEach(sentence => {
+      const s = normalizeSearchText(sentence);
+      if (/\bdarf\b|erlaubt|vertraeglich|geht gut|kein problem/.test(s) && !/meid|kein |ohne/.test(s)) return;
+      const state = /vorsicht|testen|probier|wenig|ab und zu|kleine/.test(s) ? "wenig" : "meiden";
+      (sentence.match(/[A-Za-zÄÖÜäöüß]+/g) || []).forEach(word => put(word, state));
+    });
   }
-  return avoidCache.result;
+  return {v: 2, items, fleischWeniger: false};
+}
+
+function avoidState() {
+  const raw = readStoredValue(AVOID_KEY);
+  const note = (profile && profile.healthNote) || "";
+  if (avoidStateCache.raw === raw && avoidStateCache.note === note && avoidStateCache.state) return avoidStateCache.state;
+  let parsed = null;
+  try { parsed = raw ? JSON.parse(raw) : null; } catch (e) { parsed = null; }
+  let state;
+  if (parsed && parsed.v === 2 && parsed.items && typeof parsed.items === "object") {
+    state = {v: 2, items: parsed.items, fleischWeniger: !!parsed.fleischWeniger};
+  } else if (parsed && Array.isArray(parsed.meiden)) {
+    state = importLegacyAvoid(parsed, null);
+  } else {
+    state = importLegacyAvoid(null, note);
+  }
+  avoidStateCache = {raw, note, state, version: avoidStateCache.version + 1};
+  avoidFoodCache = new WeakMap();
+  return state;
+}
+
+function keyLabel(key, entry) {
+  if (key.startsWith("f:") || key.startsWith("w:")) return (entry && entry.label) || key.slice(2);
+  const [famId, subId] = key.split(".");
+  const fam = AVOID_FAM[famId];
+  if (!fam) return key;
+  if (!subId) return fam.label;
+  const sub = fam.subs.find(s => s.id === subId);
+  return sub ? sub.label : fam.label;
+}
+
+function writeAvoidState(state) {
+  const legacy = {meiden: [], vorsichtig: []};
+  Object.entries(state.items).forEach(([key, e]) => {
+    if (e.s === "meiden") legacy.meiden.push(keyLabel(key, e));
+    if (e.s === "wenig") legacy.vorsichtig.push(keyLabel(key, e));
+  });
+  const value = {v: 2, items: state.items, fleischWeniger: !!state.fleischWeniger, geaendert: Date.now(),
+                 meiden: [...new Set(legacy.meiden)], vorsichtig: [...new Set(legacy.vorsichtig)]};
+  writeStoredValue(AVOID_KEY, JSON.stringify(value));
 }
 
 function avoidKey() {
-  const a = avoidTerms();
-  return a.meiden.map(t => t.key).join(",") + "|" + a.vorsichtig.map(t => t.key).join(",");
+  const s = avoidState();
+  return JSON.stringify(s.items) + (s.fleischWeniger ? "|fw" : "");
 }
 
-// Welche Begriffe der Notiz ein Lebensmittel trifft
+function fleischWeniger() { return !!avoidState().fleischWeniger; }
+
+// Für die KI: nur die Liste (keine Notiz), Sorten mit Erklärung, 🟡 mit Höchstmenge
+function avoidListFor(s) {
+  return Object.entries(avoidState().items).filter(([, e]) => e.s === s).map(([key, e]) => {
+    const [famId, subId] = key.split(".");
+    const sub = subId && AVOID_FAM[famId] && AVOID_FAM[famId].subs.find(x => x.id === subId);
+    const name = keyLabel(key, e) + (sub ? ` (${AVOID_FAM[famId].label}${sub.hint && !/^\d/.test(sub.hint) ? ": " + sub.hint : ""})` : "");
+    return s === "wenig" && e.g ? `${name} bis ${e.g} g` : name;
+  });
+}
+
+// Zustand einer Sorte „huelsen.*“: die strengste gesetzte Sorte gilt als Vorsicht
+function anyLegumeState(items) {
+  const states = AVOID_FAM.huelsen.core.map(id => items[`huelsen.${id}`]).filter(Boolean).map(e => e.s);
+  return states.includes("meiden") || states.includes("wenig") ? {s: "wenig"} : null;
+}
+
+// Was gilt für ein Lebensmittel? {meiden: [Namen], wenig: [{label, g}], vorsichtig: [Text], gerne: [Namen], matchers}
+let avoidFoodCache = new WeakMap();
 function avoidHits(food, label) {
-  const a = avoidTerms();
-  return {
-    meiden: a.meiden.filter(t => termHitsFood(t, food, label)).map(t => t.label),
-    vorsichtig: a.vorsichtig.filter(t => termHitsFood(t, food, label)).map(t => t.label)
+  const state = avoidState();
+  const cacheable = food && !label;
+  if (cacheable && avoidFoodCache.has(food)) return avoidFoodCache.get(food);
+  const items = state.items;
+  const out = {meiden: [], wenig: [], vorsichtig: [], gerne: [], meidenMatchers: []};
+  const add = (entry, lbl, m) => {
+    if (!entry) return;
+    if (entry.s === "meiden") { out.meiden.push(lbl); if (m) out.meidenMatchers.push(m); }
+    else if (entry.s === "wenig") out.wenig.push({label: lbl, g: entry.g || null});
+    else if (entry.s === "gerne") out.gerne.push(lbl);
   };
+  const own = food && items["f:" + (food.nameNorm || normalizeFoodName(food.n))];
+  if (own) add(own, food.n, null);
+  else {
+    const texts = [avoidTextOf(food, label)];
+    if (food && Array.isArray(food.zutaten)) food.zutaten.forEach(z => texts.push(normalizeSearchText(z.n)));
+    const seen = new Set();
+    const consider = (f, l) => avoidMatchersFor(f, l).forEach(m => {
+      if (seen.has(m.key)) return;
+      seen.add(m.key);
+      if (m.any) add(anyLegumeState(items), "Hülsenfrüchte", null);
+      else add(items[m.key], m.label, m);
+    });
+    consider(food, label);
+    if (food && Array.isArray(food.zutaten)) food.zutaten.forEach(z => consider(foodByName(z.n) || {n: z.n, nameNorm: normalizeSearchText(z.n)}, null));
+    Object.entries(items).forEach(([key, e]) => {
+      if (!key.startsWith("w:")) return;
+      const stem = key.slice(2);
+      if (texts.some(t => t.includes(stem))) add(e, e.label || stem, {key, label: e.label || stem, re: new RegExp(stem), fam: {}});
+    });
+  }
+  out.meiden = [...new Set(out.meiden)];
+  out.gerne = [...new Set(out.gerne)];
+  out.vorsichtig = out.wenig.map(w => w.g ? `${w.label} bis ${w.g} g` : w.label);
+  // Bei fertigen Gerichten gilt die Grammzahl für die Zutat, nicht fürs ganze Gericht
+  if (food && (food.group === "gericht" || Array.isArray(food.zutaten))) out.wenig = out.wenig.map(w => ({...w, g: null}));
+  if (cacheable) avoidFoodCache.set(food, out);
+  return out;
 }
 
-// Rezept-Zutaten aufteilen: was bleibt, was laut Notiz rausfliegt, was „vorsichtig“ ist.
-// Macht das Rausgenommene mehr als ein Drittel des Gewichts aus, passt das Rezept gerade nicht.
-function adaptRecipeItems(items) {
-  const kept = [], removed = [], removedTerms = new Set(), cautionTerms = new Set();
+// Kleinste erlaubte Menge (g je Mahlzeit) oder null
+function wenigLimit(hits) {
+  const caps = hits.wenig.filter(w => w.g).map(w => w.g);
+  return caps.length ? Math.min(...caps) : null;
+}
+
+function shortFoodName(food) {
+  return food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+}
+
+// Tausch für eine gemiedene Zutat (z. B. Zwiebel → Frühlingszwiebel-Grün), nur wenn der Ersatz selbst passt
+function swapFor(matchers, food) {
+  const text = food.nameNorm || normalizeFoodName(food.n);
+  for (const m of matchers) {
+    const fam = m.fam || {};
+    const options = fam.swaps || (fam.swap ? [fam.swap] : []);
+    const opt = options.find(o => !o.when || o.when.test(text));
+    if (!opt) return null; // eine Gruppe ohne Tausch → Zutat fliegt raus
+    const target = foodByName(opt.to);
+    if (!target || avoidHits(target).meiden.length || foodConflicts(target).length) return null;
+    if (matchers.length > 1 && matchers.some(x => x !== m && !(x.fam && (x.fam.swap || x.fam.swaps)))) return null;
+    return {...opt, food: target};
+  }
+  return null;
+}
+
+// Rezept-Zutaten anpassen: erst tauschen, dann Menge kürzen (🟡), sonst weglassen.
+// Ausgeblendet wird ein Rezept nur, wenn die Hauptzutat fehlt oder mehr als ein Drittel wegfällt.
+function adaptRecipeItems(items, portions = 1, recipeName = "") {
+  const kept = [], removed = [], removedTerms = new Set(), cautionTerms = new Set(), swaps = [], reduced = [], gerne = new Set();
+  let removedMain = false;
+  // Hauptzutat = was vorne im Namen steht („Linsensuppe“, „Kichererbsen-Pilz-Salat mit Feta“ → Kichererbsen, Pilz)
+  const nameText = normalizeSearchText(recipeName).split(/ mit | und | in | auf |\(/)[0];
+  const per = Math.max(1, portions || 1);
   items.forEach(item => {
     const hits = avoidHits(item.food, item.label || item.anzeige);
-    if (hits.meiden.length) { removed.push(item); hits.meiden.forEach(t => removedTerms.add(t)); return; }
-    hits.vorsichtig.forEach(t => cautionTerms.add(t));
-    kept.push({...item, vorsichtig: hits.vorsichtig});
+    hits.gerne.forEach(g => gerne.add(g));
+    if (hits.meiden.length) {
+      const swap = swapFor(hits.meidenMatchers, item.food);
+      if (swap) {
+        const grams = Math.max(1, Math.round(item.grams * swap.factor));
+        kept.push({...item, food: swap.food, grams, label: swap.label, anzeige: swap.label, swapped: true, swapFrom: item.food.n});
+        const text = `${swap.from || shortFoodName(item.food)} → ${swap.label}`;
+        if (!swaps.includes(text)) swaps.push(text);
+        return;
+      }
+      removed.push(item);
+      hits.meiden.forEach(t => removedTerms.add(t));
+      if (nameText && hits.meidenMatchers.some(m => m.re && matcherHitsText(m, nameText))) removedMain = true;
+      return;
+    }
+    const limit = wenigLimit(hits);
+    let grams = item.grams;
+    if (limit && item.grams / per > limit + 0.5) {
+      grams = Math.round(limit * per);
+      reduced.push({label: shortFoodName(item.food), g: limit, from: Math.round(item.grams / per)});
+    }
+    hits.wenig.filter(w => !w.g).forEach(w => cautionTerms.add(w.label));
+    kept.push({...item, grams, vorsichtig: hits.vorsichtig, reduced: grams !== item.grams});
   });
   const total = items.reduce((s, x) => s + x.grams, 0) || 1;
   const removedGrams = removed.reduce((s, x) => s + x.grams, 0);
-  return {kept, removed, removedTerms: [...removedTerms], cautionTerms: [...cautionTerms],
-          unfit: removedGrams / total > 0.34 || !kept.length};
+  return {kept, removed, removedTerms: [...removedTerms], cautionTerms: [...cautionTerms], swaps, reduced, gerne: [...gerne],
+          removedShare: removedGrams / total,
+          changed: removed.length + swaps.length + reduced.length > 0,
+          unfit: removedMain || removedGrams / total > 0.34 || !kept.length};
 }
 
-// In Schritten die rausgenommenen Zutaten durchstreichen (Text wird vorher maskiert).
-function strikeAvoided(stepHtml) {
-  const terms = avoidTerms().meiden;
-  if (!terms.length) return stepHtml;
+// In Schritten Gemiedenes durchstreichen und den Tausch dazuschreiben (Text wird vorher maskiert).
+function strikeAvoided(stepHtml, adapt) {
+  const items = avoidState().items;
+  const active = AVOID_MATCHERS.filter(m => m.re && items[m.key] && items[m.key].s === "meiden");
+  const words = Object.entries(items).filter(([k, e]) => k.startsWith("w:") && e.s === "meiden").map(([k]) => k.slice(2));
+  if (!active.length && !words.length) return stepHtml;
+  let prev = "";
   return stepHtml.replace(/[A-Za-zÄÖÜäöüß]+/g, word => {
-    const w = avoidStem(word);
-    return terms.some(t => t.words && t.words.length && termHitsWord(t, w)) ? `<s class="avoid-strike">${word}</s>` : word;
+    const w = normalizeSearchText(word);
+    const pair = prev ? `${prev} ${w}` : w;
+    prev = w;
+    const m = active.find(x => matcherHitsText(x, w) && matcherHitsText(x, pair));
+    if (!m && !words.some(s => w.includes(s))) return word;
+    const fam = m && m.fam;
+    const opts = fam ? (fam.swaps || (fam.swap ? [fam.swap] : [])) : [];
+    const opt = opts.find(o => !o.when || o.when.test(w + " trocken") || o.when.test(w));
+    const swapped = opt && adapt && adapt.swaps.some(s => s.endsWith(opt.label));
+    return `<s class="avoid-strike">${word}</s>` + (swapped ? ` <b class="swap-in">${escapeHtml(opt.short)}</b>` : "");
   });
 }
 
 function adaptNoteHtml(adapt) {
+  const pills = [];
+  adapt.reduced.forEach(r => pills.push(`<span class="mv-pill wenig">🟡 ${escapeHtml(r.label)}: ${r.g} g statt ${r.from} g</span>`));
+  adapt.swaps.forEach(s => pills.push(`<span class="mv-pill swap">🔄 ${escapeHtml(s)}</span>`));
+  if (adapt.removed.length && !adapt.unfit) pills.push(`<span class="mv-pill meiden">🚫 ohne ${escapeHtml(adapt.removedTerms.join(", "))}</span>`);
+  adapt.cautionTerms.forEach(t => pills.push(`<span class="mv-pill wenig">🟡 ${escapeHtml(t)}: wenig</span>`));
   const parts = [];
-  if (adapt.unfit) parts.push(`<p class="recipe-warn">Passt gerade nicht zu deiner Notiz: Hauptzutat ${escapeHtml(adapt.removedTerms.join(", "))}.</p>`);
-  else if (adapt.removed.length) parts.push(`<p class="recipe-adapt">Für dich angepasst: ohne ${escapeHtml(adapt.removedTerms.join(", "))} (laut deiner Notiz). Durchgestrichenes in den Schritten einfach weglassen – die Werte sind schon ohne gerechnet.</p>`);
-  if (adapt.cautionTerms.length) parts.push(`<p class="recipe-caution">Vorsichtig testen: ${escapeHtml(adapt.cautionTerms.join(", "))}.</p>`);
+  if (adapt.unfit) parts.push(`<p class="recipe-warn">Passt eigentlich nicht: Hauptzutat ${escapeHtml(adapt.removedTerms.join(", "))} meidest du. Hier nur angepasst gezeigt.</p>`);
+  if (pills.length) parts.push(`<div class="mv-adapt">${pills.join("")}<small>pro Portion · Werte schon angepasst</small></div>`);
   return parts.join("");
 }
 
+function recipeAdapt(recipe, name) {
+  return adaptRecipeItems(recipeItems(recipe), recipe.portionen, name || "");
+}
+
+function recipeNameOf(recipe) {
+  return typeof RECIPES === "undefined" ? "" : (Object.keys(RECIPES).find(n => RECIPES[n] === recipe) || "");
+}
+
 function recipeFits(recipe) {
-  if (adaptRecipeItems(recipeItems(recipe)).unfit) return false;
+  if (recipeAdapt(recipe, recipeNameOf(recipe)).unfit) return false;
   // Ernährungsweise und Allergien: z. B. keine Fisch- oder Fleischrezepte für Vegetarier
   return !recipeItems(recipe).some(({food}) => food && foodConflicts(food).some(r => !r.startsWith("meiden: ")));
 }
 
-// Anzeige unter der Notiz: was die App verstanden hat
-function renderNoteUnderstanding() {
-  const box = document.getElementById("healthNoteParsed");
+// Allergien/Ernährungsweise passen, nur die Hauptzutat wird gemieden (fürs Sicherheitsnetz)
+function recipeFitsDiet(recipe) {
+  return !recipeItems(recipe).some(({food}) => food && foodConflicts(food).some(r => !r.startsWith("meiden: ")));
+}
+
+// ---- Ändern ----
+function avoidEntryState(items, key) {
+  const fam = AVOID_FAM[key];
+  if (fam && fam.subs) {
+    const states = fam.subs.filter(s => !s.extra || items[`${key}.${s.id}`]).map(s => items[`${key}.${s.id}`]).map(e => e ? e.s : "");
+    const set = states.filter(Boolean);
+    if (!set.length) return {s: "", mixed: false};
+    const strict = set.sort((a, b) => AVOID_STATES[b].rank - AVOID_STATES[a].rank)[0];
+    const uniform = states.every(s => s === states[0]);
+    return {s: strict, mixed: !uniform};
+  }
+  const e = items[key];
+  return {s: e ? e.s : "", g: e && e.g, mixed: false};
+}
+
+function setAvoidKey(key, mode) {
+  const state = avoidState();
+  const items = {...state.items};
+  const fam = AVOID_FAM[key];
+  if (fam && fam.subs) {
+    const keys = famKeys(key);
+    const all = keys.every(k => items[k] && items[k].s === mode);
+    keys.forEach(k => {
+      if (all) delete items[k];
+      else items[k] = mode === "wenig" && items[k] && items[k].s === "wenig" ? items[k] : {s: mode};
+    });
+  } else if (items[key] && items[key].s === mode) {
+    delete items[key];
+  } else {
+    const prev = items[key] || {};
+    items[key] = {s: mode};
+    if (mode === "wenig" && prev.g) items[key].g = prev.g;
+    if (prev.label) items[key].label = prev.label;
+  }
+  saveAvoidItems(items, state.fleischWeniger);
+}
+
+function saveAvoidItems(items, fw) {
+  writeAvoidState({items, fleischWeniger: !!fw});
+  avoidChanged();
+}
+
+let avoidRenderTimer = null;
+function avoidChanged() {
+  renderAvoidCard();
+  renderMeidenSheet();
+  clearTimeout(avoidRenderTimer);
+  avoidRenderTimer = setTimeout(() => {
+    render();
+    renderFoodList(document.getElementById("search").value);
+    renderSavedRecipes();
+    if (kochMood) renderMoodList();
+    if (selectedFood) selectFood(selectedFood);
+  }, 250);
+}
+
+// ---- Profil-Karte „Was ich meide & mag“ ----
+function avoidSummaryPills(limit = 8) {
+  const items = avoidState().items;
+  const pills = [];
+  const famDone = new Set();
+  Object.entries(items).forEach(([key, e]) => {
+    const famId = key.split(".")[0];
+    const fam = AVOID_FAM[famId];
+    if (fam && fam.subs) {
+      if (!famDone.has(famId)) {
+        famDone.add(famId);
+        const agg = avoidEntryState(items, famId);
+        if (agg.s === "meiden" || !agg.mixed) pills.push({s: agg.s, text: fam.label});
+        if (!agg.mixed) return;
+      }
+      if (e.s === "meiden" || e.s === "ok") return; // steckt in „🚫 Hülsenfrüchte“
+    }
+    pills.push({s: e.s, text: keyLabel(key, e) + (e.s === "wenig" && e.g ? ` · ${e.g} g` : "")});
+  });
+  const order = {meiden: 0, wenig: 1, gerne: 2, ok: 3};
+  const all = pills.filter(p => p.s !== "ok").sort((a, b) => order[a.s] - order[b.s]);
+  // von jeder Art etwas zeigen (🚫, 🟡, 💚), damit nicht nur Rotes zu sehen ist
+  const per = Math.max(2, Math.floor(limit / new Set(all.map(p => p.s)).size));
+  const shown = [];
+  ["meiden", "wenig", "gerne"].forEach(s => shown.push(...all.filter(p => p.s === s).slice(0, per)));
+  return {shown, more: Math.max(0, all.length - shown.length)};
+}
+
+function renderAvoidCard() {
+  const box = document.getElementById("meidenPills");
   if (!box) return;
-  const a = avoidTerms();
-  const note = (profile && profile.healthNote) || "";
-  const parsed = parseHealthNote(note);
-  const differs = JSON.stringify([parsed.meiden.map(t => t.label), parsed.vorsichtig.map(t => t.label)]) !==
-                  JSON.stringify([a.meiden.map(t => t.label), a.vorsichtig.map(t => t.label)]);
-  const otherDevice = differs ? '<br><span class="note-small">Zuletzt auf deinem anderen Gerät geändert. Tippst du hier in die Notiz, gilt wieder diese Notiz.</span>' : "";
-  if (!note.trim() && !a.meiden.length && !a.vorsichtig.length) {
-    box.innerHTML = 'Die App liest hier, was du meiden willst. Beispiel: <em>„Meiden: Zwiebel, Knoblauch, Pilze. Brot vorsichtig testen.“</em>';
+  const {shown, more} = avoidSummaryPills(9);
+  box.innerHTML = shown.length
+    ? shown.map(p => `<span class="mv-pill ${p.s}">${AVOID_STATES[p.s].emoji} ${escapeHtml(p.text)}</span>`).join("") + (more ? `<span class="mv-pill more">+${more}</span>` : "")
+    : '<span class="mv-empty">Noch nichts eingestellt – antippen, um Gruppen auszuwählen.</span>';
+  if (fleischWeniger()) box.innerHTML += '<span class="mv-pill gerne">🥩 Fleisch reduzieren</span>';
+}
+
+// ---- Blatt „Was verträgst du?“ ----
+let meidenView = "auswahl"; // auswahl · detail:<famId> · essen
+let meidenMode = "meiden";
+let meidenQuery = "";
+
+function openMeiden(view = "auswahl") {
+  meidenView = view;
+  meidenQuery = "";
+  openSheet("meidenSheet");
+  renderMeidenSheet();
+}
+
+function stateClass(s) { return s ? `s-${s}` : ""; }
+
+function renderMeidenSheet() {
+  const sheet = document.getElementById("meidenSheet");
+  const body = document.getElementById("meidenBody");
+  if (!sheet || !body || sheet.hidden) return;
+  const items = avoidState().items;
+  const title = document.getElementById("meidenTitle");
+  const back = document.getElementById("meidenBack");
+  back.hidden = meidenView === "auswahl";
+  if (meidenView.startsWith("detail:")) {
+    const fam = AVOID_FAM[meidenView.slice(7)];
+    title.textContent = fam.label;
+    body.innerHTML = meidenDetailHtml(fam, items);
     return;
   }
-  if (!a.meiden.length && !a.vorsichtig.length) {
-    box.innerHTML = "Darin habe ich keine Lebensmittel zum Meiden erkannt. Schreib z. B. <em>„Meiden: Zwiebel, Knoblauch“</em>.";
+  if (meidenView === "essen") {
+    title.textContent = "Was ich essen kann";
+    body.innerHTML = meidenEssenHtml(items);
     return;
   }
-  const chips = (list, cls) => list.map(t => `<span class="note-chip ${cls}">${escapeHtml(t.label)}</span>`).join("");
-  box.innerHTML = "Die App hat verstanden: " +
-    (a.meiden.length ? `<span class="note-level">meiden</span> ${chips(a.meiden, "avoid")} ` : "") +
-    (a.vorsichtig.length ? `<span class="note-level">vorsichtig testen</span> ${chips(a.vorsichtig, "caution")}` : "") +
-    '<br><span class="note-small">Gemiedenes wird aus Rezepten genommen und nicht mehr vorgeschlagen. Zum Aufheben das Wort löschen oder „… darf ich wieder essen“ schreiben. ' +
-    'Nur diese Wörter (nicht die Notiz) werden mit deinem anderen Gerät abgeglichen und den KI-Rezepten mitgegeben.</span>' + otherDevice;
+  title.textContent = "Was verträgst du?";
+  const focused = document.activeElement && document.activeElement.id === "mvSearch";
+  const resultsOnly = focused && body.querySelector("#mvResults");
+  if (resultsOnly) { body.querySelector("#mvResults").innerHTML = meidenSearchHtml(items); refreshMeidenTiles(body, items); return; }
+  body.innerHTML = meidenAuswahlHtml(items);
+}
+
+function meidenSegHtml() {
+  return `<div class="mv-seg" role="group" aria-label="Was tippst du an?">
+    ${["meiden", "wenig", "gerne"].map(m => `<button type="button" class="${meidenMode === m ? "on " + m : ""}" data-mv-mode="${m}" aria-pressed="${meidenMode === m}">${AVOID_STATES[m].emoji} ${m === "meiden" ? "Meiden" : m === "wenig" ? "Wenig" : "Gerne"}</button>`).join("")}
+  </div>`;
+}
+
+function meidenTileHtml(fam, items) {
+  const st = avoidEntryState(items, fam.id);
+  const small = st.mixed ? "gemischt" : st.s === "wenig" && st.g ? `bis ${st.g} g` : "";
+  return `<button type="button" class="mv-tile ${stateClass(st.s)}${st.mixed ? " mixed" : ""}" data-mv-key="${fam.id}" aria-pressed="${!!st.s}">
+    ${st.s ? `<span class="mv-badge">${AVOID_STATES[st.s].emoji}</span>` : ""}
+    <span class="mv-em" aria-hidden="true">${fam.emoji}</span><span class="mv-lb">${escapeHtml(fam.label)}</span>${small ? `<small>${small}</small>` : ""}
+  </button>`;
+}
+
+function refreshMeidenTiles(body, items) {
+  const grid = body.querySelector(".mv-grid");
+  if (grid) grid.innerHTML = AVOID_CATALOG.filter(f => !f.hidden).map(f => meidenTileHtml(f, items)).join("");
+  const own = body.querySelector("#mvOwn");
+  if (own) own.innerHTML = meidenOwnHtml(items);
+}
+
+function meidenSearchHtml(items) {
+  const q = normalizeSearchText(meidenQuery).trim();
+  if (q.length < 2) return "";
+  const rows = [];
+  AVOID_MATCHERS.forEach(m => {
+    const famLabel = normalizeSearchText(m.fam.label);
+    if (normalizeSearchText(m.label).includes(q) || (!m.sub && famLabel.includes(q)) || matcherHitsText(m, q)) {
+      rows.push({key: m.sub ? m.key : m.fam.id, label: m.sub ? `${m.label} (${m.fam.label})` : m.label, emoji: m.fam.emoji});
+    }
+  });
+  const foods = FOODS.filter(f => f.group !== "gericht" && f.nameNorm.includes(q))
+    .sort((a, b) => a.nameNorm.indexOf(q) - b.nameNorm.indexOf(q) || a.n.length - b.n.length).slice(0, 6);
+  foods.forEach(f => rows.push({key: "f:" + f.nameNorm, label: f.n, emoji: foodEmoji(f.n, f.group), food: f}));
+  if (!rows.length) return '<p class="mv-hint">Nichts gefunden.</p>';
+  return rows.slice(0, 9).map(r => {
+    const e = items[r.key];
+    const s = e ? e.s : (AVOID_FAM[r.key] ? avoidEntryState(items, r.key).s : "");
+    return `<button type="button" class="mv-res ${stateClass(s)}" data-mv-key="${escapeHtml(r.key)}" data-mv-label="${escapeHtml(r.label)}">
+      <span aria-hidden="true">${r.emoji}</span><span>${escapeHtml(r.label)}</span><b>${s ? AVOID_STATES[s].emoji : "+"}</b></button>`;
+  }).join("");
+}
+
+// Eingestelltes ohne eigene Kachel (einzelne Lebensmittel, Eier, Fleisch …) und 🟡-Mengen
+function meidenOwnHtml(items) {
+  const own = Object.entries(items).filter(([key]) => {
+    const famId = key.split(".")[0];
+    return key.startsWith("f:") || key.startsWith("w:") || (AVOID_FAM[famId] && AVOID_FAM[famId].hidden);
+  });
+  const mengen = Object.entries(items).filter(([key, e]) => e.s === "wenig" && !key.includes("."));
+  let html = "";
+  if (own.length) {
+    html += `<div class="mv-sub">Einzeln eingestellt</div><div class="mv-chips">${own.map(([key, e]) =>
+      `<button type="button" class="mv-pill ${e.s}" data-mv-remove="${escapeHtml(key)}" aria-label="${escapeHtml(keyLabel(key, e))} entfernen">${AVOID_STATES[e.s].emoji} ${escapeHtml(keyLabel(key, e))} ✕</button>`).join("")}</div>`;
+  }
+  if (mengen.length) {
+    html += `<div class="mv-sub">🟡 Deine Mengen <span>pro Mahlzeit, leer = nur wenig</span></div>` + mengen.map(([key, e]) =>
+      `<label class="mv-menge"><span>${escapeHtml(keyLabel(key, e))}</span><span class="mv-g"><input type="number" inputmode="numeric" min="1" max="999" data-mv-gram="${escapeHtml(key)}" value="${e.g || ""}" placeholder="–" aria-label="Gramm für ${escapeHtml(keyLabel(key, e))}"> g</span></label>`).join("");
+  }
+  return html;
+}
+
+function meidenAuswahlHtml(items) {
+  const legumes = AVOID_FAM.huelsen.subs.filter(s => !s.extra).length;
+  return `${meidenSegHtml()}
+    <p class="mv-hint">Erst oben wählen, dann unten antippen.</p>
+    <div class="mv-search"><input type="search" id="mvSearch" placeholder="🔍 Einzelnes suchen: Mango, Avocado …" value="${escapeHtml(meidenQuery)}" autocomplete="off" enterkeyhint="search"></div>
+    <div class="mv-results" id="mvResults">${meidenSearchHtml(items)}</div>
+    <div class="mv-start"><div><b>🌿 FODMAP-Start</b><p>Markiert die typischen Gruppen. Danach stellst du jede nach deiner FODMAP-App ein – auch mit Menge.</p></div><button type="button" class="link-btn" data-mv-fodmap>Starten</button></div>
+    <div class="mv-grid">${AVOID_CATALOG.filter(f => !f.hidden).map(f => meidenTileHtml(f, items)).join("")}</div>
+    <button type="button" class="mv-link" data-mv-view="detail:huelsen">🫘 <span><b>Hülsenfrüchte:</b> ${legumes} Sorten · mit Mengen einstellen</span> ›</button>
+    <div id="mvOwn">${meidenOwnHtml(items)}</div>
+    <p class="mv-foot">Noch einmal antippen hebt es auf.</p>
+    <button type="button" class="mv-link green" data-mv-view="essen">✅ <span><b>Was ich essen kann</b> · und Fleisch reduzieren</span> ›</button>
+    <button type="button" class="btn mv-done" data-mv-close>Fertig</button>`;
+}
+
+function meidenDetailHtml(fam, items) {
+  const count = {meiden: 0, wenig: 0, ok: 0, gerne: 0};
+  fam.subs.forEach(s => { const e = items[`${fam.id}.${s.id}`]; if (e) count[e.s]++; });
+  const row = s => {
+    const key = `${fam.id}.${s.id}`;
+    const e = items[key];
+    const st = e ? e.s : "";
+    const pill = st ? AVOID_STATES[st].emoji : "·";
+    return `<div class="mv-row">
+      <div class="mv-rt"><b>${escapeHtml(s.label)}</b>${s.hint ? `<small>${escapeHtml(s.hint)}</small>` : ""}</div>
+      ${st === "wenig" ? `<span class="mv-g"><input type="number" inputmode="numeric" min="1" max="999" data-mv-gram="${key}" value="${e.g || ""}" placeholder="–" aria-label="Gramm für ${escapeHtml(s.label)}"> g</span>` : ""}
+      <button type="button" class="mv-state ${stateClass(st)}" data-mv-cycle="${key}" aria-label="${escapeHtml(s.label)}: ${st ? AVOID_STATES[st].label : "offen"}">${pill}</button>
+    </div>`;
+  };
+  return `<div class="mv-head ${count.meiden || count.wenig ? "s-wenig" : ""}">
+      <span class="mv-em big" aria-hidden="true">${fam.emoji}</span>
+      <div><b>${escapeHtml(fam.label)}</b><div class="mv-chips">
+        <span class="mv-pill meiden">🚫 ${count.meiden}</span><span class="mv-pill wenig">🟡 ${count.wenig} mit Menge</span><span class="mv-pill ok">✓ ${count.ok}</span>
+      </div></div>
+    </div>
+    <p class="mv-hint">Antippen: 🚫 ganz meiden · 🟡 bis zu einer Menge · ✓ darf ich. Die Grammzahl trägst du aus deiner FODMAP-App ein.</p>
+    <div class="mv-rows">${fam.subs.filter(s => !s.extra).map(row).join("")}</div>
+    <p class="mv-note">Beispielwerte – bitte mit deiner FODMAP-App abgleichen. Lupinen, grüne Bohnen und Zuckerschoten stellst du genauso ein.</p>
+    <div class="mv-rows">${fam.subs.filter(s => s.extra).map(row).join("")}</div>
+    <button type="button" class="btn mv-done" data-mv-view="auswahl">Fertig</button>`;
+}
+
+const GROUP_ORDER_EDIBLE = ["ei", "fisch", "huelsen", "milch", "fleisch", "getreide", "gemuese", "obst"];
+// „Was ich essen kann“: aus allem, was nicht gemieden wird – Gerne und Häufiges zuerst
+function edibleChips(filter, limit) {
+  const seen = new Set();
+  const list = FOODS.filter(f => f.group !== "gericht" && filter(f) && !foodConflicts(f).length && !/trocken|pulver|mehl|oel\b|öl\b/i.test(f.n))
+    .map(f => ({f, h: avoidHits(f)}))
+    .sort((a, b) => (b.h.gerne.length - a.h.gerne.length) || ((freqMap[b.f.n] || 0) - (freqMap[a.f.n] || 0)) ||
+      (a.h.wenig.length - b.h.wenig.length) || (a.f.co2 - b.f.co2));
+  // abwechselnd aus den Gruppen ziehen (Eier, Fisch, Hülsenfrüchte … statt nur einer Sorte)
+  const byGroup = {};
+  list.forEach(x => (byGroup[x.f.group] = byGroup[x.f.group] || []).push(x));
+  const groups = Object.keys(byGroup).sort((a, b) => (GROUP_ORDER_EDIBLE.indexOf(a) + 99) % 99 - (GROUP_ORDER_EDIBLE.indexOf(b) + 99) % 99);
+  const mixed = [];
+  for (let i = 0; mixed.length < list.length; i++) groups.forEach(g => { if (byGroup[g][i]) mixed.push(byGroup[g][i]); });
+  const out = [];
+  for (const {f, h} of mixed) {
+    const word = shortFoodName(f).split(" ")[0];
+    if (seen.has(word)) continue;
+    seen.add(word);
+    const limitG = wenigLimit(h);
+    out.push({f, s: h.gerne.length ? "gerne" : h.wenig.length ? "wenig" : "ok", g: limitG});
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function meidenEssenHtml(items) {
+  const fw = fleischWeniger();
+  const chip = c => `<span class="mv-pill ${c.s === "ok" ? "gerne soft" : c.s}">${c.s === "gerne" ? "💚 " : c.s === "wenig" ? "🟡 " : ""}${escapeHtml(shortFoodName(c.f))}${c.g ? ` · ${c.g} g` : ""}</span>`;
+  const proteinFilter = f => (["huelsen", "ei", "fisch", "milch"].includes(f.group) || (!fw && f.group === "fleisch")) && f.p100 >= 7;
+  const cards = [
+    {t: "💪 Eiweiß", list: edibleChips(proteinFilter, 12)},
+    {t: "🍚 Sattmacher", list: edibleChips(f => f.group === "getreide", 10)},
+    {t: "🥕 Gemüse & Obst", list: edibleChips(f => ["gemuese", "obst"].includes(f.group), 14)}
+  ];
+  if (fw) cards[0].list.sort((a, b) => ({ei: 0, fisch: 0, huelsen: 1}[a.f.group] ?? 2) - ({ei: 0, fisch: 0, huelsen: 1}[b.f.group] ?? 2));
+  return cards.map(c => `<div class="mv-card-e"><b>${c.t}</b><div class="mv-chips">${c.list.length ? c.list.map(chip).join("") : '<span class="mv-empty">Gerade nichts – lockere eine Gruppe.</span>'}</div></div>`).join("") +
+    `<button type="button" class="mv-toggle${fw ? " on" : ""}" data-mv-fleisch aria-pressed="${fw}">
+      <span class="mv-em" aria-hidden="true">🥩</span><span><b>Fleisch reduzieren</b><small>Vorschläge holen das Eiweiß dann zuerst aus Eiern, Fisch und Tofu.</small></span><i aria-hidden="true"></i>
+    </button>
+    <div class="mv-safe">🛟 <span><b>Sicherheitsnetz:</b> Passen nur noch wenige Rezepte, zeigt die App sie angepasst statt eine leere Liste.</span></div>
+    <p class="mv-foot">Die Liste entsteht aus deiner Auswahl: Gemiedenes fehlt, 🟡 steht mit Menge da, 💚 kommt zuerst.</p>
+    <button type="button" class="btn mv-done" data-mv-view="auswahl">Fertig</button>`;
+}
+
+function cycleAvoidKey(key) {
+  const state = avoidState();
+  const items = {...state.items};
+  const order = ["", "meiden", "wenig", "ok"];
+  const cur = items[key] ? items[key].s : "";
+  const next = order[(order.indexOf(cur) + 1) % order.length] || "";
+  if (!next) delete items[key];
+  else items[key] = next === "wenig" && items[key] && items[key].g ? {s: next, g: items[key].g} : {s: next};
+  saveAvoidItems(items, state.fleischWeniger);
+}
+
+function setupMeiden() {
+  const sheet = document.getElementById("meidenSheet");
+  if (!sheet) return;
+  document.getElementById("meidenCard").addEventListener("click", () => openMeiden("auswahl"));
+  document.getElementById("meidenClose").addEventListener("click", closeSheets);
+  document.getElementById("meidenBack").addEventListener("click", () => { meidenView = "auswahl"; renderMeidenSheet(); sheet.scrollTop = 0; });
+  sheet.addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t || !sheet.contains(t)) return;
+    if (t.dataset.mvMode) { meidenMode = t.dataset.mvMode; sheet.querySelectorAll("[data-mv-mode]").forEach(b => { const on = b.dataset.mvMode === meidenMode; b.className = on ? "on " + meidenMode : ""; b.setAttribute("aria-pressed", on); }); return; }
+    if (t.dataset.mvKey) {
+      const key = t.dataset.mvKey;
+      if (key.startsWith("f:")) {
+        const state = avoidState();
+        const items = {...state.items};
+        if (items[key] && items[key].s === meidenMode) delete items[key];
+        else items[key] = {s: meidenMode, label: t.dataset.mvLabel || key.slice(2), ...(items[key] && items[key].g && meidenMode === "wenig" ? {g: items[key].g} : {})};
+        saveAvoidItems(items, state.fleischWeniger);
+      } else setAvoidKey(key, meidenMode);
+      return;
+    }
+    if (t.dataset.mvRemove) { const state = avoidState(); const items = {...state.items}; delete items[t.dataset.mvRemove]; saveAvoidItems(items, state.fleischWeniger); return; }
+    if (t.dataset.mvCycle) { cycleAvoidKey(t.dataset.mvCycle); return; }
+    if (t.dataset.mvView) { meidenView = t.dataset.mvView; renderMeidenSheet(); sheet.scrollTop = 0; return; }
+    if (t.hasAttribute("data-mv-close")) { closeSheets(); return; }
+    if (t.hasAttribute("data-mv-fleisch")) { const state = avoidState(); saveAvoidItems({...state.items}, !state.fleischWeniger); return; }
+    if (t.hasAttribute("data-mv-fodmap")) {
+      const state = avoidState();
+      saveAvoidItems({...FODMAP_START, ...state.items}, state.fleischWeniger); // Eigenes bleibt, nur Fehlendes kommt dazu
+      showToast("🌿 FODMAP-Gruppen markiert – jetzt mit deiner App abgleichen.", "");
+    }
+  });
+  sheet.addEventListener("input", e => {
+    if (e.target.id === "mvSearch") { meidenQuery = e.target.value; document.getElementById("mvResults").innerHTML = meidenSearchHtml(avoidState().items); }
+  });
+  sheet.addEventListener("change", e => {
+    const key = e.target.dataset && e.target.dataset.mvGram;
+    if (!key) return;
+    const state = avoidState();
+    const items = {...state.items};
+    const g = Math.round(parseFloat(e.target.value));
+    items[key] = {...(items[key] || {}), s: "wenig"};
+    if (g > 0) items[key].g = Math.min(999, g); else delete items[key].g;
+    saveAvoidItems(items, state.fleischWeniger);
+  });
 }
 
 
@@ -1506,6 +2031,7 @@ function weeklyTargetFor(group) {
   if (group.id === "fleisch" && targets.co2 <= 1800) amount *= 0.55;
   if (group.id === "milch" && targets.co2 <= 1800) amount *= 0.75;
   if (group.id === "huelsen" && !prefs.includes("fleisch")) amount *= 1.25;
+  if (group.id === "fleisch" && fleischWeniger()) amount *= 0.5;
   return Math.round(amount / 10) * 10;
 }
 
@@ -1830,6 +2356,9 @@ function renderFoodList(query) {
     const rest = localPool.filter(f => !frequent.includes(f));
     list = [...frequent, ...rest];
   }
+  // Gemiedenes steht unten (nach „Oft gegessen“)
+  const avoided = f => avoidHits(f).meiden.length > 0;
+  list = [...list.slice(0, frequentCount), ...list.slice(frequentCount).filter(f => !avoided(f)), ...list.slice(frequentCount).filter(avoided)];
   currentList = list.slice(0, 80);
   const div = document.getElementById("foodList");
   if (!currentList.length) {
@@ -1838,12 +2367,16 @@ function renderFoodList(query) {
   }
   const row = (f, i) => {
     const conflicts = foodConflicts(f);
-    const caution = conflicts.length ? [] : avoidHits(f).vorsichtig;
+    const hits = avoidHits(f);
+    const off = hits.meiden.length > 0;
     const badges = [];
     if (conflicts.length) {
-      const label = conflicts.some(c => c.startsWith("meiden: ")) ? "meiden" : conflicts.some(c => !/^(nicht|enthält)/.test(c)) ? "Allergie" : conflicts[0];
+      const label = off ? "🚫 meidest du" : conflicts.some(c => !/^(nicht|enthält)/.test(c)) ? "Allergie" : conflicts[0];
       badges.push(`<span class="warn-tag" title="${escapeHtml(conflictText(conflicts))}">${escapeHtml(label)}</span>`);
-    } else if (caution.length) badges.push(`<span class="warn-tag soft" title="laut deiner Notiz vorsichtig: ${escapeHtml(caution.join(", "))}">vorsichtig</span>`);
+    } else if (hits.wenig.length) {
+      const lim = wenigLimit(hits);
+      badges.push(`<span class="warn-tag soft" title="für dich nur wenig: ${escapeHtml(hits.vorsichtig.join(", "))}">🟡 ${lim ? `bis ${lim} g` : "wenig"}</span>`);
+    } else if (hits.gerne.length) badges.push('<span class="like-tag" title="magst du">💚</span>');
     if (f.src === "online") badges.push(`<span class="food-source">${f.saved ? "gemerkt" : "online"}</span>`);
     if (f.src === "eigen") badges.push('<span class="food-source">eigen</span>');
     if (f.src === "rezept") badges.push('<span class="food-source">mein Gericht</span>');
@@ -1851,7 +2384,7 @@ function renderFoodList(query) {
     if (heavy) badges.push('<span class="food-source heavy">viel CO₂</span>');
     const grams = f.co2 * f.g;
     return `
-    <div class="food-item" data-i="${i}">
+    <div class="food-item${off ? " fi-off" : ""}" data-i="${i}">
       <span class="fi-em" aria-hidden="true">${foodEmoji(f.n, f.group)}</span>
       <div class="fi-text">
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
@@ -2075,10 +2608,13 @@ function selectFood(food) {
   document.getElementById("portionUnit").textContent = food.liquid ? "ml getrunken" : "Gramm gegessen";
   const conflicts = foodConflicts(food);
   const warn = document.getElementById("portionWarn");
-  const caution = avoidHits(food).vorsichtig;
+  const hits = avoidHits(food);
+  const limit = wenigLimit(hits);
+  if (!conflicts.length && limit && food.g > limit) document.getElementById("portionGrams").value = limit;
   warn.textContent = conflicts.length ? `Achtung: ${conflictText(conflicts)}. Bitte prüfe im Zweifel die Packung.`
-    : caution.length ? `Laut deiner Notiz vorsichtig testen: ${caution.join(", ")}. Vielleicht erst eine kleine Menge?` : "";
-  warn.style.display = conflicts.length || caution.length ? "" : "none";
+    : limit ? `🟡 Für dich bis ${limit} g pro Mahlzeit (${hits.wenig.map(w => w.label).join(", ")}).`
+    : hits.wenig.length ? `🟡 Für dich nur wenig: ${hits.vorsichtig.join(", ")}. Lieber eine kleine Menge.` : "";
+  warn.style.display = conflicts.length || hits.wenig.length ? "" : "none";
 
   const chips = food.portions.map(p => `<button type="button" class="pref-chip" data-grams="${p.g}">${escapeHtml(p.short)}</button>`);
   chips.push('<button type="button" class="pref-chip" data-factor="0.5">halbe Menge</button>');
@@ -2812,21 +3348,23 @@ function per100Text(k, p, c, grams) {
 function recipeHtml(name) {
   const recipe = recipeFor(name);
   if (!recipe) return "";
-  const adapt = adaptRecipeItems(recipeItems(recipe));
+  const adapt = recipeAdapt(recipe, name);
   const items = adapt.kept;
   const t = dishTotals(items);
   const n = recipe.portionen;
   const kp = kochPortionen();
   const factor = kp / n;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(items)});
-  const line = ({food, grams, label, vorsichtig}) => {
+  const line = ({food, grams, label, vorsichtig, reduced, swapped}) => {
     const amount = `${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
+    if (reduced) return `${amount} ${escapeHtml(shortFoodName(food))} <span class="caution-tag">🟡 gekürzt</span>`;
+    if (swapped) return `${amount} ${escapeHtml(label)} <span class="swap-tag">🔄 getauscht</span>`;
     // Steht im Rezept nur eine Menge („1 Zehe“, „1½ EL“), den Namen der Zutat ergänzen.
     const onlyAmount = label && /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim());
     const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
     const scaledLabel = scaleLabel(label, factor);
     const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
-    const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : "";
+    const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : "";
     return (label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`) + caution;
   };
   const saved = isRecipeSaved(name);
@@ -2839,7 +3377,7 @@ function recipeHtml(name) {
       <div class="recipe-head">Zutaten</div>
       <ul class="recipe-ing">${items.map(item => `<li>${line(item)}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
-      <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
+      <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), adapt)}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
       <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
@@ -2934,11 +3472,13 @@ function renderPantryChips() {
 function recipeStats(name) {
   const recipe = recipeFor(name);
   if (!recipe) return null;
-  const items = adaptRecipeItems(recipeItems(recipe)).kept;
+  const adapt = recipeAdapt(recipe, name);
+  const items = adapt.kept;
   const t = dishTotals(items);
   const n = recipe.portionen || 1;
   const minutes = parseInt(recipe.zeit) || 30;
-  return {name, recipe, items, minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / t.g : 0, est: t.est};
+  return {name, recipe, items, adapt, meat: items.some(({food}) => food.group === "fleisch"),
+          minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / t.g : 0, est: t.est};
 }
 
 function pantryHits(stats, pantry) {
@@ -2952,7 +3492,22 @@ function pantryHits(stats, pantry) {
 function moodRecipes(mood) {
   if (typeof RECIPES === "undefined") return [];
   const pantry = pantryList();
-  const all = Object.keys(RECIPES).filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
+  let all = Object.keys(RECIPES).filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
+  // Sicherheitsnetz: passen nur noch wenige, die am wenigsten veränderten angepasst dazunehmen
+  if (all.length < 8 && Object.keys(avoidState().items).length) {
+    const extra = Object.keys(RECIPES).filter(n => !recipeFits(RECIPES[n]) && recipeFitsDiet(RECIPES[n])).map(recipeStats)
+      .filter(r => r && r.items.length).sort((a, b) => a.adapt.removedShare - b.adapt.removedShare).slice(0, 8 - all.length);
+    all = all.concat(extra.map(r => ({...r, safety: true})));
+  }
+  const sorted = moodSort(mood, all, pantry);
+  // Fleisch reduzieren: Fleischrezepte nach hinten; bei „Alle“ kommt zuerst, was du gerne isst
+  const liked = mood === "alle" || !MOODS[mood] ? sorted.filter(r => r.adapt.gerne.length) : [];
+  const rest = sorted.filter(r => !liked.includes(r));
+  const ordered = [...liked, ...rest];
+  return fleischWeniger() ? [...ordered.filter(r => !r.meat), ...ordered.filter(r => r.meat)] : ordered;
+}
+
+function moodSort(mood, all, pantry) {
   const byCO2 = (a, b) => a.c - b.c;
   switch (mood) {
     case "schnell": return all.filter(r => r.minutes <= 20).sort((a, b) => a.minutes - b.minutes || byCO2(a, b));
@@ -3010,7 +3565,9 @@ function recipeCardHtml(name, stats) {
   const tofuHint = twin && twin.meat === name && recipeFits(RECIPES[twin.tofu]);
   const pill = `<span class="co2-pill ${heavy ? "bad" : co2Class(r.perKg)}"${r.est ? ' title="CO₂ geschätzt"' : ""}>${r.est ? "≈" : ""}${co2Amount(r.c)} CO₂</span>`;
   const tags = heavy ? `<span class="heavy-tag">Viel CO₂ · ${escapeHtml(heavy)}</span>` : "";
-  const hint = tofuHint ? '<span class="tofu-tag">🌱 auch mit Tofu</span>' : "";
+  const hint = (tofuHint ? '<span class="tofu-tag">🌱 auch mit Tofu</span>' : "") +
+    (r.safety ? '<span class="adapt-tag">🛟 stark angepasst</span>' : r.adapt && r.adapt.changed ? '<span class="adapt-tag">🔄 angepasst</span>' : "") +
+    (r.adapt && r.adapt.gerne.length ? '<span class="like-tag">💚 magst du</span>' : "");
   const [c1, c2] = THUMB_COLORS[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % THUMB_COLORS.length];
   const open = openRecipeCard === name;
   const food = foodByName(name);
@@ -3035,7 +3592,8 @@ function renderMoodList() {
   if (!box || !kochMood) return;
   const list = moodRecipes(kochMood);
   const mood = MOODS[kochMood];
-  const note = mood.note ? `<p class="mood-note">${escapeHtml(mood.note)}</p>` : "";
+  const note = (mood.note ? `<p class="mood-note">${escapeHtml(mood.note)}</p>` : "") +
+    (Object.keys(avoidState().items).length ? '<p class="mv-banner">🔄 Erst tauschen, dann Menge kürzen – ausgeblendet wird ein Rezept nur, wenn nichts davon hilft.</p>' : "");
   box.innerHTML = note + (list.length
     ? list.map(r => recipeCardHtml(r.name, r)).join("")
     : `<div class="shop-empty"><b>🤔</b>${kochMood === "reste" ? "Zu deinem Vorrat passt noch kein Rezept. Trag ihn bei „Kochen“ ein oder frag die KI." : "Hier passt gerade kein Rezept zu deinen Angaben."}</div>`);
@@ -3083,9 +3641,9 @@ function recipeToShop(name) {
   const texts = r.items.filter(({food}) => !/gewuerze|wasser|salz|pfeffer/.test(normalizeSearchText(food.n))).filter(({food, label}) => {
     const t = normalizeSearchText(`${food.n} ${label || ""}`);
     return !pantry.some(w => t.includes(w));
-  }).map(({food, grams, label}) => {
+  }).map(({food, grams, label, reduced, swapped}) => {
     const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
-    if (!label) return `${shortName}, ${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
+    if (!label || reduced || swapped) return `${shortName}, ${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
     const scaled = scaleLabel(label, factor);
     return /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim()) ? `${shortName}, ${scaled}` : scaled;
   });
@@ -3309,7 +3867,7 @@ function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
   const factor = kochPortionen() / recipe.portionen;
-  dishItems = adaptRecipeItems(recipeItems(recipe)).kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
+  dishItems = recipeAdapt(recipe, name).kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
   document.getElementById("dishPortions").value = kochPortionen();
@@ -3480,8 +4038,11 @@ function cookContext() {
     tagesziele: {kcal: targets.kcal, protein_g: targets.prot, co2_g: targets.co2},
     ernaehrungsweise: diets[profile.diet] || "isst alles",
     meiden_allergien: (profile.avoid || []).map(id => (ALLERGENS.find(a => a.id === id) || {}).label).filter(Boolean),
-    meiden_streng_auch_alle_sorten: avoidTerms().meiden.map(t => t.label),
-    nur_vorsichtig_kleine_menge: avoidTerms().vorsichtig.map(t => t.label),
+    meiden_streng_auch_alle_sorten: avoidListFor("meiden"),
+    nur_wenig_hoechstens_pro_mahlzeit: avoidListFor("wenig"),
+    vertraegt_gut: avoidListFor("ok"),
+    isst_gerne: avoidListFor("gerne"),
+    fleisch_reduzieren: fleischWeniger(),
     vorlieben: prefs.map(groupLabel),
     luecken_diese_woche: gaps,
     zuletzt_oft_gegessen: often
@@ -3517,7 +4078,7 @@ function prepareCookRecipe(raw) {
   });
   const portionen = Math.max(1, Math.round(num(raw.portionen) || 2));
   const titel = String(raw.titel || "Rezept");
-  const adapt = adaptRecipeItems(items); // laut Gesundheitsnotiz Gemiedenes rausnehmen
+  const adapt = adaptRecipeItems(items, portionen, titel); // Gemiedenes tauschen, kürzen oder rausnehmen
   const kept = adapt.kept.length ? adapt.kept : items;
   const recipe = {id: raw.id, datum: raw.datum, titel, warum: String(raw.warum || ""), zeit: Math.round(num(raw.zeit_minuten)),
                   portionen, items: kept, adapt, schritte: (raw.schritte || []).map(String), dish: buildDish(titel, kept, portionen)};
@@ -3587,9 +4148,9 @@ function cookCardHtml(r, withDelete) {
       ${r.warum ? `<div>${escapeHtml(r.warum)}</div>` : ""}
       ${r.adapt ? adaptNoteHtml(r.adapt) : ""}
       <div class="recipe-head">Zutaten</div>
-      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">vorsichtig</span>' : ""}</li>`).join("")}</ul>
+      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
-      <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step))}</li>`).join("")}</ol>
+      <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), r.adapt)}</li>`).join("")}</ol>
       <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
       <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
@@ -3965,9 +4526,16 @@ function roundPortion(food, grams) {
 function buildMealSuggestion(meal, factor) {
   const foods = meal.items.map(([name, grams]) => ({food: foodByName(name), grams}));
   if (foods.some(item => !item.food || foodConflicts(item.food).length)) return null;
-  const items = foods.map(({food, grams}) => scaleFood(food, roundPortion(food, grams * factor)));
+  // 🟡 Mengen aus „Meiden & Vorlieben“ einhalten
+  const items = foods.map(({food, grams}) => {
+    const limit = wenigLimit(avoidHits(food));
+    const g = roundPortion(food, grams * factor);
+    return scaleFood(food, limit && g > limit ? Math.max(5, Math.floor(limit / 5) * 5) : g);
+  });
+  const gerne = foods.filter(({food}) => avoidHits(food).gerne.length).length;
+  const meat = foods.some(({food}) => food.group === "fleisch");
   const totals = items.reduce((sum, item) => ({k: sum.k + item.k, p: sum.p + item.p, c: sum.c + item.c}), {k: 0, p: 0, c: 0});
-  return {...meal, items, ...totals};
+  return {...meal, items, gerne, meat, ...totals};
 }
 
 function buildBalanceSuggestions() {
@@ -3990,7 +4558,7 @@ function buildBalanceSuggestions() {
     const pFit = need.p ? Math.min(scaled.p / need.p, 1) : 0.5;
     const liked = scaled.items.filter(item => prefs.includes(item.group)).length / scaled.items.length;
     const fits = need.c > 0 && scaled.c <= need.c;
-    const score = pFit * 3 + kFit * 2 + liked * 0.5 - scaled.c / 1500;
+    const score = pFit * 3 + kFit * 2 + liked * 0.5 + (scaled.gerne / scaled.items.length) * 1.5 - scaled.c / 1500 - (scaled.meat && fleischWeniger() ? 3 : 0);
     return {...scaled, fits, over: Math.round(scaled.c - Math.max(0, need.c)), score};
   }).filter(Boolean);
   meals.sort((a, b) => (b.fits - a.fits) || (b.score - a.score));
@@ -4013,7 +4581,7 @@ function renderBalanceSuggestions() {
   if (result.done || !result.meals.length) {
     container.innerHTML = result.done
       ? '<div class="tile-done"><b>Heute sieht es rund aus 🌿</b>Kalorien und Protein sind nah am Ziel.</div>'
-      : '<div class="tile-done"><b>Gerade kein Vorschlag</b>Zu deinen Allergien und deiner Ernährungsweise passt keine der Mahlzeiten.</div>';
+      : '<div class="tile-done"><b>Gerade kein Vorschlag</b>Zu deinen Angaben passt gerade keine der Mahlzeiten.</div>';
     detail.hidden = true;
     return;
   }
@@ -4025,7 +4593,7 @@ function renderBalanceSuggestions() {
       <div class="tb">
         <b>${escapeHtml(meal.title)}</b>
         <small>${Math.round(meal.k)} kcal · ${Math.round(meal.p)} g P</small>
-        <span class="co2-pill ${meal.fits ? co2Class(meal.c / meal.items.reduce((g, x) => g + x.grams, 0)) : "bad"}">${co2Amount(meal.c)}</span>
+        <span class="co2-pill ${meal.fits ? co2Class(meal.c / meal.items.reduce((g, x) => g + x.grams, 0)) : "bad"}">${co2Amount(meal.c)}</span>${meal.gerne ? '<span class="like-tag">💚 magst du</span>' : ""}
         <button type="button" class="tile-add add-suggestion" data-i="${i}">+ Eintragen</button>
       </div>
     </div>`;
@@ -4408,12 +4976,11 @@ function setupListeners() {
   });
 
   // Profil
-  let noteTimer = null;
   let goalTimer = null;
   const profileChanged = async e => {
     profile = readProfileForm();
     await saveProfile(profile);
-    if (e && e.target && e.target.id !== "healthNoteIn") {
+    if (e && e.target) {
       // Ziele rechnen sich neu, sobald sich am Körper etwas ändert – ohne extra Knopf
       targets = calculateTargetsFromProfile(profile);
       updateCalculatedPreview(targets);
@@ -4423,26 +4990,13 @@ function setupListeners() {
       clearTimeout(goalTimer);
       goalTimer = setTimeout(async () => { await saveSettings(targets); render(); }, 400);
     }
-    if (e && e.target && e.target.id === "healthNoteIn") {
-      renderProfileSummaries();
-      saveAvoidListFromNote();
-      renderNoteUnderstanding();
-      // Rezepte und Vorschläge kurz nach dem Tippen neu berechnen
-      clearTimeout(noteTimer);
-      noteTimer = setTimeout(() => {
-        render();
-        renderFoodList(document.getElementById("search").value);
-        renderSavedRecipes();
-        if (selectedFood) selectFood(selectedFood);
-      }, 600);
-    }
   };
   document.getElementById("kochPortionenIn").addEventListener("change", async () => {
     profile = readProfileForm();
     await saveProfile(profile);
     renderDiscover(); // Rezepte auf die neue Portionenzahl umrechnen
   });
-  ["ageIn", "weightIn", "heightIn", "activityIn", "proteinFactorIn", "planetModeIn", "sexIn", "healthNoteIn"].forEach(id => {
+  ["ageIn", "weightIn", "heightIn", "activityIn", "proteinFactorIn", "planetModeIn", "sexIn"].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener("input", profileChanged);
     el.addEventListener("change", profileChanged);
@@ -4495,6 +5049,7 @@ function setupListeners() {
   });
   document.getElementById("inputClose").addEventListener("click", closeSheets);
   document.getElementById("sheetShade").addEventListener("click", dismissSheets);
+  setupMeiden();
   setupSheetSwipe();
   document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("sheet-open")) closeSheets(); });
   // ⓘ in den Blättern: Erklärung auf- und zuklappen
