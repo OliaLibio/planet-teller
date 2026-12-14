@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef3ee">
+<meta name="robots" content="noindex">
+<title>Von oben gesehen – My Planet Plate</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="schriften.css?v=1">
+<link rel="stylesheet" href="site.css?v=16">
+</head>
+<body data-seite="oben">
+<main>
+
+  <section class="seiten-kopf">
+    <div class="huelle schmal">
+      <p class="kicker" data-t="oben.kicker"></p>
+      <h1 data-t="oben.titel"></h1>
+      <p class="lead" data-t="oben.lead"></p>
+    </div>
+  </section>
+
+  <section class="abschnitt eng">
+    <div class="huelle">
+      <div class="legende-gross" aria-hidden="true">
+        <span><i style="background:#e3a21a"></i>🌾 <span data-t="legende.acker"></span></span>
+        <span><i style="background:#3f7d45"></i>🌳 <span data-t="legende.wald"></span></span>
+        <span><i style="background:#a3aba7"></i>🏘️ <span data-t="legende.rest"></span></span>
+      </div>
+      <div class="laender" id="laender"></div>
+      <div class="fazit">
+        <div class="figur" data-figur="baum"></div>
+        <div>
+          <h3 data-t="laender.fazit.titel"></h3>
+          <p data-t="laender.fazit"></p>
+          <p class="klein" data-t="laender.hinweis"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt farbig-sand">
+    <div class="huelle zweispaltig">
+      <div>
+        <p class="kicker" data-t="futter.kicker"></p>
+        <h2 data-t="futter.titel"></h2>
+        <p class="lead" data-t="futter.text"></p>
+        <div class="balken-60" aria-hidden="true">
+          <div class="teil futter" style="width:60%"><b>60 %</b><span data-t="futter.balken.futter"></span></div>
+          <div class="teil rest" style="width:40%"><b>40 %</b></div>
+        </div>
+        <p class="klein" data-t="futter.balken.rest"></p>
+      </div>
+      <div class="sprecher">
+        <div class="figur" data-figur="kuh"></div>
+        <p class="sprechblase" data-t="futter.berta"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <div class="huelle schmal mitte">
+      <h2 data-t="welt.titel"></h2>
+      <p class="lead" data-t="welt.text"></p>
+      <div class="welt-zahlen">
+        <div><b>83 %</b><span data-t="welt.flaeche"></span><div class="mini-balken"><i style="width:83%"></i></div></div>
+        <div><b>37 %</b><span data-t="welt.eiweiss"></span><div class="mini-balken"><i style="width:37%"></i></div></div>
+        <div><b>18 %</b><span data-t="welt.kalorien"></span><div class="mini-balken"><i style="width:18%"></i></div></div>
+      </div>
+      <p class="klein" data-t="welt.quelle"></p>
+    </div>
+  </section>
+
+  <section class="abschnitt farbig-gruen" id="spiel">
+    <div class="huelle zweispaltig">
+      <div>
+        <p class="kicker" data-t="spiel.kicker"></p>
+        <h2 data-t="spiel.titel"></h2>
+        <p class="lead" data-t="spiel.text"></p>
+        <label class="regler-label" for="fleisch"><span data-t="spiel.regler"></span>: <b id="fleisch-wert">1.020 g</b></label>
+        <input type="range" id="fleisch" min="0" max="1020" step="10" value="1020">
+        <div class="regler-marken"><span data-t="spiel.empfehlung"></span><span data-t="spiel.heute"></span></div>
+        <p class="ergebnis" id="spiel-ergebnis" aria-live="polite"></p>
+        <div class="legende-klein">
+          <span><i class="futter"></i><span data-t="spiel.futter"></span></span>
+          <span><i class="essen"></i><span data-t="spiel.essen"></span></span>
+          <span><i class="wald"></i><span data-t="spiel.wald"></span></span>
+        </div>
+        <p class="klein" data-t="spiel.vereinfacht"></p>
+      </div>
+      <div>
+        <div class="aecker" id="aecker"></div>
+        <div class="sprecher klein-figur">
+          <div class="figur" data-figur="baum"></div>
+          <p class="sprechblase" data-t="spiel.oskar"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt weiter-link">
+    <div class="huelle mitte">
+      <a class="knopf voll" href="wie-viel.html"><span data-t="weiter.wieviel"></span> →</a>
+    </div>
+  </section>
+
+</main>
+<script src="texte.js?v=8"></script>
+<script src="texte-oben.js?v=4"></script>
+<script src="figuren.js?v=7"></script>
+<script src="site.js?v=9"></script>
+<script src="oben.js?v=4"></script>
+</body>
+</html>

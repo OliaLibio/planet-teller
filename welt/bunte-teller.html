@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef3ee">
+<meta name="robots" content="noindex">
+<title>Bunte Teller – My Planet Plate</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="schriften.css?v=1">
+<link rel="stylesheet" href="site.css?v=16">
+</head>
+<body data-seite="teller">
+<main>
+
+  <section class="seiten-kopf">
+    <div class="huelle schmal">
+      <p class="kicker" data-t="bt.kicker"></p>
+      <h1 data-t="bt.titel"></h1>
+      <p class="lead" data-t="bt.lead"></p>
+    </div>
+  </section>
+
+  <section class="abschnitt eng">
+    <div class="huelle zweispaltig">
+      <div class="teller-plan" role="img" data-t-label="plan.bild">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <ellipse cx="150" cy="288" rx="110" ry="9" fill="#22302b" opacity=".08"/>
+          <circle cx="150" cy="150" r="142" fill="#fffdf7" stroke="#cfd9d0" stroke-width="3"/>
+          <g class="drehen">
+          <path d="M150 30 A120 120 0 0 0 150 270 Z" fill="#8cc56b"/>
+          <path d="M150 150 L150 30 A120 120 0 0 1 270 150 Z" fill="#f0c75e"/>
+          <path d="M150 150 L270 150 A120 120 0 0 1 150 270 Z" fill="#c2553f"/>
+          <g>
+            <circle cx="80" cy="100" r="14" fill="#e74c3c"/><circle cx="76" cy="96" r="4" fill="#f5a49a"/>
+            <circle cx="110" cy="70" r="11" fill="#f08a2c"/><circle cx="58" cy="150" r="15" fill="#3e8e41"/><circle cx="50" cy="146" r="7" fill="#58a55c"/>
+            <circle cx="104" cy="130" r="13" fill="#6c3483"/><circle cx="84" cy="192" r="14" fill="#f4c430"/><circle cx="120" cy="230" r="12" fill="#e74c3c"/>
+            <circle cx="118" cy="176" r="10" fill="#3e8e41"/><circle cx="66" cy="220" r="9" fill="#f08a2c"/>
+          </g>
+          <g fill="#fff6d6">
+            <ellipse cx="190" cy="80" rx="6" ry="3" transform="rotate(30 190 80)"/><ellipse cx="210" cy="96" rx="6" ry="3" transform="rotate(-20 210 96)"/>
+            <ellipse cx="232" cy="120" rx="6" ry="3" transform="rotate(10 232 120)"/><ellipse cx="180" cy="112" rx="6" ry="3" transform="rotate(60 180 112)"/>
+            <ellipse cx="204" cy="130" rx="6" ry="3" transform="rotate(-40 204 130)"/><ellipse cx="170" cy="60" rx="6" ry="3"/>
+            <ellipse cx="222" cy="70" rx="6" ry="3" transform="rotate(45 222 70)"/><ellipse cx="246" cy="138" rx="6" ry="3" transform="rotate(-10 246 138)"/>
+          </g>
+          <g fill="#8e2f22">
+            <circle cx="186" cy="180" r="6"/><circle cx="204" cy="196" r="6"/><circle cx="226" cy="174" r="6"/><circle cx="176" cy="214" r="6"/>
+            <circle cx="200" cy="230" r="6"/><circle cx="240" cy="200" r="6"/><circle cx="168" cy="244" r="6"/><circle cx="220" cy="214" r="6"/>
+          </g>
+          <circle cx="150" cy="150" r="120" fill="none" stroke="#2b3a33" stroke-width="3"/>
+          <path d="M150 30 V270 M150 150 H270" stroke="#fffdf7" stroke-width="4"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h2 data-t="plan.titel"></h2>
+        <ul class="plan-liste">
+          <li><i style="background:#8cc56b"></i><span data-t="plan.gemuese"></span></li>
+          <li><i style="background:#f0c75e"></i><span data-t="plan.korn"></span></li>
+          <li><i style="background:#c2553f"></i><span data-t="plan.eiweiss"></span></li>
+        </ul>
+        <div class="figuren-reihe klein">
+          <div class="figur" data-figur="karotte"></div>
+          <div class="figur" data-figur="kartoffel"></div>
+          <div class="figur" data-figur="bohne"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt farbig-sand">
+    <div class="huelle">
+      <div class="abschnitt-kopf">
+        <p class="kicker" data-t="rez.kicker"></p>
+        <h2 data-t="rez.titel"></h2>
+      </div>
+      <div class="rezepte" id="rezepte"></div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <div class="huelle schmal">
+      <div class="abschnitt-kopf">
+        <p class="kicker" data-t="tausch.kicker"></p>
+        <h2 data-t="tausch.titel"></h2>
+      </div>
+      <div class="tausch">
+        <div><span data-t="tausch.1a"></span><b>→</b><span data-t="tausch.1b"></span></div>
+        <div><span data-t="tausch.2a"></span><b>→</b><span data-t="tausch.2b"></span></div>
+        <div><span data-t="tausch.3a"></span><b>→</b><span data-t="tausch.3b"></span></div>
+        <div><span data-t="tausch.4a"></span><b>→</b><span data-t="tausch.4b"></span></div>
+      </div>
+      <p class="fazit-zeile" data-t="bt.app"></p>
+    </div>
+  </section>
+
+  <section class="abschnitt weiter-link">
+    <div class="huelle mitte">
+      <a class="knopf voll" href="app.html"><span data-t="weiter.app"></span> →</a>
+    </div>
+  </section>
+
+</main>
+<script src="texte.js?v=8"></script>
+<script src="texte-teller.js?v=3"></script>
+<script src="figuren.js?v=7"></script>
+<script src="site.js?v=9"></script>
+<script src="teller.js?v=1"></script>
+</body>
+</html>

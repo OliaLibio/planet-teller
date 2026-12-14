@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef3ee">
+<meta name="robots" content="noindex">
+<title>Kontakt – My Planet Plate</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="schriften.css?v=1">
+<link rel="stylesheet" href="site.css?v=16">
+</head>
+<body data-seite="kontakt">
+<main>
+  <section class="seiten-kopf">
+    <div class="huelle zweispaltig kontakt-kopf">
+      <div>
+        <p class="kicker" data-t="k.kicker"></p>
+        <h1 data-t="k.titel"></h1>
+        <p class="lead" data-t="k.lead"></p>
+      </div>
+      <div class="sprecher" id="bello">
+        <div class="figur" data-figur="hund"></div>
+        <p class="sprechblase" data-t="k.bello"></p>
+      </div>
+    </div>
+  </section>
+  <section class="abschnitt eng">
+    <div class="huelle schmal">
+      <form id="kontakt-form" class="kontakt-form">
+        <div class="briefmarke" aria-hidden="true"><div class="briefmarke-papier"><div class="briefmarke-innen"><div data-figur="mini"></div></div></div></div>
+        <fieldset class="themen">
+          <legend data-t="k.thema"></legend>
+          <label><input type="radio" name="thema" value="frage" checked> <span class="thema-symbol" aria-hidden="true">💬</span> <span data-t="k.thema.frage"></span></label>
+          <label><input type="radio" name="thema" value="app"> <span class="thema-symbol" aria-hidden="true">🍽️</span> <span data-t="k.thema.app"></span></label>
+        </fieldset>
+        <p class="app-hinweis" data-t="k.app.hinweis"></p>
+        <label class="feld"><span data-t="k.name"></span><input name="name" required maxlength="100" autocomplete="name"></label>
+        <label class="feld"><span data-t="k.email"></span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+        <label class="feld"><span data-nachricht-label data-t="k.nachricht"></span><textarea name="nachricht" rows="6" maxlength="4000" required></textarea></label>
+        <label class="falle" aria-hidden="true">Webseite <input name="webseite" tabindex="-1" autocomplete="off"></label>
+        <p class="klein" data-t="k.ds"></p>
+        <button class="knopf voll" type="submit" data-t="k.senden"></button>
+      </form>
+      <div id="kontakt-status" class="kontakt-status" role="status" hidden></div>
+      <p class="kontakt-direkt"><span data-t="k.direkt"></span> <span data-firma="mail"></span></p>
+      <p class="kontakt-direkt"><a href="../" data-t="k.zur.app"></a></p>
+    </div>
+  </section>
+</main>
+<script src="texte.js?v=8"></script>
+<script src="texte-kontakt.js?v=5"></script>
+<script src="texte-recht.js?v=6"></script>
+<script src="firma.js?v=4"></script>
+<script src="figuren.js?v=7"></script>
+<script src="recht.js?v=3"></script>
+<script src="kontakt.js?v=3"></script>
+<script src="site.js?v=9"></script>
+</body>
+</html>

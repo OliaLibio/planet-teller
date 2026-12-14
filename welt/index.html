@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef3ee">
+<meta name="robots" content="noindex">
+<title>My Planet Plate – Iss, was du brauchst</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="schriften.css?v=1">
+<link rel="stylesheet" href="site.css?v=16">
+</head>
+<body data-seite="start">
+<main>
+
+  <section class="held">
+    <div class="huelle">
+      <div>
+        <p class="kicker" data-t="hero.kicker"></p>
+        <h1 data-t="hero.titel"></h1>
+        <p class="gross" data-t="hero.text"></p>
+        <div class="knoepfe">
+          <a class="knopf voll" href="#geschichte"><span data-t="hero.knopf1"></span> ↓</a>
+          <a class="knopf rand" href="app.html"><span data-t="hero.knopf2"></span> →</a>
+        </div>
+      </div>
+      <div class="held-bild" role="img" data-t-label="hero.bild" data-figur="erdeTeller"></div>
+    </div>
+  </section>
+
+  <section class="flug" id="geschichte">
+    <div class="flug-buehne">
+      <div class="huelle">
+        <div class="fenster" id="fenster" role="img" data-t-label="fenster.bild"></div>
+        <div class="flug-text">
+          <p class="kicker" data-t="geschichte.kicker"></p>
+          <h2 data-t="geschichte.titel"></h2>
+          <div class="schritte" data-schritt="0" aria-live="polite">
+            <p class="schritt aktiv" data-t="geschichte.s1"></p>
+            <p class="schritt" data-t="geschichte.s2"></p>
+            <p class="schritt" data-t="geschichte.s3"></p>
+            <p class="schritt" data-t="geschichte.s4"></p>
+            <p class="schritt" data-t="geschichte.s5"></p>
+          </div>
+          <div class="punkte" aria-hidden="true"><span class="aktiv"></span><span></span><span></span><span></span><span></span></div>
+          <p class="flug-hinweis" data-t="geschichte.hinweis"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt">
+    <div class="huelle">
+      <div class="abschnitt-kopf">
+        <p class="kicker" data-t="figuren.kicker"></p>
+        <h2 data-t="figuren.titel"></h2>
+        <p data-t="figuren.text"></p>
+      </div>
+      <div class="bande">
+        <article class="figur-karte"><div class="figur" data-figur="kuh"></div><h3 data-t="kuh.name"></h3><p data-t="kuh.satz"></p></article>
+        <article class="figur-karte"><div class="figur" data-figur="linse"></div><h3 data-t="linse.name"></h3><p data-t="linse.satz"></p></article>
+        <article class="figur-karte"><div class="figur" data-figur="kaese"></div><h3 data-t="kaese.name"></h3><p data-t="kaese.satz"></p></article>
+        <article class="figur-karte"><div class="figur" data-figur="baum"></div><h3 data-t="baum.name"></h3><p data-t="baum.satz"></p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="abschnitt" style="padding-top: 10px;">
+    <div class="huelle">
+      <div class="abschnitt-kopf">
+        <p class="kicker" data-t="weiter.kicker"></p>
+        <h2 data-t="weiter.titel"></h2>
+      </div>
+      <div class="wege">
+        <a class="weg" href="von-oben.html"><span class="farbe" style="background:#4f9a56"></span><h3 data-t="nav.oben"></h3><p data-t="karte.oben"></p><span class="pfeil">→</span></a>
+        <a class="weg" href="wie-viel.html"><span class="farbe" style="background:#c26448"></span><h3 data-t="nav.wieviel"></h3><p data-t="karte.wieviel"></p><span class="pfeil">→</span></a>
+        <a class="weg" href="bunte-teller.html"><span class="farbe" style="background:#eda100"></span><h3 data-t="nav.teller"></h3><p data-t="karte.teller"></p><span class="pfeil">→</span></a>
+        <a class="weg" href="app.html"><span class="farbe" style="background:#5f8dbd"></span><h3 data-t="nav.app"></h3><p data-t="karte.app"></p><span class="pfeil">→</span></a>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script src="texte.js?v=8"></script>
+<script src="figuren.js?v=7"></script>
+<script src="site.js?v=9"></script>
+<script src="flug.js?v=3"></script>
+</body>
+</html>
