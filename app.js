@@ -160,9 +160,9 @@ function baseEntryName(name) {
 // ---------- Gruppen und CO₂ schätzen (nur für freie Einträge und Online-Produkte) ----------
 // Getränke-Wörter nur als ganze Wörter bzw. ohne Fehltreffer: „Chocolate“ enthält „cola“,
 // „Käseplatte“ enthält „latte“, „Wassermelone“ enthält „wasser“ – das sind keine Getränke.
-const DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|\blatte\b|tee\b|saft(?!ig)|juice|wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|\bbier|beer|\bwein|rotwein|weisswein|\bwine|smoothie|beverage|getraenk|drink/;
+const DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|\blatte\b|tee\b|saft(?!ig)|juice|wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|\bbier|\bbeers?\b|\bwein|rotwein|weisswein|\bwine|smoothie|beverage|getraenk|drink/;
 // So sah die Erkennung früher aus – damit lassen sich alte Fehltreffer finden und korrigieren.
-const OLD_DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|beer|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/;
+const OLD_DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|\bbeers?\b|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/;
 
 // Wurde etwas früher fälschlich als Getränk erkannt (z. B. „Chocolate Cake“), die richtige Gruppe liefern.
 function correctedDrinkGroup(group, name) {
@@ -173,10 +173,58 @@ function correctedDrinkGroup(group, name) {
   return fixed !== "getraenk" ? fixed : null;
 }
 
+// Teig-Gerichte (Waffeln, Pfannkuchen, Muffins …) mit Gemüse, Käse, Fleisch oder Fisch im Namen sind herzhaft.
+const BATTER_RE = /waffel|pfannkuchen|pancake|crepe|palatschinken|puffer|blini|muffin|kuchen|galette|tarte|quiche/;
+const SAVORY_RE = /brokkoli|zucchini|spinat|karotte|moehre|kuerbis|paprika|tomate|gemuese|kraeuter|lauch|zwiebel|blumenkohl|pilz|champignon|aubergine|kohl|spargel|erbse|mais|kartoffel|kaese|feta|parmesan|mozzarella|halloumi|schinken|speck|lachs|thunfisch|haehn|huhn|lauchzwiebel|herzhaft|deftig/;
+function savoryBatterName(t) {
+  return BATTER_RE.test(t) && SAVORY_RE.test(t) && !/schoko|zucker|apfel|banane|beere|kirsch|zimt|vanille|nuss|karottenkuchen|kuerbiskuchen|moehrenkuchen|ruebli/.test(t);
+}
+
+// Grobe Aufteilung eines unbekannten Gerichts aus seinem Namen (nur, wenn nichts Besseres da ist).
+// Jeder erkannte Bestandteil zählt gleich viel; ~10 % bleiben für Wasser, Gewürze & Co. offen.
+const NAME_PARTS = [
+  {re: BATTER_RE, shares: {getreide: .5, ei: .3, milch: .2}},
+  {re: /brokkoli|zucchini|spinat|karotte|moehre|kuerbis|paprika|tomate|gemuese|kraeuter|lauch|zwiebel|blumenkohl|pilz|champignon|aubergine|kohl|spargel|erbse|mais|rote bete|salat|gurke|bohnen gruen/, shares: {gemuese: 1}},
+  {re: /kartoffel|nudel|pasta|spaghetti|\breis|brot|quinoa|bulgur|couscous|hafer|polenta|knoedel|teigtasche/, shares: {getreide: 1}},
+  {re: /kaese|quark|feta|mozzarella|halloumi|joghurt|ricotta|frischkaese|parmesan|sahne/, shares: {milch: 1}},
+  {re: /\bei\b|\beier|omelett|ruehrei|frittata|spiegelei/, shares: {ei: 1}},
+  {re: /haehn|huhn|huehn|pute|rind|schwein|hack|speck|schinken|wurst|lamm/, shares: {fleisch: 1}},
+  {re: /lachs|thun|fisch|garnele|kabeljau|forelle|tintenfisch/, shares: {fisch: 1}},
+  {re: /linse|kicher|bohne|tofu|hummus|falafel|tempeh|edamame/, shares: {huelsen: 1}},
+  {re: /apfel|banane|beere|erdbeer|himbeer|heidelbeer|kirsch|pflaume|mango|obst/, shares: {obst: 1}}
+];
+function nameGroupShares(name) {
+  const t = normalizeSearchText(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
+  const parts = NAME_PARTS.filter(part => part.re.test(t));
+  if (parts.length < 2) return null; // ein einzelnes Wort reicht nicht für eine Aufteilung
+  const shares = {};
+  parts.forEach(part => Object.entries(part.shares).forEach(([group, value]) => {
+    shares[group] = (shares[group] || 0) + value * 0.9 / parts.length;
+  }));
+  Object.keys(shares).forEach(g => { shares[g] = Math.round(shares[g] * 1000) / 1000; });
+  return shares;
+}
+
+// Anteile aus einer KI-Antwort ({gemuese: 0.4, …}) prüfen: nur Wochengruppen, zusammen höchstens 1.
+function cleanShares(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const shares = {};
+  FOOD_GROUPS.forEach(g => { const v = num(raw[g.id]); if (v > 0.01) shares[g.id] = v; });
+  const sum = Object.values(shares).reduce((a, b) => a + b, 0);
+  if (!sum) return null;
+  const scale = sum > 1 ? 1 / sum : 1;
+  Object.keys(shares).forEach(g => { shares[g] = Math.round(shares[g] * scale * 1000) / 1000; });
+  return shares;
+}
+
 function inferGroup(name) {
   const t = normalizeSearchText(name);
   if (DRINK_RE.test(t)) return "getraenk";
   if (/suppe|eintopf|pizza|burger|lasagne|curry|auflauf|\bbowl|\bwrap|sandwich|doener|sushi|fertiggericht|\bmeals?\b|soup/.test(t)) return "gericht";
+  if (savoryBatterName(t)) return "gericht"; // „Brokkoli-Kräuter-Waffeln“ sind ein Gericht, nichts Süßes
+  // Mehrere Bestandteile im Namen („Gemüse-Reis-Pfanne mit Ei“) = Gericht, das anteilig zählt.
+  // Süßes Gebäck („Apfelkuchen“) bleibt Süßes.
+  if (!BATTER_RE.test(t) && nameGroupShares(name)) return "gericht";
   if (/tofu|tempeh|seitan/.test(t)) return "huelsen"; // vor den Nüssen: „Räuchertofu Mandel-Sesam“ ist Tofu
   if (/erdnuss|peanut|mandel|almond|walnuss|walnuesse|cashew|haselnuss|haselnuesse|pistaz|pekannuss|macadamia|paranuss|\bnuss|nuesse|\bnuts?\b|chia|leinsamen|kuerbiskern|sonnenblumenkern|sesam|oel\b|margarine|tahin|nussmus/.test(t)) return "nuesse";
   if (/vegan|veggie|vegetarisch|fleischersatz|tofu|tempeh|seitan|soja|soy/.test(t)) return "huelsen";
@@ -460,7 +508,9 @@ async function savePrefs(list) { writeStoredValue(PREFS_KEY, JSON.stringify(list
 // ---------- Eigene / gemerkte Lebensmittel ----------
 function makeCustomFood(obj) {
   const recipe = obj.src === "rezept" && Array.isArray(obj.zutaten);
-  const group = recipe ? "gericht" : (ALL_GROUPS.some(g => g.id === obj.group) ? obj.group : "sonst");
+  const anteile = recipe ? null : cleanShares(obj.anteile);
+  const mixed = anteile && Object.keys(anteile).length > 1;
+  const group = recipe || mixed ? "gericht" : (ALL_GROUPS.some(g => g.id === obj.group) ? obj.group : "sonst");
   const liquid = group === "getraenk";
   const grams = Math.max(1, Math.round(num(obj.g) || 100));
   const unit = liquid ? "ml" : "g";
@@ -476,7 +526,8 @@ function makeCustomFood(obj) {
     src: recipe ? "rezept" : (obj.src === "online" ? "online" : "eigen"),
     zutaten: recipe ? obj.zutaten.map(z => ({n: String(z.n), g: num(z.g)})) : undefined,
     port: recipe ? Math.max(1, num(obj.port) || 1) : undefined,
-    gekocht: recipe && num(obj.gekocht) > 0 ? Math.round(num(obj.gekocht)) : undefined
+    gekocht: recipe && num(obj.gekocht) > 0 ? Math.round(num(obj.gekocht)) : undefined,
+    anteile: mixed ? anteile : undefined
   });
 }
 
@@ -491,6 +542,10 @@ function loadCustomFoods() {
   customFoods = valid.filter(o => !meatMezeCopy(o)).map(o => {
     const group = o.src !== "rezept" ? correctedDrinkGroup(o.group, o.n) : null;
     if (group) { fixed = true; return makeCustomFood({...o, group}); } // war fälschlich ein Getränk (ml)
+    if (o.src !== "rezept" && o.group === "suess" && savoryBatterName(normalizeSearchText(o.n))) {
+      fixed = true; // herzhaftes Teig-Gericht war als Süßes gemerkt
+      return makeCustomFood({...o, group: "gericht"});
+    }
     return makeCustomFood(o);
   });
   if (fixed) persistCustomFoods();
@@ -506,6 +561,7 @@ function persistCustomFoods() {
       flags: f.flags, g: f.g, src: f.src
     };
     if (f.src === "rezept") { row.zutaten = f.zutaten; row.port = f.port; if (f.gekocht) row.gekocht = f.gekocht; }
+    if (f.anteile) row.anteile = f.anteile;
     return row;
   });
   writeStoredValue(CUSTOM_KEY, JSON.stringify(plain));
@@ -515,7 +571,7 @@ function rememberFood(food) {
   if (FOOD_BY_NAME.has(food.nameNorm) || customFoods.some(f => f.nameNorm === food.nameNorm)) return;
   customFoods.unshift(makeCustomFood({
     n: food.n, group: food.group, k100: food.k100, p100: food.p100, co2: food.co2,
-    co2est: food.co2est, flags: food.flags, g: food.g, src: food.src
+    co2est: food.co2est, flags: food.flags, g: food.g, src: food.src, anteile: food.anteile
   }));
   persistCustomFoods();
 }
@@ -652,6 +708,7 @@ function dryFactor(name) {
 
 function dishGroupShares(food) {
   if (!food || food.group !== "gericht") return null;
+  if (food.anteile) return food.anteile;
   let list = null, cooked = num(food.gekocht);
   if (Array.isArray(food.zutaten) && food.zutaten.length) list = food.zutaten.map(z => [z.n, z.g]);
   else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) {
@@ -695,9 +752,10 @@ function entryGroupGrams(e) {
   const knownShares = known && known.group === "gericht" ? dishGroupShares(known) : null;
   if (knownShares) return sharesToGrams(knownShares, e.grams);
   // Frei eingetragene Mahlzeiten landen oft bei „sonst“ – ab einer Mahlzeiten-Menge wie ein Gericht behandeln
-  const meal = e.group === "gericht" || (e.group === "sonst" && e.grams >= MEAL_MIN_GRAMS);
+  const savory = e.group === "suess" && savoryBatterName(normalizeSearchText(e.n)); // früher als Süßes gespeichert
+  const meal = savory || e.group === "gericht" || (e.group === "sonst" && e.grams >= MEAL_MIN_GRAMS);
   if (!meal) return {[e.group]: e.grams};
-  const similar = similarDishShares(e.n);
+  const similar = similarDishShares(e.n) || nameGroupShares(e.n);
   if (!similar) return {gericht: e.grams};
   return sharesToGrams(similar, e.grams);
 }
@@ -4542,7 +4600,8 @@ async function recognizePhoto() {
         est: !food || !!food.co2est,
         on: true,
         sicherheit: item.sicherheit || "mittel",
-        hinweis: item.hinweis || ""
+        hinweis: item.hinweis || "",
+        anteile: food ? null : cleanShares(item.anteile)
       };
     });
     renderPhotoSuggestions();
@@ -4620,7 +4679,8 @@ async function addPhotoSuggestions() {
       if (!food) {
         rememberFood(makeCustomFood({
           n: item.name, group: inferGroup(item.name), k100: item.k100, p100: item.p100,
-          co2: item.co2, co2est: true, g: Math.round(item.grams), src: "eigen"
+          co2: item.co2, co2est: true, g: Math.round(item.grams), src: "eigen",
+          anteile: item.anteile || nameGroupShares(item.name)
         }));
         food = foodByName(item.name);
         learned.push(item.name);
