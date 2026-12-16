@@ -573,9 +573,12 @@ function dryFactor(name) {
 
 function dishGroupShares(food) {
   if (!food || food.group !== "gericht") return null;
-  let list = null;
+  let list = null, cooked = num(food.gekocht);
   if (Array.isArray(food.zutaten) && food.zutaten.length) list = food.zutaten.map(z => [z.n, z.g]);
-  else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) list = RECIPES[food.n].zutaten.map(z => [z[0], z[1]]);
+  else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) {
+    list = RECIPES[food.n].zutaten.map(z => [z[0], z[1]]);
+    cooked = num(RECIPES[food.n].gekocht);
+  }
   else if (typeof DISH_SHARES !== "undefined" && DISH_SHARES[food.n]) return DISH_SHARES[food.n];
   if (!list) return null;
   const sums = {};
@@ -587,7 +590,7 @@ function dishGroupShares(food) {
     all += amount;
     if (FOOD_GROUPS.some(g => g.id === group)) sums[group] = (sums[group] || 0) + amount;
   });
-  const total = Math.max(1, num(food.gekocht) || all);
+  const total = Math.max(1, cooked || all);
   const counted = Object.values(sums).reduce((a, b) => a + b, 0);
   const scale = counted > total ? total / counted : 1; // nie mehr als das Gericht selbst wiegt
   const shares = {};
@@ -608,10 +611,37 @@ function entryGroupGrams(e) {
   if (e.anteile) return sharesToGrams(e.anteile, e.grams); // auch selbst aufgeteilte Einträge
   const alias = aliasShares(e.n);
   if (alias) return sharesToGrams(alias, e.grams);
-  if (e.group !== "gericht") return {[e.group]: e.grams};
-  const shares = dishGroupShares(foodForEntryName(e.n));
-  if (!shares) return {gericht: e.grams};
-  return sharesToGrams(shares, e.grams);
+  // Ein bekanntes Gericht zählt nach seinen Zutaten – auch wenn der Eintrag (z. B. vom Foto) eine andere Gruppe hat
+  const known = foodForEntryName(e.n);
+  const knownShares = known && known.group === "gericht" ? dishGroupShares(known) : null;
+  if (knownShares) return sharesToGrams(knownShares, e.grams);
+  // Frei eingetragene Mahlzeiten landen oft bei „sonst“ – ab einer Mahlzeiten-Menge wie ein Gericht behandeln
+  const meal = e.group === "gericht" || (e.group === "sonst" && e.grams >= MEAL_MIN_GRAMS);
+  if (!meal) return {[e.group]: e.grams};
+  const similar = similarDishShares(e.n);
+  if (!similar) return {gericht: e.grams};
+  return sharesToGrams(similar, e.grams);
+}
+
+const MEAL_MIN_GRAMS = 150;
+// Gericht mit anderem Namen („Pelmeni“, „Pelmeni mit Rind“, „Kürbissuppe“): ähnliches Gericht aus der Liste nehmen.
+// Alle wichtigen Wörter müssen passen; bei mehreren gewinnt der kürzeste Name.
+const similarDishCache = new Map();
+const SIMILAR_STOP = new Set(["mit", "und", "ohne", "foto", "bestaetigt", "vorschlag", "portion", "teller", "selbst", "gemacht", "frisch", "dazu", "etwas"]);
+function similarDishShares(name) {
+  const clean = normalizeFoodName(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
+  if (similarDishCache.has(clean)) return similarDishCache.get(clean);
+  const words = clean.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !SIMILAR_STOP.has(w)).map(w => w.replace(/(en|n|e|s)$/, ""));
+  let best = null;
+  if (words.length) {
+    FOODS.forEach(f => {
+      if (f.group !== "gericht" || !words.every(w => f.hay.includes(w))) return;
+      if (!best || f.n.length < best.n.length) best = f;
+    });
+  }
+  const shares = best ? dishGroupShares(best) : null;
+  similarDishCache.set(clean, shares);
+  return shares;
 }
 
 function sharesToGrams(shares, grams) {
@@ -2071,9 +2101,48 @@ function weeklySourcesHtml(groupId) {
       <b>${Math.round(r.grams)} g</b></div>`).join("")}</div>`;
 }
 
+// Einträge der Woche, die (ganz oder teilweise) keiner Gruppe zugeordnet sind, z. B. „Abendessen 800 g“
+function weeklyUnassigned() {
+  const out = [];
+  const start = startOfWeek(currentDate);
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + offset);
+    readDayEntries(d).forEach(e => {
+      const rest = entryGroupGrams(e).gericht || 0;
+      if (rest >= 1) out.push({e, rest, d});
+    });
+  }
+  return out;
+}
+
+function weeklyUnassignedHtml() {
+  const list = weeklyUnassigned();
+  if (!list.length) return "";
+  const day = d => d.toLocaleDateString("de-DE", {weekday: "short"});
+  return `<div class="r-unassigned"><b>❔ Keiner Gruppe zugeordnet</b>
+    <p>Zählt oben noch nicht mit. Antippen und eintragen, wie viel Gemüse, Fleisch usw. dabei war.</p>
+    ${list.map(({e, rest, d}) => `<button type="button" class="r-src-row" data-split-day="${dateKey(d).slice(KEY_PREFIX.length)}" data-split-id="${escapeHtml(String(e.id))}">
+      <span class="r-src-em" aria-hidden="true">${foodEmoji(e.n, e.group)}</span>
+      <span class="r-src-name">${escapeHtml(baseEntryName(e.n))} <small>${day(d)}</small></span><b>${Math.round(rest)} g ›</b></button>`).join("")}
+  </div>`;
+}
+
+async function openEntrySplit(iso, id) {
+  await openDayFromTrend(iso);
+  const i = entries.findIndex(x => String(x.id) === String(id));
+  if (i < 0) return;
+  editingEntryId = null;
+  openEntryEdit(i);
+  const split = document.querySelector(".entry-edit .entry-split");
+  if (split) { split.open = true; split.scrollIntoView({behavior: "smooth", block: "center"}); }
+}
+
 function renderWeeklyPlan() {
   const plan = document.getElementById("weeklyPlan");
   if (!plan) return;
+  const unassigned = document.getElementById("weeklyUnassigned");
+  if (unassigned) unassigned.innerHTML = weeklyUnassignedHtml();
   const totals = weeklyTotals();
   plan.innerHTML = FOOD_GROUPS.map(g => {
     const eaten = totals[g.id] || 0;
@@ -3327,6 +3396,15 @@ function recipeFor(name) {
   return (typeof RECIPES !== "undefined" && RECIPES[name]) || null;
 }
 
+// Gewicht des fertigen Rezepts: Nudeln und Reis quellen, Suppen bekommen Wasser (Angabe „gekocht“ in recipes.js).
+// Fehlt die Angabe, gilt die Summe der Zutaten. Fallen Zutaten weg (Meiden), wird anteilig gekürzt.
+function recipeCooked(recipe, items) {
+  const raw = items.reduce((sum, item) => sum + num(item.grams), 0);
+  if (!recipe.gekocht) return raw;
+  const all = recipe.zutaten.reduce((sum, z) => sum + num(z[1]), 0);
+  return Math.round(recipe.gekocht * raw / Math.max(1, all));
+}
+
 function recipeItems(recipe) {
   return recipe.zutaten
     .map(([n, grams, label]) => ({food: foodByName(n), grams, label}))
@@ -3384,6 +3462,7 @@ function recipeHtml(name) {
   const adapt = recipeAdapt(recipe, name);
   const items = adapt.kept;
   const t = dishTotals(items);
+  const cooked = recipeCooked(recipe, items);
   const n = recipe.portionen;
   const kp = kochPortionen();
   const factor = kp / n;
@@ -3412,7 +3491,7 @@ function recipeHtml(name) {
       <div class="recipe-head">So geht's</div>
       <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), adapt)}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
-      <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
+      <p class="recipe-values">1 Portion (ca. ${Math.round(cooked / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, cooked)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
       <div class="recipe-actions">
         <button type="button" class="btn ghost ${saved ? "saved-on" : ""}" data-recipe-save="${escapeHtml(name)}">${saved ? "★ Gemerkt" : "☆ Für später merken"}</button>
@@ -3469,7 +3548,7 @@ const MOODS = {
   alle: {label: "Alle Rezepte", ai: "", note: ""}
 };
 const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
-  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)",
+  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat mit Essig-Öl", "Bananenblüten-Curry (ohne Reis)",
   "Zucchini-Lasagne mit Hähnchenhack", "Gefüllte Paprika mit Hähnchenhack und Basilikum", "Lachs-Brokkoli-Quiche ohne Boden", "Hähnchen in Pilz-Sahne-Sauce",
   "Zucchini-Lasagne mit Tofu-Hack", "Gefüllte Paprika mit Tofu und Basilikum", "Tofu in Pilz-Sahne-Sauce",
   "Bulgur-Plov mit Hähnchen und Kichererbsen", "Salade Niçoise mit Süßkartoffel", "Lobio – georgischer Bohnentopf", "Ofenlachs mit buntem Ofengemüse",
@@ -3511,7 +3590,7 @@ function recipeStats(name) {
   const n = recipe.portionen || 1;
   const minutes = parseInt(recipe.zeit) || 30;
   return {name, recipe, items, adapt, meat: items.some(({food}) => food.group === "fleisch"),
-          minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / t.g : 0, est: t.est};
+          minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / recipeCooked(recipe, items) : 0, est: t.est};
 }
 
 function pantryHits(stats, pantry) {
@@ -3900,11 +3979,12 @@ function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
   const factor = kochPortionen() / recipe.portionen;
-  dishItems = recipeAdapt(recipe, name).kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
+  const kept = recipeAdapt(recipe, name).kept;
+  dishItems = kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
   document.getElementById("dishPortions").value = kochPortionen();
-  document.getElementById("dishCooked").value = "";
+  document.getElementById("dishCooked").value = recipe.gekocht ? Math.round(recipeCooked(recipe, kept) * factor) : "";
   showTab("dish");
   document.getElementById("dishStatus").textContent =
     "Rezept übernommen. Passe Zutaten und Mengen an deine Zubereitung an und speichere es – danach findest du es unter „Aus Liste“.";
@@ -5064,6 +5144,10 @@ function setupListeners() {
   };
   document.getElementById("weeklyPlan").addEventListener("click", weeklyToggle);
   document.getElementById("weeklyPlan").addEventListener("keydown", weeklyToggle);
+  document.getElementById("weeklyUnassigned").addEventListener("click", e => {
+    const b = e.target.closest("[data-split-day]");
+    if (b) openEntrySplit(b.dataset.splitDay, b.dataset.splitId);
+  });
 
   document.getElementById("prefGrid").addEventListener("click", async e => {
     const chip = e.target.closest("[data-group]");
