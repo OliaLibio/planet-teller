@@ -497,7 +497,9 @@ const FOOD_ROWS = [
   ["Gemüsesuppe", "gericht", 32, 1.2, 0.41, "1 Portion=720;1 Teller=350", "", "suppe eintopf minestrone vegan"],
   ["Tomatensuppe", "gericht", 38, 1.2, 1.14, "1 Portion=550;1 Teller=350", "GM", "suppe"],
   ["Kartoffelsuppe", "gericht", 50, 1.1, 0.42, "1 Portion=675;1 Teller=350", "G", "suppe eintopf"],
-  ["Kürbissuppe (mit Sahne)", "gericht", 57, 1.5, 0.8, "1 Portion=685;1 Teller=350", "M", "suppe"],
+  // Kürbissuppe ohne Milch und Sahne (so kocht sie die Nutzerin): Kürbis, Kartoffel, Karotte, Zwiebel, Brühe. Werte aus dem Rezept.
+  ["Kürbissuppe", "gericht", 37, 0.9, 0.42, "1 Portion=475;1 Teller=350", "", "kuerbissuppe suppe hokkaido vegan milchfrei kuerbis kartoffel karotte"],
+  ["Kürbissuppe (mit Sahne)", "gericht", 57, 1.5, 0.8, "1 Portion=685;1 Teller=350", "M", "suppe sahne", "Kürbissuppe"],
   ["Hühnersuppe mit Nudeln", "gericht", 45, 3.5, 1.8, "1 Teller=350", "GET", "suppe huhn nudelsuppe"],
   ["Risotto mit Pilzen", "gericht", 140, 3.5, 1.9, "1 Teller=350", "M", "reis"],
   ["Ratatouille", "gericht", 50, 1.1, 1.14, "1 Portion=400", "", "gemuese schmorgemuese vegan"],

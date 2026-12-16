@@ -221,6 +221,21 @@ const RECIPES = {
       "Teilweise pürieren, Creme einrühren, mit Majoran und Muskat abschmecken."
     ]
   },
+  "Kürbissuppe": {
+    portionen: 4, gekocht: 1900, zeit: "35 Min.", art: "ohne Milch und Sahne – nur Gemüse, cremig durchs Pürieren",
+    zutaten: [
+      ["Kürbis", 800, "1 kleiner Hokkaido (mit Schale)"], ["Kartoffeln, gekocht", 200, "2 Kartoffeln"], ["Karotten", 200, "2 Karotten"],
+      ["Zwiebeln", 80, "1 Zwiebel"], ["Olivenöl", 15, "1½ EL Olivenöl"], ["Gemüsebrühe", 700, "700 ml Gemüsebrühe"],
+      ["Gewürze, getrocknet", 3, "Salz, Pfeffer, Muskat"]
+    ],
+    schritte: [
+      "Kürbis entkernen und mit Schale würfeln, Kartoffeln, Karotten und Zwiebel schälen und würfeln.",
+      "Zwiebel im Olivenöl glasig dünsten, das übrige Gemüse kurz mitbraten.",
+      "Brühe dazu und 20–25 Minuten weich kochen.",
+      "Fein pürieren und abschmecken."
+    ],
+    tipp: "Ein Stück Ingwer oder ein paar geröstete Kürbiskerne obendrauf geben extra Geschmack."
+  },
   "Kürbissuppe (mit Sahne)": {
     portionen: 2, gekocht: 1370, zeit: "30 Min.",
     zutaten: [
