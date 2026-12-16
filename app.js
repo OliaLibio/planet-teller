@@ -706,11 +706,12 @@ const MEAL_MIN_GRAMS = 150;
 // Gericht mit anderem Namen („Pelmeni“, „Pelmeni mit Rind“, „Kürbissuppe“): ähnliches Gericht aus der Liste nehmen.
 // Alle wichtigen Wörter müssen passen; bei mehreren gewinnt der kürzeste Name.
 const similarDishCache = new Map();
-const SIMILAR_STOP = new Set(["mit", "und", "ohne", "foto", "bestaetigt", "vorschlag", "portion", "teller", "selbst", "gemacht", "frisch", "dazu", "etwas"]);
+const SIMILAR_STOP = new Set(["mit", "und", "ohne", "foto", "bestaetigt", "vorschlag", "portion", "teller", "selbst", "gemacht", "selbstgemacht", "hausgemacht", "eigene", "meine", "frisch", "dazu", "etwas", "gestern", "heute", "abend", "mittag"]);
 function similarDishShares(name) {
   const clean = normalizeFoodName(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
   if (similarDishCache.has(clean)) return similarDishCache.get(clean);
-  const words = clean.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !SIMILAR_STOP.has(w)).map(w => w.replace(/(en|n|e|s)$/, ""));
+  // „ohne Sahne“: das Wort nach „ohne“ darf nicht zum Treffer führen
+  const words = clean.replace(/\bohne\s+[a-z0-9]+/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !SIMILAR_STOP.has(w)).map(w => w.replace(/(en|n|e|s)$/, ""));
   let best = null;
   if (words.length) {
     FOODS.forEach(f => {
