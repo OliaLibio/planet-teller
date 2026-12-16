@@ -365,7 +365,7 @@ const RECIPES = {
   "Müsli mit Mandeldrink und Obst": {
     portionen: 2, gekocht: 870, zeit: "5 Min.",
     zutaten: [
-      ["Haferflocken", 120], ["Mandeldrink", 400, "400 ml Mandeldrink (ungesüßt)"], ["Apfel", 180, "1 Apfel"],
+      ["Haferflocken", 120], ["Mandeldrink", 400, "400 ml Mandeldrink (ungesüßt) oder Haferdrink"], ["Apfel", 180, "1 Apfel"],
       ["Beeren (gemischt)", 150, "Beeren (frisch oder TK)"], ["Walnüsse", 20]
     ],
     schritte: [
@@ -428,7 +428,7 @@ const RECIPES = {
   "Overnight Oats mit Himbeeren, Banane und Mandeln": {
     portionen: 2, zeit: "10 Min.", kalt: true,
     zutaten: [
-      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Mandeldrink", 100, "100 ml Mandeldrink (ungesüßt)"],
+      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Mandeldrink", 100, "100 ml Mandeldrink (ungesüßt) oder Haferdrink"],
       ["Griechischer Joghurt", 250, "250 g griechischer Joghurt"], ["Zimt", 2, "1 TL Zimt"], ["Honig", 10, "2 TL Honig oder Ahornsirup"],
       ["Chia-Samen", 20, "2 EL Chiasamen"], ["Himbeeren", 60, "Himbeeren, frisch, TK oder gefriergetrocknet"], ["Mandeln", 15, "2 EL Mandelblättchen"]
     ],
@@ -611,7 +611,7 @@ const RECIPES = {
   "Süßes Omelett mit Erdbeeren und Frischkäse": {
     portionen: 2, zeit: "15 Min.", kalt: false,
     zutaten: [
-      ["Ei, roh", 240, "4 Eier"], ["Mandeldrink", 150, "150 ml Mandeldrink (ungesüßt)"], ["Frischkäse", 120, "120 g Frischkäse"], ["Erdbeeren", 100, "6–8 Erdbeeren"],
+      ["Ei, roh", 240, "4 Eier"], ["Mandeldrink", 150, "150 ml Mandeldrink (ungesüßt) oder Haferdrink"], ["Frischkäse", 120, "120 g Frischkäse"], ["Erdbeeren", 100, "6–8 Erdbeeren"],
       ["Honig", 10, "2 TL Honig oder Ahornsirup"]
     ],
     schritte: [

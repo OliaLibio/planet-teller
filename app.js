@@ -1420,7 +1420,7 @@ const AVOID_CATALOG = [
     not: /kokosmilch|hafermilch|mandelmilch|reismilch|sojamilch|cashewmilch|kokos ?drink|haferdrink|mandeldrink|reisdrink|sojadrink|erbsendrink|kakaonibs|kakaopulver|backkakao/g,
     group: "milch", skip: /laktosefrei|parmesan|gouda|emmentaler|bergkaese|cheddar|pecorino|grana|hartkaese|mozzarella|feta|camembert|brie|halloumi|manchego|edamer|tilsiter|appenzeller|butterkaese|hirtenkaese|butter(?!milch)|ghee|vegan|hafermilch|haferdrink|sojadrink|sojajoghurt|mandeldrink|kokos/,
     swaps: [{when: /joghurt/, to: "Laktosefreier Joghurt 3,5 %", label: "laktosefreier Joghurt", short: "laktosefreier Joghurt", factor: 1},
-            {when: /milch|drink/, to: "Mandeldrink", label: "Mandeldrink", short: "Mandeldrink", factor: 1, liquid: true}]},
+            {when: /milch|drink/, to: "Mandeldrink", label: "Mandeldrink oder Haferdrink", short: "Mandeldrink", factor: 1, liquid: true}]},
   {id: "aepfel", label: "Äpfel & Birnen", emoji: "🍎", re: /apfel|aepfel|birne/, not: /granatapfel|apfelessig|erdapfel|gluehbirne/g},
   {id: "steinobst", label: "Steinobst", emoji: "🍑", re: /kirsch|pflaume|zwetsch|aprikose|pfirsich|nektarine|mirabelle|reneklode/, not: /kirschtomate/g},
   {id: "pilze", label: "Pilze", emoji: "🍄", re: /pilz|champignon|pfifferling|shiitake|seitling|morchel|trueffel|portobello/},
