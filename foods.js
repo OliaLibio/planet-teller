@@ -370,6 +370,9 @@ const FOOD_ROWS = [
   ["Zimtstern", "suess", 450, 8, 2.5, "1 Stück=10", "EN", "zimtsterne weihnachten plaetzchen kekse"],
   ["Vanillekipferl", "suess", 520, 6, 4, "1 Stück=8", "GMN", "vanillekipferl weihnachten plaetzchen kekse"],
   ["Milchschokolade", "suess", 535, 7, 20, "20;1 Riegel=40", "M", "schokolade vollmilch", "schoko"],
+  // Kinder Überraschung Maxi (Ferrero): Packungswerte je 100 g: 579 kcal, 8,8 g Eiweiß, 36,2 g Fett, 53,6 g Zucker
+  // (REWE-Produktseite, Galaxus). Maxi-Ei meist 100 g, auch 140 g; das kleine Ei wiegt 20 g. CO₂ wie Milchschokolade.
+  ["Kinder Überraschung Maxi (Milchschokolade)", "suess", 579, 8.8, 20, "1 Maxi-Ei=100;½ Maxi-Ei=50;¼ Maxi-Ei=25;1 Maxi-Ei 140 g=140;1 kleines Ei=20", "MS", "kinder surprise ueberraschungsei ueberraschungs ei schokoei schokoladenei maxi ferrero playmobil", "schoko"],
   ["Schokoriegel", "suess", 480, 5, 12, "1 Stück=45", "M", "riegel snack", "schoko"],
   ["Kekse", "suess", 440, 7, 3, "30", "GM", "butterkekse plaetzchen gebaeck"],
   ["Rührkuchen", "suess", 380, 5.5, 3, "1 Stück=80", "GME", "kuchen marmorkuchen zitronenkuchen"],
