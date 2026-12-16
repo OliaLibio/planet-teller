@@ -266,6 +266,82 @@ function formatFoodValues(food, grams) {
   return `${Math.round(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${gCO2(scaled.c)} g CO₂`;
 }
 
+// ---------- Korrigierte Gerichte: alte Einträge nachrechnen ----------
+// Werte, die früher in der Liste standen (je 100 g: kcal, Protein, CO₂ in kg/kg), bevor sie korrigiert wurden.
+// Ein Eintrag, der noch genau diese alten Werte trägt, kam aus der Liste und wurde nicht von Hand geändert –
+// er bekommt beim Laden die heutigen Werte. Von Hand geänderte Einträge bleiben, wie sie sind.
+const OLD_FOOD_VALUES = {
+  "Linsen-Kotelett (rote Linsen)": [155, 7.7, 0.6],
+  "Spaghetti mit Linsen-Bolognese": [130, 6, 0.9],
+  "Spaghetti mit Tomatensauce": [130, 4.5, 0.9],
+  "Pasta mit Pesto": [190, 6, 1.5],
+  "Falafel im Brot": [220, 8, 1.3],
+  "Chili sin Carne": [95, 5.5, 1.1],
+  "Linsensuppe": [85, 5, 0.9],
+  "Linsen-Dal mit Reis": [130, 5.5, 1.2],
+  "Gemüsecurry mit Reis": [125, 3, 1.4],
+  "Bananenblüten-Curry (ohne Reis)": [90, 2, 1.2],
+  "Kichererbsen-Curry mit Reis": [135, 5, 1.3],
+  "Gebratener Reis mit Gemüse": [150, 3.5, 1.3],
+  "Gebratene Nudeln mit Gemüse": [150, 5, 1],
+  "Gemüsesuppe": [35, 1.5, 0.6],
+  "Tomatensuppe": [50, 1.2, 1.3],
+  "Kartoffelsuppe": [60, 1.8, 0.7],
+  "Kürbissuppe (mit Sahne)": [60, 1, 1.2],
+  "Ratatouille": [60, 1.2, 0.8],
+  "Kartoffeln mit Kräuterquark": [95, 5.5, 1.45],
+  "Sushi vegetarisch": [140, 3, 1.3],
+  "Wrap mit Gemüse und Hummus": [190, 6, 1.1],
+  "Gemischter Salat mit Dressing": [60, 1.2, 0.8],
+  "Couscous-Salat / Taboulé": [140, 3.5, 0.9],
+  "Linsensalat": [140, 7, 1],
+  "Brot mit Hummus und Gemüse": [190, 7, 1.2],
+  "Müsli mit Haferdrink und Obst": [120, 3, 1.05],
+  "Kinder Überraschung Maxi (Milchschokolade)": [579, 8.8, 20]
+};
+
+function correctedEntryValues(e) {
+  const grams = num(e.grams);
+  if (!(grams > 0) || /frei eingegeben/.test(String(e.u || ""))) return null;
+  const food = foodForEntryName(e.n);
+  const old = food && OLD_FOOD_VALUES[food.n];
+  if (!old) return null;
+  const close = (value, expected) => Math.abs(num(value) - expected) <= Math.max(1, expected * 0.02);
+  if (!close(e.k, old[0] * grams / 100) || !close(e.c, old[2] * grams)) return null;
+  const fixed = {k: food.k100 * grams / 100, p: food.p100 * grams / 100, c: food.co2 * grams};
+  // Aufteilung für die Woche neu, außer sie wurde von Hand gesetzt (dann hat der Eintrag „m“).
+  if (!e.m && food.group === "gericht") {
+    const shares = dishGroupShares(food);
+    if (shares) fixed.anteile = shares;
+  }
+  return fixed;
+}
+
+// Einmal beim Start: gespeicherte Tage mit alten Listenwerten nachrechnen und zurückschreiben,
+// damit auch der Abgleich mit dem anderen Gerät die richtigen Werte bekommt.
+let correctedToastShown = false;
+function correctStoredEntries() {
+  let count = 0;
+  allStoredKeys().filter(key => /^mein-tag:\d{4}-\d{2}-\d{2}$/.test(key)).forEach(key => {
+    const raw = readJson(key, []);
+    if (!Array.isArray(raw)) return;
+    let changed = false;
+    const list = raw.map(e => {
+      const fixed = e && typeof e === "object" ? correctedEntryValues({...e, grams: num(e.grams) || inferGrams(e.u)}) : null;
+      if (!fixed) return e;
+      changed = true;
+      count++;
+      return {...e, ...fixed};
+    });
+    if (changed) writeStoredValue(key, JSON.stringify(list));
+  });
+  if (count && !correctedToastShown) {
+    correctedToastShown = true;
+    setTimeout(() => showToast(`✓ ${count} ${count === 1 ? "früherer Eintrag" : "frühere Einträge"} mit den korrigierten Werten neu berechnet`, ""), 600);
+  }
+  return count;
+}
+
 // Bringt einen gespeicherten Eintrag in die aktuelle Form.
 // Einträge vor Version 2 hatten Gruppen aus einer Namens-Schätzung (Eier landeten bei Gemüse)
 // und CO₂ wurde bei jedem Laden neu berechnet. Regel für diese Alt-Einträge:
@@ -281,6 +357,8 @@ function normalizeEntry(entry) {
     out.group = fixedGroup;
     out.u = String(out.u || "").replace(/\bml\b/g, "g");
   }
+  const corrected = correctedEntryValues(out);
+  if (corrected) Object.assign(out, corrected);
   if (num(entry.v) >= ENTRY_VERSION) {
     if (!out.group) out.group = "sonst";
     return out;
@@ -491,6 +569,7 @@ async function loadState() {
   profile = await loadProfile();
   prefs = await loadPrefs();
   loadCustomFoods();
+  correctStoredEntries();
   entries = await loadDay(currentDate);
 }
 
