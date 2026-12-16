@@ -123,6 +123,7 @@ const FOOD_ROWS = [
   // Laktosefrei: Nährwerte wie normale Milch bzw. Joghurt (die Laktose ist nur aufgespalten).
   ["Laktosefreie Milch 1,5 %", "milch", 47, 3.4, 3.15, "1 Glas=200", "l", "laktosefrei minus l kuhmilch"],
   ["Laktosefreier Joghurt 3,5 %", "milch", 63, 3.3, 3.15, "150;1 EL=15", "", "laktosefrei minus l joghurt natur"],
+  ["Laktosefreier Quark (Magerstufe)", "milch", 67, 12.7, 3.15, "150;1 Becher=250;1 EL=30", "", "laktosefrei minus l magerquark speisequark quark topfen"],
   ["Milch 3,5 %", "milch", 65, 3.5, 3.15, "1 Glas=200", "l", "kuhmilch vollmilch", "milchdrink"],
   ["Hartkäse (Gouda etc.)", "milch", 350, 23.3, 15, "1 Scheibe=30", "", "kaese gouda edamer schnittkaese", "kaese"],
   ["Hüttenkäse", "milch", 98, 11, 3.5, "100;1 Becher=200", "", "koerniger frischkaese cottage cheese"],
