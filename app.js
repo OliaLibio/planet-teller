@@ -2042,6 +2042,35 @@ function groupAllowed(groupId) {
   return true;
 }
 
+// Woraus sich eine Gruppe diese Woche zusammensetzt: Lebensmittel und Gerichte (nur ihr Anteil), größte zuerst
+function weeklyGroupSources(groupId) {
+  const map = {};
+  const start = startOfWeek(currentDate);
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + offset);
+    readDayEntries(d).forEach(e => {
+      const grams = entryGroupGrams(e)[groupId] || 0;
+      if (grams < 0.5) return;
+      const name = baseEntryName(e.n);
+      const row = map[name] || (map[name] = {name, grams: 0, times: 0, dish: e.group === "gericht" || !!e.anteile, group: e.group});
+      row.grams += grams;
+      row.times++;
+    });
+  }
+  return Object.values(map).sort((a, b) => b.grams - a.grams);
+}
+
+let weeklyOpen = null; // aufgeklappte Gruppe in der Wochenration
+function weeklySourcesHtml(groupId) {
+  const rows = weeklyGroupSources(groupId);
+  if (!rows.length) return '<div class="r-src"><p class="r-src-empty">Diese Woche noch nichts eingetragen.</p></div>';
+  return `<div class="r-src">${rows.map(r => `
+    <div class="r-src-row"><span class="r-src-em" aria-hidden="true">${foodEmoji(r.name, r.group)}</span>
+      <span class="r-src-name">${escapeHtml(r.name)}${r.times > 1 ? ` <small>${r.times}×</small>` : ""}${r.dish ? ' <small class="r-src-dish">Anteil aus Gericht</small>' : ""}</span>
+      <b>${Math.round(r.grams)} g</b></div>`).join("")}</div>`;
+}
+
 function renderWeeklyPlan() {
   const plan = document.getElementById("weeklyPlan");
   if (!plan) return;
@@ -2050,23 +2079,27 @@ function renderWeeklyPlan() {
     const eaten = totals[g.id] || 0;
     if (!groupAllowed(g.id)) {
       return `
-      <div class="ration-card ${eaten > 0 ? "high" : ""}">
+      <div class="ration-card ${eaten > 0 ? "high" : ""}${weeklyOpen === g.id ? " open" : ""}" role="button" tabindex="0" data-ration="${g.id}" aria-expanded="${weeklyOpen === g.id}">
         <div class="r-top"><div class="r-name">${escapeHtml(g.label)}</div><div class="r-amount">–</div></div>
         <div class="bar"><span style="width:${eaten > 0 ? 100 : 0}%"></span></div>
         <div class="r-note">${Math.round(eaten)} g diese Woche · passt nicht zu deiner Ernährungsweise</div>
+        <div class="r-more">${weeklyOpen === g.id ? "Weniger ▴" : "Woher? ▾"}</div>
+        ${weeklyOpen === g.id ? weeklySourcesHtml(g.id) : ""}
       </div>`;
     }
     const target = weeklyTargetFor(g);
     const pct = Math.min(100, Math.round((eaten / target) * 100));
     const high = eaten > target * 1.15;
     return `
-      <div class="ration-card ${high ? "high" : ""}">
+      <div class="ration-card ${high ? "high" : ""}${weeklyOpen === g.id ? " open" : ""}" role="button" tabindex="0" data-ration="${g.id}" aria-expanded="${weeklyOpen === g.id}">
         <div class="r-top">
           <div class="r-name">${escapeHtml(g.label)}</div>
           <div class="r-amount">${target} g</div>
         </div>
         <div class="bar"><span style="width:${pct}%"></span></div>
         <div class="r-note">${Math.round(eaten)} g diese Woche · ca. ${Math.round(target / 7)} g/Tag · ${escapeHtml(g.note)}</div>
+        <div class="r-more">${weeklyOpen === g.id ? "Weniger ▴" : "Woher? ▾"}</div>
+        ${weeklyOpen === g.id ? weeklySourcesHtml(g.id) : ""}
       </div>`;
   }).join("");
 }
@@ -5020,6 +5053,17 @@ function setupListeners() {
     profile.avoid = profile.avoid.includes(id) ? profile.avoid.filter(x => x !== id) : [...profile.avoid, id];
     await restrictionsChanged();
   });
+
+  // Wochenration: Karte antippen zeigt, woraus die Gramm kommen
+  const weeklyToggle = e => {
+    const card = e.target.closest("[data-ration]");
+    if (!card || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
+    if (e.type === "keydown") e.preventDefault();
+    weeklyOpen = weeklyOpen === card.dataset.ration ? null : card.dataset.ration;
+    renderWeeklyPlan();
+  };
+  document.getElementById("weeklyPlan").addEventListener("click", weeklyToggle);
+  document.getElementById("weeklyPlan").addEventListener("keydown", weeklyToggle);
 
   document.getElementById("prefGrid").addEventListener("click", async e => {
     const chip = e.target.closest("[data-group]");
