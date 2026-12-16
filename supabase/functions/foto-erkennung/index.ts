@@ -44,6 +44,10 @@ const Ergebnis = z.object({
     protein_pro_100g: z.number().describe("Geschätztes Protein in g je 100 g."),
     sicherheit: z.enum(["hoch", "mittel", "niedrig"]),
     hinweis: z.string().describe("Kurzer Hinweis auf Deutsch, z. B. 'angebissen, etwa die Hälfte' – oder leer."),
+    anteile: z.object({
+      gemuese: z.number(), obst: z.number(), getreide: z.number(), huelsen: z.number(), nuesse: z.number(),
+      milch: z.number(), ei: z.number(), fleisch: z.number(), fisch: z.number(),
+    }).describe("Nur bei gemischten Gerichten, die nicht aus der Liste stammen: Gewichtsanteile (0 bis 1) der Zutatengruppen. Sonst alles 0."),
   })),
 });
 
@@ -54,6 +58,13 @@ Regeln:
 - Nimm, wenn es passt, den exakten Namen aus der Lebensmittelliste unten und setze aus_liste auf true.
   Ein ganzes Gericht (z. B. „Linsensuppe“) ist besser als viele Einzelzutaten, wenn die Liste es enthält.
 - Passt nichts aus der Liste, nenne einen kurzen deutschen Namen, setze aus_liste auf false und schätze kcal und Protein je 100 g.
+- Ist es ein gemischtes Gericht, das nicht aus der Liste stammt (z. B. Brokkoli-Kräuter-Waffeln, Gemüsepfanne mit Reis),
+  schätze unter anteile, welcher Gewichtsanteil des fertigen Gerichts auf welche Gruppe fällt:
+  gemuese (inkl. Kräuter), obst, getreide (inkl. Mehl, Kartoffeln, Brot, Nudeln, Reis), huelsen (Linsen, Bohnen, Tofu),
+  nuesse (Nüsse, Samen, Öl), milch (Milch, Käse, Joghurt, Quark, Sahne), ei, fleisch, fisch.
+  Wasser, Zucker und Gewürze zählen nirgends, die Summe darf also unter 1 liegen.
+  Beispiel Brokkoli-Waffeln: gemuese 0.38, getreide 0.21, ei 0.22, milch 0.15, nuesse 0.04.
+  Für einzelne Lebensmittel und Treffer aus der Liste alle Anteile auf 0 setzen.
 - Schätze Gramm realistisch: Tellergröße (meist 26–28 cm), Besteck oder Hände helfen beim Abschätzen.
   Angebissenes oder halb Gegessenes entsprechend weniger.
 - Was nicht gegessen wird (Teller, Deko, Verpackung), nicht aufnehmen.
