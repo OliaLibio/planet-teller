@@ -527,6 +527,9 @@ const FOOD_ROWS = [
   ["Brot mit Käse", "gericht", 270, 12, 6.9, "1 Scheibe=85", "GM", "kaesebrot stulle", "Brot mit Hummus und Gemüse|Brot mit Avocado"],
   ["Brot mit Hummus und Gemüse", "gericht", 122, 4.4, 1.33, "1 Scheibe=70;2 Scheiben=145", "GX", "stulle vegan"],
   ["Brot mit Avocado", "gericht", 210, 5, 2, "1 Scheibe=100", "G", "avocadobrot toast vegan"],
+  // Avocado-Creme, selbst gemacht: 1 Avocado (~150 g Fruchtfleisch), 1 EL Olivenöl (10 g), Salz, Pfeffer → ~160 g.
+  // Werte aus den Zutaten der Liste: 333 kcal, 3,1 g Protein, 437 g CO₂ für die ganze Menge.
+  ["Avocado-Creme", "gericht", 207, 1.9, 2.71, "1 EL=15;2 EL=30;1 Portion=55;ganze Schüssel=160", "", "avocadocreme avocado creme dip aufstrich guacamole olivenoel vegan selbst gemacht"],
   ["Brot mit Butter und Marmelade", "gericht", 280, 5, 2.6, "1 Scheibe=80", "GM", "marmeladenbrot fruehstueck"],
   ["Müsli mit Joghurt und Obst", "gericht", 130, 4.5, 2.2, "1 Schale=300", "GMN", "muesli fruehstueck bircher", "Müsli mit Mandeldrink und Obst"],
   ["Müsli mit Haferdrink und Obst", "gericht", 108, 2.8, 1.09, "1 Portion=435;1 Schale=300", "GN", "muesli fruehstueck vegan hafermilch", "Müsli mit Mandeldrink und Obst"],
@@ -649,6 +652,7 @@ const DISH_SHARES = {
   "Tortellini mit Käsefüllung": {getreide: .6, milch: .15, ei: .05, gemuese: .1},
   "Maultaschen": {getreide: .45, fleisch: .25, ei: .05, gemuese: .1},
   "Müsli mit Haferdrink und Obst": {getreide: .14, obst: .38, nuesse: .02},
+  "Avocado-Creme": {gemuese: .93, nuesse: .06},
   "Nudelsalat": {getreide: .5, gemuese: .3, nuesse: .12, ei: .03},
   "Pelmeni mit Rinderhackfleisch": {getreide: .6, fleisch: .35, gemuese: .05},
   "Pelmeni mit Hähnchen": {getreide: .6, fleisch: .35, gemuese: .05},
