@@ -76,18 +76,37 @@ const RECIPES = {
     ]
   },
   "Chili sin Carne": {
-    portionen: 2, gekocht: 980, zeit: "30 Min.",
+    portionen: 3, gekocht: 1450, zeit: "35 Min.", art: "mit roten Linsen als „Hack“ – die Linsen zerfallen und machen das Chili sämig",
     zutaten: [
-      ["Kidneybohnen (Dose)", 250, "1 Dose Kidneybohnen"], ["Mais (Dose)", 140, "1 kleine Dose Mais"], ["Tomaten (Dose) / Passata", 400, "1 Dose Tomaten"],
-      ["Paprika", 150, "1 Paprika"], ["Zwiebeln", 80, "1 Zwiebel"], ["Knoblauch", 4, "1 Zehe"],
-      ["Rapsöl", 10, "1 EL"], ["Gewürze, getrocknet", 6, "Kreuzkümmel, Paprikapulver, Chili, Salz"]
+      ["Linsen (trocken)", 100, "100 g rote Linsen"], ["Kidneybohnen (Dose)", 250, "1 Dose Kidneybohnen"], ["Mais (Dose)", 140, "1 kleine Dose Mais"],
+      ["Tomaten (Dose) / Passata", 600, "1 Dose stückige Tomaten + 200 ml Passata"], ["Paprika", 200, "1 große rote Paprika"],
+      ["Zwiebeln", 80, "1 Zwiebel"], ["Knoblauch", 6, "2 Zehen"], ["Rapsöl", 10, "1 EL"], ["Gemüsebrühe", 250, "250 ml Gemüsebrühe"],
+      ["Gewürze, getrocknet", 6, "Kreuzkümmel, Paprikapulver (geräuchert), Chili, Oregano, Salz, Pfeffer"]
     ],
     schritte: [
-      "Zwiebel, Knoblauch und Paprika würfeln und im Öl anbraten.",
-      "Gewürze kurz mitrösten, dann Tomaten, Bohnen und Mais dazugeben.",
-      "20 Minuten köcheln lassen, abschmecken."
+      "Zwiebel, Knoblauch und Paprika würfeln und im Öl 5 Minuten anbraten.",
+      "Gewürze kurz mitrösten. Rote Linsen abspülen und mit Tomaten, Passata und Brühe dazugeben.",
+      "15 Minuten köcheln lassen, bis die Linsen weich sind – ab und zu umrühren, bei Bedarf einen Schluck Wasser dazu.",
+      "Bohnen abspülen, mit dem Mais dazugeben, 5 Minuten weiterköcheln und abschmecken."
     ],
-    tipp: "Dazu passen Reis, Brot oder ein Klecks Joghurt. Schmeckt aufgewärmt am nächsten Tag noch besser."
+    tipp: "Dazu passen Reis, Brot oder ein Klecks Joghurt. Schmeckt aufgewärmt am nächsten Tag noch besser. Lieber mit Tofu? Siehe „Chili sin Carne mit Tofu“."
+  },
+  "Chili sin Carne mit Tofu": {
+    portionen: 3, gekocht: 1600, zeit: "35 Min.", art: "mit krümelig gebratenem Tofu als „Hack“",
+    zutaten: [
+      ["Tofu, natur", 400, "400 g fester Tofu (2 Packungen)"], ["Kidneybohnen (Dose)", 250, "1 Dose Kidneybohnen"], ["Mais (Dose)", 140, "1 kleine Dose Mais"],
+      ["Tomaten (Dose) / Passata", 600, "1 Dose stückige Tomaten + 200 ml Passata"], ["Paprika", 200, "1 große rote Paprika"],
+      ["Zwiebeln", 80, "1 Zwiebel"], ["Knoblauch", 6, "2 Zehen"], ["Rapsöl", 20, "2 EL"], ["Sojasauce", 15, "1 EL Sojasauce"],
+      ["Gewürze, getrocknet", 6, "Kreuzkümmel, Paprikapulver (geräuchert), Chili, Oregano, Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Tofu gut ausdrücken und mit den Fingern fein zerbröseln.",
+      "In 1 EL Öl bei starker Hitze 8–10 Minuten krümelig und goldbraun braten, mit Sojasauce ablöschen, herausnehmen.",
+      "Zwiebel, Knoblauch und Paprika würfeln und im restlichen Öl anbraten, Gewürze kurz mitrösten.",
+      "Tomaten, Passata, abgespülte Bohnen und Mais dazugeben und 10 Minuten köcheln.",
+      "Tofu unterrühren, noch 5 Minuten ziehen lassen und abschmecken."
+    ],
+    tipp: "Je trockener der Tofu ausgedrückt ist, desto krümeliger wird er – wie Hack. Dazu Reis, Brot oder ein Klecks Joghurt."
   },
   "Linsensuppe": {
     portionen: 2, gekocht: 1370, zeit: "35 Min.",
