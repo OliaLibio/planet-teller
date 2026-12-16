@@ -371,8 +371,11 @@ const FOOD_ROWS = [
   ["Vanillekipferl", "suess", 520, 6, 4, "1 Stück=8", "GMN", "vanillekipferl weihnachten plaetzchen kekse"],
   ["Milchschokolade", "suess", 535, 7, 20, "20;1 Riegel=40", "M", "schokolade vollmilch", "schoko"],
   // Kinder Überraschung Maxi (Ferrero): Packungswerte je 100 g: 579 kcal, 8,8 g Eiweiß, 36,2 g Fett, 53,6 g Zucker
-  // (REWE-Produktseite, Galaxus). Maxi-Ei meist 100 g, auch 140 g; das kleine Ei wiegt 20 g. CO₂ wie Milchschokolade.
-  ["Kinder Überraschung Maxi (Milchschokolade)", "suess", 579, 8.8, 20, "1 Maxi-Ei=100;½ Maxi-Ei=50;¼ Maxi-Ei=25;1 Maxi-Ei 140 g=140;1 kleines Ei=20", "MS", "kinder surprise ueberraschungsei ueberraschungs ei schokoei schokoladenei maxi ferrero playmobil", "schoko"],
+  // (REWE-Produktseite, Galaxus). Maxi-Ei meist 100 g, auch 140 g; das kleine Ei wiegt 20 g.
+  // CO₂ aus den Zutaten geschätzt (Poore & Nemecek / Our World in Data): nur ~47 % ist Vollmilchschokolade
+  // (≈ 14 % Kakao, ≈ 9 kg), dazu ~26 % Milchpulver (≈ 3 kg), ~16 % Palm- und Sheafett (≈ 1 kg), Zucker (≈ 1 kg)
+  // → ≈ 14 kg CO₂ je kg statt 20 wie reine Milchschokolade. Der Kakao macht trotzdem den größten Teil aus.
+  ["Kinder Überraschung Maxi (Milchschokolade)", "suess", 579, 8.8, 14, "1 Maxi-Ei=100;½ Maxi-Ei=50;¼ Maxi-Ei=25;1 Maxi-Ei 140 g=140;1 kleines Ei=20", "MS", "kinder surprise ueberraschungsei ueberraschungs ei schokoei schokoladenei maxi ferrero playmobil", "schoko"],
   ["Schokoriegel", "suess", 480, 5, 12, "1 Stück=45", "M", "riegel snack", "schoko"],
   ["Kekse", "suess", 440, 7, 3, "30", "GM", "butterkekse plaetzchen gebaeck"],
   ["Rührkuchen", "suess", 380, 5.5, 3, "1 Stück=80", "GME", "kuchen marmorkuchen zitronenkuchen"],
@@ -695,6 +698,7 @@ const DISH_ALIASES = [
 const CO2_INFO_MIN = 5;
 const CO2_REASONS = [
   [/garnele|shrimp|krabbe|scampi|prawn/, "Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet. Mangroven speichern besonders viel Kohlenstoff im Boden."],
+  [/ueberraschung/, "Knapp die Hälfte ist Milchschokolade – für Kakaoplantagen wird oft Regenwald gerodet. Dazu kommen Milchpulver (Futterflächen für Kühe) und Palmfett, für dessen Plantagen ebenfalls Regenwald weicht."],
   [/proteinriegel/, "Proteinriegel enthalten meist Milcheiweiß und Schokolade – beides braucht viel Fläche: Futter für Kühe und Kakaoplantagen, für die oft Regenwald weicht."],
   [/schoko|kakao|praline|rocher|dominostein|brownie|nougat/, "Kakao wächst in den Tropen. Für neue Kakaoplantagen wird oft Regenwald abgeholzt, vor allem in Westafrika."],
   [/lamm|schaf(?!s?kaese)/, "Schafe und Lämmer brauchen viel Weidefläche und stoßen beim Verdauen Methan aus, ein starkes Treibhausgas."],
