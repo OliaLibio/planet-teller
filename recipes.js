@@ -362,17 +362,17 @@ const RECIPES = {
       "Mit Gurken- und Tomatenscheiben belegen, Kräuter darüber."
     ]
   },
-  "Müsli mit Haferdrink und Obst": {
+  "Müsli mit Mandeldrink und Obst": {
     portionen: 2, gekocht: 870, zeit: "5 Min.",
     zutaten: [
-      ["Haferflocken", 120], ["Hafermilch", 400, "400 ml Haferdrink"], ["Apfel", 180, "1 Apfel"],
+      ["Haferflocken", 120], ["Mandeldrink", 400, "400 ml Mandeldrink (ungesüßt) oder Haferdrink"], ["Apfel", 180, "1 Apfel"],
       ["Beeren (gemischt)", 150, "Beeren (frisch oder TK)"], ["Walnüsse", 20]
     ],
     schritte: [
-      "Haferflocken mit Haferdrink übergießen (über Nacht im Kühlschrank wird es cremig).",
+      "Haferflocken mit Mandeldrink übergießen (über Nacht im Kühlschrank wird es cremig).",
       "Apfel reiben oder würfeln, mit Beeren und gehackten Walnüssen darübergeben."
     ],
-    tipp: "Mit einem Löffel Sojajoghurt oder Erdnussmus kommt mehr Protein dazu."
+    tipp: "Mit einem Löffel Mandelmus oder ein paar Kürbiskernen kommt mehr Protein dazu."
   },
 
   // ---- Aus den Bootcamp-Rezeptbüchern (#SEKTA Bootcamp 2025, Woche 1–3) ----
@@ -428,12 +428,12 @@ const RECIPES = {
   "Overnight Oats mit Himbeeren, Banane und Mandeln": {
     portionen: 2, zeit: "10 Min.", kalt: true,
     zutaten: [
-      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Milch 1,5 %", 100, "100 ml Milch"],
+      ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Mandeldrink", 100, "100 ml Mandeldrink (ungesüßt) oder Haferdrink"],
       ["Griechischer Joghurt", 250, "250 g griechischer Joghurt"], ["Zimt", 2, "1 TL Zimt"], ["Honig", 10, "2 TL Honig oder Ahornsirup"],
       ["Chia-Samen", 20, "2 EL Chiasamen"], ["Himbeeren", 60, "Himbeeren, frisch, TK oder gefriergetrocknet"], ["Mandeln", 15, "2 EL Mandelblättchen"]
     ],
     schritte: [
-      "Haferflocken in zwei Gläser verteilen und mit der Milch übergießen.",
+      "Haferflocken in zwei Gläser verteilen und mit dem Mandeldrink übergießen.",
       "Banane in Scheiben schneiden und darauflegen.",
       "Joghurt mit Zimt, Honig und Chia verrühren und als dritte Schicht daraufgeben.",
       "Himbeeren und Mandeln darüberstreuen, abdecken und über Nacht in den Kühlschrank stellen."
@@ -611,11 +611,11 @@ const RECIPES = {
   "Süßes Omelett mit Erdbeeren und Frischkäse": {
     portionen: 2, zeit: "15 Min.", kalt: false,
     zutaten: [
-      ["Ei, roh", 240, "4 Eier"], ["Milch 1,5 %", 150, "150 ml Milch"], ["Frischkäse", 120, "120 g Frischkäse"], ["Erdbeeren", 100, "6–8 Erdbeeren"],
+      ["Ei, roh", 240, "4 Eier"], ["Mandeldrink", 150, "150 ml Mandeldrink (ungesüßt) oder Haferdrink"], ["Frischkäse", 120, "120 g Frischkäse"], ["Erdbeeren", 100, "6–8 Erdbeeren"],
       ["Honig", 10, "2 TL Honig oder Ahornsirup"]
     ],
     schritte: [
-      "Eier mit Milch und Honig verquirlen.",
+      "Eier mit Mandeldrink und Honig verquirlen.",
       "In einer beschichteten Pfanne bei mittlerer Hitze zwei dünne Omeletts stocken lassen.",
       "Erdbeeren in feine Scheiben schneiden.",
       "Omeletts mit Frischkäse bestreichen, Erdbeeren darauflegen und einrollen."
