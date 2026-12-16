@@ -573,9 +573,12 @@ function dryFactor(name) {
 
 function dishGroupShares(food) {
   if (!food || food.group !== "gericht") return null;
-  let list = null;
+  let list = null, cooked = num(food.gekocht);
   if (Array.isArray(food.zutaten) && food.zutaten.length) list = food.zutaten.map(z => [z.n, z.g]);
-  else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) list = RECIPES[food.n].zutaten.map(z => [z[0], z[1]]);
+  else if (typeof RECIPES !== "undefined" && RECIPES[food.n]) {
+    list = RECIPES[food.n].zutaten.map(z => [z[0], z[1]]);
+    cooked = num(RECIPES[food.n].gekocht);
+  }
   else if (typeof DISH_SHARES !== "undefined" && DISH_SHARES[food.n]) return DISH_SHARES[food.n];
   if (!list) return null;
   const sums = {};
@@ -587,7 +590,7 @@ function dishGroupShares(food) {
     all += amount;
     if (FOOD_GROUPS.some(g => g.id === group)) sums[group] = (sums[group] || 0) + amount;
   });
-  const total = Math.max(1, num(food.gekocht) || all);
+  const total = Math.max(1, cooked || all);
   const counted = Object.values(sums).reduce((a, b) => a + b, 0);
   const scale = counted > total ? total / counted : 1; // nie mehr als das Gericht selbst wiegt
   const shares = {};
@@ -3393,6 +3396,15 @@ function recipeFor(name) {
   return (typeof RECIPES !== "undefined" && RECIPES[name]) || null;
 }
 
+// Gewicht des fertigen Rezepts: Nudeln und Reis quellen, Suppen bekommen Wasser (Angabe „gekocht“ in recipes.js).
+// Fehlt die Angabe, gilt die Summe der Zutaten. Fallen Zutaten weg (Meiden), wird anteilig gekürzt.
+function recipeCooked(recipe, items) {
+  const raw = items.reduce((sum, item) => sum + num(item.grams), 0);
+  if (!recipe.gekocht) return raw;
+  const all = recipe.zutaten.reduce((sum, z) => sum + num(z[1]), 0);
+  return Math.round(recipe.gekocht * raw / Math.max(1, all));
+}
+
 function recipeItems(recipe) {
   return recipe.zutaten
     .map(([n, grams, label]) => ({food: foodByName(n), grams, label}))
@@ -3450,6 +3462,7 @@ function recipeHtml(name) {
   const adapt = recipeAdapt(recipe, name);
   const items = adapt.kept;
   const t = dishTotals(items);
+  const cooked = recipeCooked(recipe, items);
   const n = recipe.portionen;
   const kp = kochPortionen();
   const factor = kp / n;
@@ -3478,7 +3491,7 @@ function recipeHtml(name) {
       <div class="recipe-head">So geht's</div>
       <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), adapt)}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
-      <p class="recipe-values">1 Portion (ca. ${Math.round(t.g / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, t.g)}</p>
+      <p class="recipe-values">1 Portion (ca. ${Math.round(cooked / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, cooked)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
       <div class="recipe-actions">
         <button type="button" class="btn ghost ${saved ? "saved-on" : ""}" data-recipe-save="${escapeHtml(name)}">${saved ? "★ Gemerkt" : "☆ Für später merken"}</button>
@@ -3535,7 +3548,7 @@ const MOODS = {
   alle: {label: "Alle Rezepte", ai: "", note: ""}
 };
 const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
-  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat", "Bananenblüten-Curry (ohne Reis)",
+  "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat mit Essig-Öl", "Bananenblüten-Curry (ohne Reis)",
   "Zucchini-Lasagne mit Hähnchenhack", "Gefüllte Paprika mit Hähnchenhack und Basilikum", "Lachs-Brokkoli-Quiche ohne Boden", "Hähnchen in Pilz-Sahne-Sauce",
   "Zucchini-Lasagne mit Tofu-Hack", "Gefüllte Paprika mit Tofu und Basilikum", "Tofu in Pilz-Sahne-Sauce",
   "Bulgur-Plov mit Hähnchen und Kichererbsen", "Salade Niçoise mit Süßkartoffel", "Lobio – georgischer Bohnentopf", "Ofenlachs mit buntem Ofengemüse",
@@ -3577,7 +3590,7 @@ function recipeStats(name) {
   const n = recipe.portionen || 1;
   const minutes = parseInt(recipe.zeit) || 30;
   return {name, recipe, items, adapt, meat: items.some(({food}) => food.group === "fleisch"),
-          minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / t.g : 0, est: t.est};
+          minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / recipeCooked(recipe, items) : 0, est: t.est};
 }
 
 function pantryHits(stats, pantry) {
@@ -3966,11 +3979,12 @@ function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
   const factor = kochPortionen() / recipe.portionen;
-  dishItems = recipeAdapt(recipe, name).kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
+  const kept = recipeAdapt(recipe, name).kept;
+  dishItems = kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
   document.getElementById("dishPortions").value = kochPortionen();
-  document.getElementById("dishCooked").value = "";
+  document.getElementById("dishCooked").value = recipe.gekocht ? Math.round(recipeCooked(recipe, kept) * factor) : "";
   showTab("dish");
   document.getElementById("dishStatus").textContent =
     "Rezept übernommen. Passe Zutaten und Mengen an deine Zubereitung an und speichere es – danach findest du es unter „Aus Liste“.";
