@@ -1018,11 +1018,12 @@ function updateDateLabel() {
   if (diff === 0) label = "Heute";
   else if (diff === -1) label = "Gestern";
   else if (diff === 1) label = "Morgen";
-  else label = currentDate.toLocaleDateString("de-DE", opts);
-  // Überschrift „Heute“/„Gestern“/Datum, darunter klein das volle Datum mit Pfeilen
+  else label = currentDate.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "short"});
+  // Überschrift „Heute“/„Gestern“/Datum; Tag wechseln durch Wischen über die Kreise
   document.getElementById("dateLabel").textContent = currentDate.toLocaleDateString("de-DE", opts);
   heuteTitle = label;
   if (currentView === "heute") document.getElementById("viewTitle").textContent = label;
+  document.getElementById("viewTitle").classList.toggle("to-today-title", currentView === "heute" && diff !== 0);
   document.getElementById("toToday").style.display = diff === 0 ? "none" : "";
   const tellerDay = document.getElementById("tellerDay");
   if (tellerDay) tellerDay.textContent = diff === 0 ? "Heute" : diff === -1 ? "Gestern" : `Am ${currentDate.toLocaleDateString("de-DE", {day: "numeric", month: "long"})}`;
@@ -1224,7 +1225,8 @@ function render() {
   const eDiv = document.getElementById("entries");
   if (entries.length === 0) {
     eDiv.className = "entries empty";
-    eDiv.innerHTML = '<div class="e-empty">Noch nichts gegessen heute.</div>';
+    const isToday = dateKey(currentDate) === dateKey(new Date());
+    eDiv.innerHTML = `<div class="e-empty">${isToday ? "Noch nichts gegessen heute." : "An diesem Tag nichts eingetragen."}</div>`;
   } else {
     eDiv.className = "entries";
     eDiv.innerHTML = entries.map((e, i) => `
@@ -3419,6 +3421,7 @@ function showView(view, scroll) {
   });
   document.getElementById("viewHead").hidden = false;
   document.getElementById("viewTitle").textContent = view === "heute" ? heuteTitle : (VIEW_TITLES[view] || "");
+  document.getElementById("viewTitle").classList.toggle("to-today-title", view === "heute" && dateKey(currentDate) !== dateKey(new Date()));
   const back = document.getElementById("viewBack");
   back.textContent = "‹ Mehr";
   back.hidden = !VIEW_TAB[view];
@@ -3581,6 +3584,96 @@ function foldLeads() {
 // Auf den heutigen Tag springen (z. B. wenn vorher ältere Tage angesehen wurden
 // oder die App über Nacht offen war) und nach oben zu den Ringen.
 let shownToday = null; // welcher Tag beim letzten Anzeigen „heute“ war
+// ---------- Tag wechseln durch Wischen über die drei Kreise ----------
+// Nach rechts wischen = Tag davor, nach links = Tag danach (wie Seiten umblättern).
+let dayChanging = false;
+async function changeDayBy(step) {
+  if (dayChanging || !step) return;
+  dayChanging = true;
+  const el = document.getElementById("ringsSwipe");
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try {
+    if (!reduce) {
+      el.style.transition = "transform .15s ease-in, opacity .15s ease-in";
+      el.style.transform = `translateX(${step > 0 ? -70 : 70}px)`;
+      el.style.opacity = "0";
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    currentDate.setDate(currentDate.getDate() + step);
+    await refreshDay();
+    if (!reduce) {
+      el.style.transition = "none";
+      el.style.transform = `translateX(${step > 0 ? 70 : -70}px)`;
+      void el.offsetWidth; // Startlage übernehmen, dann hineingleiten
+      el.style.transition = "transform .22s ease-out, opacity .22s ease-out";
+    }
+    el.style.transform = "";
+    el.style.opacity = "";
+  } finally {
+    dayChanging = false;
+  }
+}
+
+function setupDaySwipe() {
+  const el = document.getElementById("ringsSwipe");
+  if (!el) return;
+  let start = null;
+  let dx = 0;
+  let horizontal = null;
+  el.addEventListener("pointerdown", e => {
+    if (dayChanging || (e.pointerType === "mouse" && e.button !== 0)) return;
+    start = {x: e.clientX, y: e.clientY, id: e.pointerId};
+    dx = 0;
+    horizontal = null;
+    el.classList.remove("swipe-hint");
+  });
+  el.addEventListener("pointermove", e => {
+    if (!start || e.pointerId !== start.id) return;
+    const mx = e.clientX - start.x;
+    const my = e.clientY - start.y;
+    if (horizontal === null && Math.abs(mx) + Math.abs(my) > 8) {
+      horizontal = Math.abs(mx) > Math.abs(my) * 1.2;
+      if (horizontal) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } }
+    }
+    if (!horizontal) return;
+    dx = mx;
+    el.style.transition = "none";
+    el.style.transform = `translateX(${dx * 0.6}px)`;
+    el.style.opacity = String(1 - Math.min(Math.abs(dx) / 500, 0.4));
+  });
+  const end = e => {
+    if (!start || (e && e.pointerId !== start.id)) return;
+    start = null;
+    if (!horizontal) return;
+    if (Math.abs(dx) > 50) { changeDayBy(dx < 0 ? 1 : -1); return; }
+    el.style.transition = "transform .2s ease-out, opacity .2s ease-out"; // zurückfedern
+    el.style.transform = "";
+    el.style.opacity = "";
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  // Am Rechner: Pfeiltasten wechseln den Tag
+  document.addEventListener("keydown", e => {
+    if (currentView !== "heute" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") || (e.target && e.target.isContentEditable)) return;
+    if (document.body.classList.contains("sheet-open") || document.querySelector("dialog[open]")) return;
+    if (e.key === "ArrowLeft") changeDayBy(-1);
+    else if (e.key === "ArrowRight") changeDayBy(1);
+  });
+  // Überschrift „Gestern“/Datum antippen = zurück zu heute
+  document.getElementById("viewTitle").addEventListener("click", () => {
+    if (currentView === "heute" && dateKey(currentDate) !== dateKey(new Date())) jumpToToday();
+  });
+  // Einmal kurz zeigen, dass sich die Kreise wischen lassen
+  let shown = false;
+  try { shown = localStorage.getItem("mein-tag-wisch-hinweis") === "1"; } catch (err) { shown = true; }
+  if (!shown) {
+    el.classList.add("swipe-hint");
+    el.addEventListener("animationend", () => el.classList.remove("swipe-hint"), {once: true});
+    try { localStorage.setItem("mein-tag-wisch-hinweis", "1"); } catch (err) { /* egal */ }
+  }
+}
+
 async function jumpToToday() {
   if (dateKey(currentDate) !== dateKey(new Date())) {
     currentDate = new Date();
@@ -5866,6 +5959,7 @@ function setupListeners() {
     await refreshDay();
   });
   document.getElementById("toToday").addEventListener("click", jumpToToday);
+  setupDaySwipe();
 
   // Tagesziele von Hand
   ["tKcalIn", "tProtIn", "tCO2In"].forEach(id => {
