@@ -157,52 +157,355 @@ function baseEntryName(name) {
   return food ? food.n : String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, "");
 }
 
-// ---------- Gruppen und CO₂ schätzen (nur für freie Einträge und Online-Produkte) ----------
+// ---------- Gruppen und CO₂ schätzen (nur für freie Einträge, KI-Zutaten und Online-Produkte) ----------
 // Getränke-Wörter nur als ganze Wörter bzw. ohne Fehltreffer: „Chocolate“ enthält „cola“,
-// „Käseplatte“ enthält „latte“, „Wassermelone“ enthält „wasser“ – das sind keine Getränke.
-const DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|\blatte\b|tee\b|saft(?!ig)|juice|wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|\bbier|\bbeers?\b|\bwein|rotwein|weisswein|\bwine|smoothie|beverage|getraenk|drink/;
+// „Käseplatte“ enthält „latte“, „Wassermelone“ enthält „wasser“, „Beeren“ enthält „beer“,
+// „Schwein“ endet auf „wein“, „Weintrauben“ beginnen mit „wein“.
+// (Keine Rückwärts-Suche im Regex, damit es auch auf älteren iPhones läuft.)
+const DRINK_RE = /pflanzendrink|hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|plant-based-milk|kaffee|coffee|espresso|cappuccino|\blatte\b|macchiato|flat white|tee\b|\btea\b|saft(?!ig)|juice|schorle|wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|bier\b|biere\b|\bbeers?\b|(^|[^h]|[^c]h)wein\b|\bwines?\b|\bsekt\b|prosecco|champagner|cidre|likoer|schnaps|cocktail|aperol|spritz|radler|\bgin\b|tonic|\bhugo\b|wodka|vodka|\brum\b|whisk|mojito|caipirinha|sangria|shot\b|smoothie(?! ?bowl)|shake\b|^kakao\b(?! ?(pulver|nibs|butter|bohne))|trinkschokolade|heisse schokolade|hot chocolate|kombucha|beverage|getraenk|drink/;
 // So sah die Erkennung früher aus – damit lassen sich alte Fehltreffer finden und korrigieren.
-const OLD_DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|\bbeers?\b|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/;
+const OLD_DRINK_RE = /hafermilch|haferdrink|sojadrink|sojamilch|mandeldrink|mandelmilch|pflanzendrink|plant-based-milk|kaffee|coffee|espresso|cappuccino|latte|\btee\b|saft|juice|wasser|water|limo|cola|\bbier|beer|\bwein|rotwein|weisswein|wine|smoothie|beverage|getraenk|drink/;
 
-// Wurde etwas früher fälschlich als Getränk erkannt (z. B. „Chocolate Cake“), die richtige Gruppe liefern.
+// Wurde etwas früher fälschlich als Getränk erkannt (z. B. „Chocolate Cake“, „Müsli mit Haferdrink“),
+// die richtige Gruppe liefern.
 function correctedDrinkGroup(group, name) {
   if (group !== "getraenk") return null;
-  const t = normalizeSearchText(name);
-  if (!OLD_DRINK_RE.test(t) || DRINK_RE.test(t)) return null;
+  if (!OLD_DRINK_RE.test(normalizeSearchText(name))) return null;
+  const food = foodByName(name);
+  if (food && !food.saved) return null; // Lebensmittel der App-Liste behalten ihre Gruppe
   const fixed = inferGroup(name);
   return fixed !== "getraenk" ? fixed : null;
 }
 
+// Zusammengesetzte Wörter, die sonst in die falsche Gruppe fallen, vor dem Erkennen auflösen:
+// „Kichererbsen“ sind keine Erbsen, „Leberkäse“ ist kein Käse, „Zuckerschoten“ sind nichts Süßes,
+// „Kirschtomaten“ kein Obst, „Thunfischsteak“ kein Rindfleisch, „Butternut“ keine Butter.
+const NAME_REWRITES = [
+  [/\bohne\s+[a-z]+(\s+(und|oder)\s+[a-z]+)?/g, " "], // „ohne Sahne“ zählt nicht
+  [/(milch|laktose|lactose|zucker|gluten|alkohol|fett)frei[a-z]*/g, " "],
+  [/kokos(nuss)?milch|coconut ?milk/g, "kokosmasse"],
+  [/(hafer|soja|mandel|reis|cashew|erbsen|dinkel|hanf|haselnuss)(milch|drink)|\b(oat|soy|almond|rice) ?milk|plant-based-milk|milk-substitute/g, "pflanzendrink"],
+  [/kichererbse/g, "kicher"],
+  [/\bmett(broetchen|brot)/g, "$1 mett"],
+  [/(haehnchen|huehnchen|huhn|puten|gefluegel|chicken)[ -]?hack/g, "$1"],
+  [/(knoblauch|chili|kraeuter|trueffel|zitronen|basilikum)oel/g, "aromaoel"],
+  [/(fisch|lachs|kabeljau|thunfisch|seelachs|forellen)[ -]?(frikadelle|bulette|baellchen|burger|kuechle|pflanzerl)/g, "$1 laibchen"],
+  [/(linsen|bohnen|gemuese|tofu|soja|seitan|tempeh|veggie|vegan|kichern?|erbsen|halloumi|falafel)[ -]?burger/g, "$1 laibchen burger"],
+  [/(linsen|bohnen|gemuese|tofu|soja|seitan|tempeh|veggie|vegan|kichern?|erbsen)[ -]?(kotelett|frikadelle|bulette|wurst|schnitzel|hack|baellchen|bratling|gyros|doener|kebab|nuggets?)/g, "$1 laibchen"],
+  [/(hafer|soja|kokos|reis|dinkel|mandel)[ -]?(kochcreme|sahne|cuisine|cream|creme)/g, "pflanzensahne"],
+  [/vegane?[rsn]? (kaese|kaesealternative)|kaesealternative|vegan cheese/g, "kaeseersatz"],
+  [/barista/g, "pflanzendrink"],
+  [/(gewuerz|essig|salz|senf|dill)gurke/g, "gurke"],
+  [/bananenbluete/g, "bluetengemuese"],
+  [/obstsalat|fruchtsalat|fruit ?salad/g, "obst"],
+  [/tortilla ?wraps?|wraps? ?tortillas?|wraps? \(weizen\)/g, "tortilla"],
+  [/zucker(schote|erbse)|kaiserschote|erbsenschote|snow ?peas?/g, "erbsenschote"],
+  [/zuckermais/g, "mais"],
+  [/suesskartoffel|sweet ?potato(es)?/g, "batate"],
+  [/erdaepfel|erdapfel/g, "kartoffel"],
+  [/(apfel|wein|kraeuter|himbeer|reis|sherry)essig|balsamico|apple cider vinegar/g, "essig"],
+  [/honigmelone|cantaloupe|wassermelone|watermelon/g, "melone"],
+  [/butternut/g, "kuerbis"],
+  [/leberkaese|fleischkaese/g, "fleischlaib"],
+  [/(kaese|quark|topfen)kuchen|cheesecake|kaesesahne/g, "quarkkuchen"],
+  [/(fleisch|kirsch|cherry|cocktail|strauch|rispen|dattel|eier|roma|ochsenherz)tomate/g, "tomate"],
+  [/(blumenkohl|sellerie|kohlrabi|kuerbis|aubergine|pilz|tofu|seitan|soja|gemuese|zucchini)[ -]?(steak|schnitzel)/g, "$1"],
+  [/(thunfisch|lachs|fisch)[ -]?steak/g, "$1"],
+  [/weintraube|weinbeere|\bgrapes?\b/g, "traube"],
+  [/weinblaett/g, "rebenblaett"],
+  [/erdnussbutter|peanut ?butter/g, "erdnussmus"],
+  [/(reis|mais|dinkel|buchweizen)waffel/g, "$1cracker"],
+  [/rice ?cakes?|reiskeks/g, "reiscracker"],
+  [/eisbergsalat|kopfsalat|feldsalat|romanasalat|endiviensalat|eichblattsalat|lollo ros[a-z]*|pfluecksalat|blattsalat|salatherz|gruener salat/g, "lattich"],
+  [/(kartoffel|nudel|pasta|reis|couscous|bulgur|quinoa|linsen|bohnen|kichern?|eier|thunfisch|wurst|fleisch|haehnchen|huehnchen)[ -]?salat/g, "$1 rohkostanteil"],
+  [/zitronensaft|limettensaft|lemon juice/g, "zitronenwuerze"],
+  [/(pizza|burger|doener|sushi|curry|grill|bbq)[ -]?(sauce|gewuerz|paste|pulver)/g, "wuerzsauce"],
+  [/(soja|fisch|austern)[ -]?sauce|shoyu|tamari|teriyaki/g, "wuerzsauce"],
+  [/suppenwuerze/g, "wuerze"],
+  [/[a-z]*(bruehe|bouillon|fond\b)|\bstock\b/g, "bruehe"],
+  [/suppengruen|suppengemuese/g, "gemuese"],
+  [/(vollmilch|milch|zartbitter|edelbitter|bitter|nuss|nougat|weisse|dunkle|helle)[ -]?schokolade/g, "schokolade"],
+  [/(milch|sahne|speise|soft|stiel|vanille|schoko|erdbeer|frucht|joghurt|wasser|zitronen|nuss|pistazien|mango|himbeer|stracciatella)eis\b|eiscreme|ice ?cream|gelato/g, "speiseeis"],
+  [/milchkaffee|milchschaum/g, "kaffee milch"],
+  [/(butter|milch|laugen)(brezel|breze|broetchen|brot|toast|croissant|zopf|keks|stange)/g, "$2"],
+  [/eiernudel|eierspaetzle|eierteigware/g, "nudel"],
+  [/dicksaft/g, "sirup"],
+  [/schoko ?(muesli|musli|flakes|porridge)/g, "$1"],
+  [/nachos/g, "chips"],
+  [/\beis\b/g, "speiseeis"],
+  // „Erdbeerjoghurt“ ist ein Joghurt, „Joghurt mit Erdbeeren“ ein Gericht aus beidem
+  [/(erdbeer|himbeer|heidelbeer|beeren|kirsch|pfirsich|mango|bananen?|frucht|vanille|strawberry|raspberry|blueberry|cherry|peach|fruit)[ -]?(joghurt|yogh?urt|quark|skyr|kefir|buttermilch|milch)/g, "$2"],
+  [/huehnerei/g, "ei"],
+  [/eiweiss(brot|broetchen)/g, "proteinbrot"],
+  [/eiweiss ?(pulver|shake)/g, "proteinpulver"],
+  [/studentenfutter|trail ?mix|nussmischung/g, "nussmischung"],
+  [/mangold/g, "krautstiel"],
+  [/burger[ -]?patty|\bpatty/g, "frikadelle"],
+  [/bananenbrot|banana ?bread/g, "bananenkuchen"],
+  [/(kartoffel|tortilla|gemuese|apfel|banane)[ -]?chips/g, "chips"],
+  [/gruene ?bohne|green ?beans?|(brech|stangen|busch|kenia|prinzess|schnitt|wachs)bohne|fisole/g, "fisolen"],
+  [/kaffeebohne/g, "kaffee"],
+  [/kakao ?nibs|kakao ?pulver|backkakao/g, "kakaopulver"],
+  [/(pizza|blaetter|muerbe|hefe|filo|brand|nudel)teig/g, "teig"]
+];
+
+// Gerichte, deren Zutaten im Namen nicht vorkommen: für die Wochenration und das CO₂ ergänzen.
+// [Muster, Grundzutaten, Fleisch/Fisch (wenn nichts anderes im Namen steht), vegetarischer Ersatz,
+//  Wörter, die bei diesem Gericht auf die vegetarische Variante deuten]
+const DISH_WORDS = [
+  [/bolognese/, "tomate", "hackfleisch", "", /pilz|gemuese/],
+  [/carbonara/, "ei kaese", "speck", ""],
+  [/lasagne/, "nudel tomate kaese", "hackfleisch", "gemuese", /spinat|gemuese|kuerbis|pilz|zucchini/],
+  [/chili con carne/, "bohne tomate", "hackfleisch", "mais"],
+  [/chili sin carne/, "bohne tomate mais", "", ""],
+  [/gulasch/, "zwiebel paprika", "rind", "pilz", /pilz|kuerbis|kartoffel/],
+  [/maultasche/, "teig spinat", "wurst", ""],
+  [/shakshuka/, "ei tomate paprika", "", ""],
+  [/pelmeni|ravioli|tortellini|teigtasche|wareniki|piroggen/, "teig", "hackfleisch", "", /kaese|quark|topfen|kartoffel|pilz|spinat|kraut|kohl|kirsch/],
+  [/dumpling|gyoza/, "teig kohl", "schwein", ""],
+  [/doener|kebab|gyros/, "fladenbrot garnitur", "fleisch", "falafel"],
+  [/burger/, "broetchen garnitur", "hackfleisch", "bohne"],
+  [/kaesespaetzle|kasnocken|kaesnocken/, "spaetzle kaese zwiebel", "", ""],
+  [/pizza|calzone/, "teig tomate kaese", "", ""],
+  [/flammkuchen|tarte flambee/, "teig schmand zwiebel", "speck", ""],
+  [/lorraine/, "", "speck", ""],
+  [/quiche|\btarte\b/, "teig ei sahne", "", ""],
+  [/zwiebelkuchen/, "teig zwiebel ei schmand", "speck", ""],
+  [/sushi|\bmaki|nigiri/, "reis", "fisch", "gemuese", /avocado|gurke|gemuese/],
+  [/guacamole/, "avocado tomate", "", ""],
+  [/risotto/, "reis kaese", "", ""],
+  [/paella/, "reis", "garnele huhn", "gemuese"],
+  [/smoothie ?bowl|acai/, "banane beere joghurt", "", ""],
+  [/^(?!.*(smoothie|acai)).*\bbowl/, "reis gemuese", "", ""],
+  [/bibimbap/, "reis gemuese ei", "rind", "tofu"],
+  [/nicoise/, "ei", "thunfisch", ""],
+  [/olivier/, "kartoffel ei erbse mayo", "", ""],
+  [/taboul|tabbouleh/, "petersilie tomate gurke", "", ""],
+  [/ratatouille/, "zucchini aubergine paprika tomate oel", "", ""],
+  [/lahmacun/, "teig tomate garnitur", "hackfleisch", "gemuese"],
+  [/boerek|burek|goezleme/, "teig kaese spinat", "", ""],
+  [/fruehlingsrolle/, "teig gemuese", "", ""],
+  [/sommerrolle/, "reisnudel gemuese", "garnele", "tofu"],
+  [/\bpho\b/, "suppe reisnudel", "rind", "tofu"],
+  [/ramen/, "suppe nudel", "schwein", ""],
+  [/bauernfruehstueck/, "kartoffel ei zwiebel", "speck", ""],
+  [/strammer max/, "brot ei", "schinken", ""],
+  [/toast hawaii/, "toast ananas kaese", "schinken", ""],
+  [/croque/, "toast kaese", "schinken", ""],
+  [/hot ?dog/, "broetchen", "wurst", ""],
+  [/ceviche/, "fisch zitrone zwiebel", "", ""],
+  [/caprese/, "tomate mozzarella", "", ""],
+  [/bruschetta/, "brot tomate oel", "", ""],
+  [/tzatziki/, "joghurt gurke", "", ""],
+  [/gratin/, "sahne kaese", "", ""],
+  [/sauerbraten/, "rind", "", ""],
+  [/arrabbiata|napoli/, "tomate", "", ""],
+  [/mac (and|n) cheese/, "nudel kaese", "", ""]
+];
+const VEGGIE_RE = /vegan|veggie|vegetar|linse|soja|tofu|seitan|tempeh|falafel|halloumi|bohne|laibchen/;
+const MEAT_NAME_RE = /\brind|rinder|haehn|huhn|huehn|chicken|pute|schwein|lamm|hack|lachs|fisch|thun|garnele|wurst|speck|schinken|salami|\bwild|\breh|hirsch|\bente|\bgans|fleisch/;
+
+// Name → Text, an dem Gruppen und CO₂ erkannt werden
+const foodWordsCache = new Map();
+function foodWordsOf(name) {
+  const key = String(name || "");
+  if (foodWordsCache.has(key)) return foodWordsCache.get(key);
+  let t = normalizeSearchText(key.replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""))
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // „Niçoise“ → „nicoise“
+    .replace(/[-–\/]/g, " ");
+  NAME_REWRITES.forEach(([re, to]) => { t = t.replace(re, to); });
+  t = t.replace(/\s+/g, " ").trim();
+  // Steht schon Fleisch oder Fisch im Namen („Pelmeni mit Hähnchen“), kein Hackfleisch dazudenken;
+  // vegetarische Gerichte („Spinat-Lasagne“, „Veggie-Burger“) bekommen ihren Ersatz.
+  const meat = MEAT_NAME_RE.test(t);
+  const extra = DISH_WORDS.filter(([re]) => re.test(t)).map(([, base, withMeat, veg, hint]) => {
+    const veggie = VEGGIE_RE.test(t) || (hint && hint.test(t));
+    return [base, meat ? "" : (veggie ? veg : withMeat)].filter(Boolean).join(" ");
+  }).filter(Boolean);
+  if (extra.length) t = `${t} ${extra.join(" ")}`;
+  if (foodWordsCache.size > 2000) foodWordsCache.clear();
+  foodWordsCache.set(key, t);
+  return t;
+}
+
+// Das Hauptwort steht vorne: „Müsli mit Haferdrink“ ist Müsli, „Ei, gebraten mit Öl“ ist Ei.
+function headOf(t) {
+  return t.split(/,| mit | auf | an | in | und | & | dazu | aus /)[0].trim() || t;
+}
+
+// Einzelne Lebensmittel: [Muster, Gruppe, kg CO₂e je kg]. Die erste passende Zeile zählt –
+// genauere Wörter stehen deshalb oben (Würzsoßen vor Soja, Fisch vor Fleisch, Erdnuss vor Nuss).
+// CO₂: Our World in Data / Poore & Nemecek (2018), wie in der Liste; gekochte Beilagen wie in der Liste.
+const FOOD_RULES = [
+  // Würzen und Soßen
+  [/bruehe/, "sonst", 0.2],
+  [/pflanzensahne|kaeseersatz/, "sonst", 1.5],
+  [/pesto/, "sonst", 3.5],
+  [/ketchup/, "sonst", 1.5],
+  [/wuerzsauce|sauce|dressing|vinaigrette|hollandaise|senf|mustard|essig|vinegar|gewuerz|wuerze|\bsalz\b|\bsalt\b|\bpfeffer\b|backpulver|natron|\bhefe\b|trockenhefe|currypulver|paprikapulver/, "sonst", 1.2],
+  // Getränke
+  [/pflanzendrink/, "getraenk", 0.9],
+  [/^kakao\b|trinkschokolade|heisse schokolade|hot chocolate|kakaomilch|schokomilch/, "getraenk", 3.4],
+  [/latte|cappuccino|macchiato|flat white|milchshake|eiskaffee/, "getraenk", 2.3],
+  [/espresso|ristretto/, "getraenk", 1.3],
+  [/kaffee|coffee/, "getraenk", 0.5],
+  [/smoothie(?! ?bowl)/, "getraenk", 1],
+  [/saft(?!ig)|juice|nektar\b/, "getraenk", 0.9],
+  [/schorle/, "getraenk", 0.35],
+  [/bier\b|biere\b|\bbeers?\b/, "getraenk", 1.5],
+  [/(^|[^h]|[^c]h)wein\b|\bwines?\b|\bsekt\b|prosecco|champagner|cidre/, "getraenk", 1.6],
+  [/likoer|schnaps|cocktail|aperol|spritz|\bgin\b|tonic|\bhugo\b|wodka|vodka|\brum\b|whisk|mojito|caipirinha|sangria/, "getraenk", 2],
+  [/radler/, "getraenk", 1.1],
+  [/shot\b/, "getraenk", 1],
+  [/shake[a-z ()]*(vegan|wasser|erbse|soja)|(erbse|soja|vegan)[a-z ]*shake/, "getraenk", 0.4],
+  [/shake\b/, "getraenk", 2.5],
+  [/tee\b|\btea\b/, "getraenk", 0.1],
+  [/wasser(?!melone|kastanie)|water(?!melon)|\blimo|\bcola\b|kombucha|getraenk|beverage|drink/, "getraenk", 0.3],
+  // Süßes
+  [/kakaopulver/, "suess", 35],
+  [/praline|konfekt|trueffel(?!pilz)|rocher|dominostein/, "suess", 15],
+  [/brownie|schoko[a-z]* ?(kuchen|torte|muffin)|schokoladen?kuchen|chocolate ?cake/, "suess", 8],
+  [/nutella|nougat|schokoaufstrich|schokocreme/, "suess", 5],
+  [/sorbet/, "suess", 1],
+  [/speiseeis|frozen yog/, "suess", 3.5],
+  [/quarkkuchen/, "suess", 4],
+  [/(mandel|pistazien|nuss|schoko|nougat|marzipan)[ -]?croissant/, "suess", 4.5],
+  [/schnecke|kipferl|zimtstern|bienenstich|\bmohn|(apfel|quark|kirsch|pudding|nuss)tasche|makrone|baiser|eclair|windbeutel|amerikaner|florentiner|creme brulee/, "suess", 2.8],
+  [/snickers|\bmars\b|twix|bounty|kit ?kat|knoppers|hanuta|duplo|balisto|toffifee|kinder ?(riegel|bueno|country)|yogurette/, "suess", 8],
+  [/ritter ?sport|milka|lindt|after eight|raffaello/, "suess", 20],
+  [/haribo|marshmallow|gruetze|kompott/, "suess", 2],
+  [/kuchen|torte|\bcakes?\b|gebaeck|keks|biscuit|cookie|muffin|cupcake|waffel|pfannkuchen|pancake|crepe|kaiserschmarrn|donut|doughnut|berliner|krapfen|stollen|lebkuchen|spekulatius|plaetzchen|strudel|franzbroetchen|hefezopf|brioche|tiramisu|panna cotta|mousse|baklava|churro|nussecke|nussschnitte|plunder|dessert|pudding/, "suess", 2.8],
+  [/schoko|chocolate|ueberraschungsei/, "suess", 20],
+  [/riegel/, "suess", 2.8],
+  [/gummi|bonbon|lakritz|marzipan|karamell|zucker|sugar|sirup|syrup|honig|marmelade|konfituere|gelee\b|candy|suessigkeit|sweets/, "suess", 2.2],
+  [/chips|flips|popcorn|salzstange/, "suess", 2],
+  // Hülsenfrüchte und Soja
+  [/tofu|tempeh|seitan|sojaschnetzel|bratling/, "huelsen", 3],
+  [/erbsenprotein|veganes? protein|(protein|eiweiss)[a-z]*[ (]+[a-z ,]*(erbse|vegan|soja|pflanzlich)|(erbse|vegan|soja|pflanzlich)[a-z ]*(protein|eiweiss)/, "huelsen", 4],
+  [/kicher|chickpea|linse|lentil|edamame|hummus|falafel|lupine|bohne|kidney|\bbeans?\b|legume|huelsenfr|\bdal\b|dhal/, "huelsen", 1],
+  [/soja|\bsoy|vegan|veggie|vegetarisch|fleischersatz/, "huelsen", 2],
+  // Nüsse, Samen und Fette
+  [/erdnuss|erdnuesse|peanut/, "nuesse", 3.2],
+  [/kokos|coconut/, "nuesse", 2.5],
+  [/olivenoel|olive oil/, "nuesse", 6],
+  [/oel\b|\boils?\b/, "nuesse", 3.5],
+  [/margarine|pflanzenfett|schmalz|mayo|remoulade|aioli/, "nuesse", 3],
+  [/oliven|\bolives?\b/, "nuesse", 1.5],
+  [/nussmischung|mandel|almond|walnuss|walnuesse|cashew|haselnuss|haselnuesse|pistaz|pekan|macadamia|paranuss|pinienkern|\bnuss|nuesse|\bnuts?\b|nussmus|tahin|sesam|chia|leinsamen|hanfsamen|kuerbiskern|sonnenblumenkern|\bseeds?\b/, "nuesse", 1.5],
+  // Fisch vor Fleisch („Thunfisch“, „Fischfrikadelle“)
+  [/garnele|shrimp|prawn|crevette|scampi|krabbe|hummer|languste|crustacean/, "fisch", 10],
+  [/lachs|salmon|thun|tuna/, "fisch", 4],
+  [/fisch|\bfish|kabeljau|seelachs|dorsch|forelle|hering|makrele|sardine|sardelle|anchovi|scholle|zander|tilapia|pangasius|barsch|muschel|tintenfisch|calamar|oktopus|seafood|matjes|surimi/, "fisch", 2],
+  // Fleisch
+  [/lamm|lamb|ziegenfleisch|zicklein/, "fleisch", 39.7],
+  [/schwein|pork|kassler|spanferkel/, "fleisch", 12.3],
+  [/haehn|huhn|huehn|chicken|pute|turkey|gefluegel|poultry|\bente\b|\benten|\bgans\b|gaense|wachtel/, "fleisch", 9.9],
+  [/\brind|rinder|beef|steak|kalb|veal|roastbeef|tafelspitz|gulasch|entrecote/, "fleisch", 60],
+  [/hackfleisch|\bhack\b|gehacktes|\bmett\b|frikadelle|bulette|fleischpflanzerl|hackbaellchen|koettbullar|meatballs?|cevapcici/, "fleisch", 36],
+  [/salami|schinken|wurst|wuerst|wiener|sausage|speck|bacon|fleischlaib|kotelett|schnitzel|gyros|aufschnitt|mortadella|chorizo|pancetta|prosciutto|nuggets?/, "fleisch", 12.3],
+  [/fleisch|\bmeats?\b|\bwild|\breh|hirsch|kaninchen|innereien|\bleber\b|pinkel|roulade/, "fleisch", 15],
+  // Eier
+  [/\bei\b|\beier|eigelb|eiweiss|eiklar|ruehrei|spiegelei|omelett|frittata|\beggs?\b|pochiert/, "ei", 4.7],
+  // Milchprodukte
+  [/proteinpulver|whey|molkenprotein|casein/, "milch", 10],
+  [/butter(?!milch)|ghee/, "milch", 12],
+  [/huettenkaese|cottage|ricotta/, "milch", 4],
+  [/camembert|\bbrie\b|halloumi|feta|mozzarella|burrata|hirtenkaese|schafskaese|ziegenkaese|frischkaese|cream ?cheese|mascarpone/, "milch", 9],
+  [/kaese|cheese|parmesan|\bgrana\b|pecorino|emmental|gouda|cheddar|appenzeller|edamer|tilsiter|raclette|gruyere|comte|manchego/, "milch", 12],
+  [/sahne|\bcream\b|rahm|schmand|smetana|creme fraiche|sauerrahm/, "milch", 6],
+  [/milchreis|griessbrei/, "milch", 2.8],
+  [/joghurt|yogurt|yoghurt|quark|topfen|skyr|kefir|ayran|lassi|buttermilch|milch|milk|dairy|dairies|molke/, "milch", 3.15],
+  // Getreide und Kartoffeln (gekochte Beilagen wie in der Liste)
+  [/(reis|rice)[a-z ()]*(trocken|roh|ungekocht|dry|uncooked)|(trocken|roh|ungekocht)[a-z ]*reis/, "getreide", 4.45],
+  [/reiscracker|maiscracker|dinkelcracker|buchweizencracker/, "getreide", 4.45],
+  [/(^|[^a-z])reis|(basmati|jasmin|vollkorn|natur|wild|brat|langkorn|rund|parboiled|sushi|gemuese|curry|tomaten|huehner)reis|\brice\b/, "getreide", 1.5],
+  [/hafer|\boats?\b|porridge|muesli|granola|cornflakes|cerealien|cereals?\b|flocken/, "getreide", 2],
+  [/pommes|fries|kroketten|roesti|bratkartoffel/, "getreide", 1],
+  [/germknoedel|dampfnudel|buchtel|rohrnudel/, "suess", 2.5],
+  [/kartoffelpueree|\bpueree\b|kartoffelbrei|kartoffelstampf|gnocchi|knoedel|kloesse|\bkloss|schupfnudel/, "getreide", 0.8],
+  [/kartoffel|potato|batate/, "getreide", 0.45],
+  [/staerke|starch/, "getreide", 1.4],
+  [/croissant/, "getreide", 3.5],
+  [/brot|broetchen|toast|baguette|ciabatta|semmel|schrippe|weckle|bagel|\bpita|fladenbrot|tortilla|knaecke|zwieback|brezel|\bbreze\b|laugen|bread|\bbuns?\b/, "getreide", 1.6],
+  [/nudel|pasta|spaghetti|penne|fusilli|tagliatelle|makkaroni|maccheroni|farfalle|rigatoni|linguine|orecchiette|spaetzle|ramen|udon|soba|noodles?/, "getreide", 1.2],
+  [/couscous|bulgur|quinoa|hirse|buchweizen|amarant|polenta|griess|graupen|freekeh|\bteig\b|cracker/, "getreide", 0.8],
+  [/mehl|flour|dinkel|roggen|weizen|gerste|getreide|grain/, "getreide", 1.4],
+  // Obst (getrocknetes zuerst)
+  [/dattel|rosine|sultanine|raisin|trockenobst|cranberr/, "obst", 1.5],
+  [/apfel|aepfel|\bapples?\b|banane|banana|beere|berry|berries|orange|mandarine|clementine|satsuma|grapefruit|pomelo|zitrone|limette|\blemons?\b|\blimes?\b|birne|\bpears?\b|traube|kiwi|mango|ananas|pineapple|pfirsich|peach|nektarine|aprikose|apricot|marille|pflaume|zwetsch|\bplums?\b|kirsch|cherr|melone|melon|feige|\bfigs?\b|\bdates?\b|granatapfel|pomegranate|papaya|maracuja|passionsfrucht|litschi|lychee|\bkaki\b|physalis|rhabarber|quitte|holunder|obst|frucht|fruit/, "obst", 0.9],
+  // Gemüse
+  [/avocado/, "gemuese", 2.5],
+  [/gemuese|vegetables?|veggies?|salat|salad|lattich|rucola|rauke|spinat|spinach|krautstiel|kohl|brokkoli|broccoli|wirsing|kraut|kimchi|pak ?choi|tomate|tomato|gurke|cucumber|paprika|zucchini|aubergine|kuerbis|pumpkin|squash|karotte|moehre|carrot|ruebe|ruebli|rote bete|\bbete\b|pastinake|petersilienwurzel|sellerie|celery|fenchel|lauch|porree|zwiebel|onion|schalotte|knoblauch|garlic|ingwer|ginger|radieschen|rettich|spargel|asparagus|pilz|champignon|mushroom|pfifferling|shiitake|erbse|\bpeas?\b|\bmais|\bcorn\b|fisolen|okra|artischocke|chili|peperoni|jalapeno|kraeuter|petersilie|basilikum|schnittlauch|koriander|\bdill\b|minze|rosmarin|thymian|oregano|\bherbs?\b|sprossen|keimlinge|bambus|algen|\bnori\b|seetang|wakame|rebenblaett|bluetengemuese|ajvar|salsa/, "gemuese", 0.6]
+].map(([re, group, co2]) => ({re, group, co2}));
+
+function foodRule(t) {
+  return FOOD_RULES.find(rule => rule.re.test(t)) || null;
+}
+
+// Typisches CO₂ einer Gruppe, wenn der Name nichts Genaueres verrät (kg CO₂e je kg)
+const GROUP_CO2 = {gemuese: 0.6, obst: 0.9, getreide: 1.4, huelsen: 1.2, nuesse: 2, milch: 4, ei: 4.7, fleisch: 15, fisch: 3, suess: 2.8, getraenk: 0.5, sonst: 1.2};
+function groupCo2(group, t) {
+  const rule = FOOD_RULES.find(r => r.group === group && r.re.test(t));
+  return rule ? rule.co2 : (GROUP_CO2[group] || 2.5);
+}
+
 // Teig-Gerichte (Waffeln, Pfannkuchen, Muffins …) mit Gemüse, Käse, Fleisch oder Fisch im Namen sind herzhaft.
-const BATTER_RE = /waffel|pfannkuchen|pancake|crepe|palatschinken|puffer|blini|muffin|kuchen|galette|tarte|quiche/;
+const BATTER_RE = /waffel|pfannkuchen|pancake|crepe|palatschinken|puffer|fritter|blini|muffin|kuchen|galette|tarte|quiche/;
 const SAVORY_RE = /brokkoli|zucchini|spinat|karotte|moehre|kuerbis|paprika|tomate|gemuese|kraeuter|lauch|zwiebel|blumenkohl|pilz|champignon|aubergine|kohl|spargel|erbse|mais|kartoffel|kaese|feta|parmesan|mozzarella|halloumi|schinken|speck|lachs|thunfisch|haehn|huhn|lauchzwiebel|herzhaft|deftig/;
 function savoryBatterName(t) {
-  return BATTER_RE.test(t) && SAVORY_RE.test(t) && !/schoko|zucker|apfel|banane|beere|kirsch|zimt|vanille|nuss|karottenkuchen|kuerbiskuchen|moehrenkuchen|ruebli/.test(t);
+  const words = foodWordsOf(t);
+  return BATTER_RE.test(words) && SAVORY_RE.test(words) && !/schoko|zucker|apfel|banane|beere|kirsch|zimt|vanille|nuss|karottenkuchen|kuerbiskuchen|moehrenkuchen|ruebli/.test(words);
+}
+
+// Bestandteile im Namen eines Gerichts. w = Gewicht des Bestandteils (Fleisch, Käse und Ei sind meist
+// kleinere Mengen als Gemüse oder Beilage); main = zählt als eigener Bestandteil (Öl, Kräuter oder
+// Garnitur allein machen noch kein Gericht).
+const NAME_PARTS = [
+  {re: BATTER_RE, shares: {getreide: .5, ei: .3, milch: .2}, w: 1, main: true, co2: 2.7},
+  {re: /suppe|soup|eintopf|\bstew\b/, shares: {}, w: 1.5, main: true, co2: 0.2}, // Brühe bzw. Wasser
+  {re: /avocado|gemuese|vegetables?|salat|salad|lattich|rucola|spinat|krautstiel|brokkoli|zucchini|karotte|moehre|kuerbis|paprika|tomate|gurke|zwiebel|lauch|blumenkohl|kohl|wirsing|kraut|pilz|champignon|aubergine|spargel|erbse|fisolen|\bmais|rote bete|sellerie|fenchel|pak ?choi|radieschen/, shares: {gemuese: 1}, w: 1, main: true},
+  {re: /kraeuter|petersilie|basilikum|schnittlauch|koriander|\bdill\b|minze|\bherbs?\b/, shares: {gemuese: 1}, w: .15, main: false, co2: 0.6},
+  {re: /garnitur|rohkostanteil/, shares: {gemuese: 1}, w: .25, main: false, co2: 2}, // Salatblatt, Gurke, Dressing
+  {re: /kartoffel|batate|potato|pommes|nudel|pasta|spaghetti|penne|(^|[^a-z])reis|(basmati|jasmin|vollkorn|wild)reis|\brice\b|brot|broetchen|toast|baguette|tortilla|\bteig\b|\bwrap|bagel|knaecke|\bpita|fladenbrot|semmel|brezel|croissant|kloss|kloesse|quinoa|bulgur|couscous|hafer|\boats?\b|muesli|granola|porridge|polenta|knoedel|gnocchi|spaetzle/, shares: {getreide: 1}, w: 1, main: true},
+  {re: /kaese|cheese|quark|feta|mozzarella|halloumi|joghurt|yog|skyr|ricotta|parmesan|sahne|rahm|schmand|creme fraiche|\bcream\b|milch/, shares: {milch: 1}, w: .6, main: true},
+  {re: /butter(?!milch)/, shares: {milch: 1}, w: .1, main: false, co2: 12},
+  {re: /\bei\b|\beier|omelett|ruehrei|frittata|spiegelei/, shares: {ei: 1}, w: .8, main: true},
+  {re: /lachs|thun|fisch|\bfish|garnele|shrimp|krabbe|kabeljau|seelachs|forelle|hering|matjes|makrele|tintenfisch|scampi|muschel/, shares: {fisch: 1}, w: .6, main: true},
+  {re: /\brind|rinder|beef|haehn|huhn|huehn|chicken|pute|schwein|pork|lamm|hack|speck|schinken|wurst|salami|frikadelle|fleisch|steak|bacon|schnitzel|kotelett|gyros|\bmett\b|pinkel|\bwild|\breh|hirsch|\bente\b|\bgans/, shares: {fleisch: 1}, w: .6, main: true},
+  {re: /linse|kicher|bohne|tofu|hummus|falafel|tempeh|edamame|chickpea|lentil|\bbeans?\b/, shares: {huelsen: 1}, w: 1, main: true},
+  {re: /apfel|aepfel|banane|beere|berry|kirsch|pflaume|mango|ananas|pfirsich|aprikose|traube|melone|orange|birne|kiwi|obst|frucht|fruit/, shares: {obst: 1}, w: 1, main: true},
+  {re: /erdnuss|nuss|nuesse|mandel|walnuss|cashew|pinienkern|sesam|tahin|leinsamen|chia/, shares: {nuesse: 1}, w: .3, main: false},
+  {re: /pesto/, shares: {nuesse: .5, milch: .2, gemuese: .3}, w: .3, main: true, co2: 3.5},
+  {re: /pflanzendrink/, shares: {}, w: .8, main: true, co2: 0.9},
+  {re: /oel\b|\boils?\b|mayo/, shares: {nuesse: 1}, w: .1, main: false}
+];
+
+// Bestandteile, ihre Gewichte und ihr CO₂ – null, wenn der Name keine Bestandteile verrät
+function nameMix(t) {
+  const parts = [];
+  NAME_PARTS.forEach(part => {
+    if (!part.re.test(t)) return;
+    // Mehrere Treffer („Tintenfisch und Garnelen“): der höchste Wert zählt
+    const hits = t.match(new RegExp(part.re.source, "g")) || [];
+    const co2 = part.co2 != null ? part.co2 : Math.max(...hits.map(hit => (foodRule(hit.trim()) || {co2: GROUP_CO2[Object.keys(part.shares)[0]] || 2.5}).co2));
+    parts.push({...part, co2});
+  });
+  if (!parts.length) return null;
+  const total = parts.reduce((sum, p) => sum + p.w, 0);
+  const shares = {};
+  parts.forEach(part => Object.entries(part.shares).forEach(([group, value]) => {
+    shares[group] = (shares[group] || 0) + value * part.w / total * 0.9;
+  }));
+  Object.keys(shares).forEach(g => { shares[g] = Math.round(shares[g] * 1000) / 1000; });
+  // ~10 % bleiben für Wasser, Gewürze & Co. offen (≈ 0,5 kg CO₂e je kg)
+  const co2 = parts.reduce((sum, p) => sum + p.co2 * p.w / total * 0.9, 0) + 0.05;
+  return {shares, co2, mains: parts.filter(p => p.main).length, minors: parts.filter(p => !p.main).length};
 }
 
 // Grobe Aufteilung eines unbekannten Gerichts aus seinem Namen (nur, wenn nichts Besseres da ist).
-// Jeder erkannte Bestandteil zählt gleich viel; ~10 % bleiben für Wasser, Gewürze & Co. offen.
-const NAME_PARTS = [
-  {re: BATTER_RE, shares: {getreide: .5, ei: .3, milch: .2}},
-  {re: /brokkoli|zucchini|spinat|karotte|moehre|kuerbis|paprika|tomate|gemuese|kraeuter|lauch|zwiebel|blumenkohl|pilz|champignon|aubergine|kohl|spargel|erbse|mais|rote bete|salat|gurke|bohnen gruen/, shares: {gemuese: 1}},
-  {re: /kartoffel|nudel|pasta|spaghetti|\breis|brot|quinoa|bulgur|couscous|hafer|polenta|knoedel|teigtasche/, shares: {getreide: 1}},
-  {re: /kaese|quark|feta|mozzarella|halloumi|joghurt|ricotta|frischkaese|parmesan|sahne/, shares: {milch: 1}},
-  {re: /\bei\b|\beier|omelett|ruehrei|frittata|spiegelei/, shares: {ei: 1}},
-  {re: /haehn|huhn|huehn|pute|rind|schwein|hack|speck|schinken|wurst|lamm/, shares: {fleisch: 1}},
-  {re: /lachs|thun|fisch|garnele|kabeljau|forelle|tintenfisch/, shares: {fisch: 1}},
-  {re: /linse|kicher|bohne|tofu|hummus|falafel|tempeh|edamame/, shares: {huelsen: 1}},
-  {re: /apfel|banane|beere|erdbeer|himbeer|heidelbeer|kirsch|pflaume|mango|obst/, shares: {obst: 1}}
-];
 function nameGroupShares(name) {
-  const t = normalizeSearchText(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
-  const parts = NAME_PARTS.filter(part => part.re.test(t));
-  if (parts.length < 2) return null; // ein einzelnes Wort reicht nicht für eine Aufteilung
-  const shares = {};
-  parts.forEach(part => Object.entries(part.shares).forEach(([group, value]) => {
-    shares[group] = (shares[group] || 0) + value * 0.9 / parts.length;
-  }));
-  Object.keys(shares).forEach(g => { shares[g] = Math.round(shares[g] * 1000) / 1000; });
-  return shares;
+  const mix = nameMix(foodWordsOf(name));
+  return mix && mix.mains >= 2 ? mix.shares : null; // ein einzelnes Wort reicht nicht für eine Aufteilung
 }
 
 // Anteile aus einer KI-Antwort ({gemuese: 0.4, …}) prüfen: nur Wochengruppen, zusammen höchstens 1.
@@ -217,62 +520,73 @@ function cleanShares(raw) {
   return shares;
 }
 
+const DISH_RE = /suppe|soup|eintopf|\bstew\b|pizza|burger|lasagne|curry(?!pulver|paste|sauce|gewuerz)|auflauf|gratin|\bbowl|\bwrap|sandwich|doener|kebab|sushi|fertiggericht|\bmeals?\b|gulasch|ragout|geschnetzeltes|frikassee|risotto|paella|pelmeni|maultasche|ravioli|tortellini|dumpling|teigtasche|wareniki|piroggen|gyoza|empanada|quiche|flammkuchen|tarte flambee|zwiebelkuchen|guacamole|kaesespaetzle|bolognese|carbonara|chili con|chili sin|\bdal\b|dhal|shakshuka|tajine|moussaka|\bplov\b|pilaw|bibimbap|topf\b|meze|mezze|tapas|antipasti|ratatouille|calzone|lahmacun|boerek|burek|goezleme|fruehlingsrolle|sommerrolle|\bpho\b|ramen|bauernfruehstueck|strammer max|toast hawaii|croque|hot ?dog|kasnocken|kaesnocken|ceviche|caprese|bruschetta|tzatziki|sauerbraten|roulade|mac (and|n) cheese/;
+
 function inferGroup(name) {
-  const t = normalizeSearchText(name);
-  if (DRINK_RE.test(t)) return "getraenk";
-  if (/suppe|eintopf|pizza|burger|lasagne|curry|auflauf|\bbowl|\bwrap|sandwich|doener|sushi|fertiggericht|\bmeals?\b|soup/.test(t)) return "gericht";
+  const t = foodWordsOf(name);
+  const head = headOf(t);
+  if (DISH_RE.test(t)) return "gericht";
+  const headRule = foodRule(head);
+  // Würzsoßen und Getränke nach dem Hauptwort („Kaffee mit Milch“, „Gemüsebrühe“)
+  if (headRule && (headRule.group === "sonst" || headRule.group === "getraenk")) return headRule.group;
   if (savoryBatterName(t)) return "gericht"; // „Brokkoli-Kräuter-Waffeln“ sind ein Gericht, nichts Süßes
   // Mehrere Bestandteile im Namen („Gemüse-Reis-Pfanne mit Ei“) = Gericht, das anteilig zählt.
   // Süßes Gebäck („Apfelkuchen“) bleibt Süßes.
-  if (!BATTER_RE.test(t) && nameGroupShares(name)) return "gericht";
-  if (/tofu|tempeh|seitan/.test(t)) return "huelsen"; // vor den Nüssen: „Räuchertofu Mandel-Sesam“ ist Tofu
-  if (/erdnuss|peanut|mandel|almond|walnuss|walnuesse|cashew|haselnuss|haselnuesse|pistaz|pekannuss|macadamia|paranuss|\bnuss|nuesse|\bnuts?\b|chia|leinsamen|kuerbiskern|sonnenblumenkern|sesam|oel\b|margarine|tahin|nussmus/.test(t)) return "nuesse";
-  if (/vegan|veggie|vegetarisch|fleischersatz|tofu|tempeh|seitan|soja|soy/.test(t)) return "huelsen";
-  if (/\bei\b|\beier\b|ruehrei|spiegelei|omelett|\beggs?\b/.test(t)) return "ei";
-  if (/rind|steak|hackfleisch|schwein|wurst|wuerst|salami|schinken|huhn|haehn|huehn|pute|lamm|speck|bacon|schnitzel|fleisch|\bmeats?\b|chicken|beef|pork/.test(t)) return "fleisch";
-  if (/lachs|forelle|hering|thun|fisch|\bfish|garnele|makrele|sardine|seafood/.test(t)) return "fisch";
-  if (/joghurt|yogurt|yoghurt|quark|skyr|milch|milk|kaese|cheese|feta|mozzarella|butter|sahne|dairy|dairies/.test(t)) return "milch";
-  if (/linse|kicher|bohne|hummus|falafel|legume|lentil|\bbeans?\b|huelsenfr/.test(t)) return "huelsen";
-  if (/schoko|chocolate|keks|kuchen|waffel|pancake|pfannkuchen|crepe|muffin|bonbon|gummi|\beis\b|eiscreme|zucker|sugar|riegel|chips|snack|suessigkeit|sweet|marmelade|honig|dessert|pudding/.test(t)) return "suess";
-  if (/brot|broetchen|toast|\breis|rice|pasta|nudel|spaghetti|kartoffel|potato|hafer|quinoa|muesli|cereal|mehl|couscous|bulgur|hirse|getreide|bread/.test(t)) return "getreide";
-  if (/apfel|banane|beere|orange|birne|traube|kiwi|mango|ananas|pfirsich|pflaume|kirsche|melone|obst|frucht|fruit/.test(t)) return "obst";
-  if (/gemuese|salat|tomate|gurke|brokkoli|zucchini|paprika|spinat|karotte|moehre|kohl|pilz|champignon|zwiebel|kuerbis|vegetable|aubergine|spargel|avocado|mais|erbse/.test(t)) return "gemuese";
-  return "sonst";
+  if (BATTER_RE.test(t)) return "suess";
+  const mix = nameMix(t);
+  if (mix && mix.mains >= 2) return "gericht";
+  const rule = headRule || foodRule(t);
+  return rule ? rule.group : "sonst";
 }
 
 // Grobe Schätzung in kg CO₂e je kg, wenn kein hinterlegter Wert vorhanden ist.
-function estimateCO2PerKg(name) {
+// Mit Anteilen (z. B. von der Foto-Erkennung) zählt jede Gruppe mit ihrem typischen Wert.
+function estimateCO2PerKg(name, anteile) {
+  const t = foodWordsOf(name);
+  const shares = cleanShares(anteile);
+  if (shares) {
+    const total = Object.values(shares).reduce((a, b) => a + b, 0);
+    const co2 = Object.entries(shares).reduce((sum, [group, value]) => sum + value * groupCo2(group, t), 0);
+    return Math.round((co2 + Math.max(0, 1 - total) * 0.5) * 100) / 100;
+  }
+  const head = headOf(t);
+  const headRule = foodRule(head);
+  if (!headRule || !["getraenk", "sonst"].includes(headRule.group)) {
+    const mix = nameMix(t);
+    if (mix && (mix.mains >= 2 || (mix.mains >= 1 && mix.minors))) return Math.round(mix.co2 * 100) / 100;
+  }
+  const rule = headRule || foodRule(t);
+  // „Cappuccino mit Hafermilch“: Milchkaffee-Wert ohne Kuhmilch
+  if (rule && rule.group === "getraenk" && rule.co2 > 0.9 && /pflanzendrink/.test(t)) return 0.8;
+  return rule ? rule.co2 : 2.5;
+}
+
+// So wurde CO₂ bis Dezember 2026 geschätzt – damit lassen sich alte, automatisch geschätzte Werte erkennen
+// und mit der heutigen Schätzung neu rechnen (von Hand eingetragene Werte bleiben).
+const OLD_CO2_RULES = [
+  [/hafermilch|haferdrink|\boat|sojadrink|sojamilch|soy-?milk|mandeldrink|mandelmilch|plant-based-milk|pflanzendrink|milk-substitute/, 0.9],
+  [/\brind|rinder|beef|steak|hackfleisch|kalb/, 60], [/lamm|lamb/, 39.7],
+  [/schwein|pork|salami|schinken|wurst|wuerst|sausage|speck|bacon/, 12.3],
+  [/haehn|huhn|huehn|chicken|pute|turkey|gefluegel|poultry/, 9.9], [/garnele|shrimp|prawn|crustacean/, 10],
+  [/lachs|salmon|thun|tuna/, 4], [/fisch|\bfish|forelle|hering|seafood/, 2], [/\bei\b|\beier\b|\beggs?\b/, 4.7],
+  [/erdnuss|peanut/, 3.23], [/feta|mozzarella|frischkaese|cream-cheese/, 8], [/kaese|cheese|parmesan|gouda|emmental/, 12],
+  [/sahne|\bcream|rahm/, 6], [/joghurt|yogurt|yoghurt|quark|skyr|milch|milk|dairy|dairies/, 3.15],
+  [/schoko|chocolate|kakao|cocoa/, 20], [/kaffee|coffee|espresso|cappuccino/, 0.6], [/tofu|tempeh|soja|soy/, 3],
+  [/linse|lentil|kichererbse|chickpea|bohne|\bbeans?\b|hummus|legume|huelsenfr/, 1], [/\breis|rice/, 2.5], [/hafer/, 2.48],
+  [/brot|bread|pasta|nudel|noodle|mehl|flour|cereal|muesli|getreide|keks|biscuit|kuchen|cake|gebaeck/, 1.6],
+  [/kartoffel|potato|karotte|carrot/, 0.45], [/\bnuss|nuesse|\bnuts?\b|mandel|almond|cashew|pistaz|kern|samen|seed/, 1.5],
+  [/oel\b|\boils?\b/, 4], [/gemuese|vegetable|salat|salad|tomate|gurke|paprika|spinat|brokkoli|zucchini|pilz|mushroom/, 0.7],
+  [/obst|frucht|fruit|apfel|apple|banane|beere|berry|orange|saft|juice/, 0.9], [/\bwein|wine|\bbier|beer/, 1.5],
+  [/wasser|water|\btee\b|\btea\b|getraenk|beverage|drink|limo|cola/, 0.4]
+];
+function oldEstimateCO2PerKg(name) {
   const t = normalizeSearchText(name);
-  if (/hafermilch|haferdrink|\boat|sojadrink|sojamilch|soy-?milk|mandeldrink|mandelmilch|plant-based-milk|pflanzendrink|milk-substitute/.test(t)) return 0.9;
-  if (/\brind|rinder|beef|steak|hackfleisch|kalb/.test(t)) return 60;
-  if (/lamm|lamb/.test(t)) return 39.7;
-  if (/schwein|pork|salami|schinken|wurst|wuerst|sausage|speck|bacon/.test(t)) return 12.3;
-  if (/haehn|huhn|huehn|chicken|pute|turkey|gefluegel|poultry/.test(t)) return 9.9;
-  if (/garnele|shrimp|prawn|crustacean/.test(t)) return 10; // Mangroven für Zuchtteiche
-  if (/lachs|salmon|thun|tuna/.test(t)) return 4;
-  if (/fisch|\bfish|forelle|hering|seafood/.test(t)) return 2;
-  if (/\bei\b|\beier\b|\beggs?\b/.test(t)) return 4.7;
-  if (/erdnuss|peanut/.test(t)) return 3.23;
-  if (/butter/.test(t) && !/buttermilch|nuss/.test(t)) return 12;
-  if (/feta|mozzarella|frischkaese|cream-cheese/.test(t)) return 8;
-  if (/kaese|cheese|parmesan|gouda|emmental/.test(t)) return 12;
-  if (/sahne|\bcream|rahm/.test(t)) return 6;
-  if (/joghurt|yogurt|yoghurt|quark|skyr|milch|milk|dairy|dairies/.test(t)) return 3.15;
-  if (/schoko|chocolate|kakao|cocoa/.test(t)) return 20;
-  if (/kaffee|coffee|espresso|cappuccino/.test(t)) return 0.6;
-  if (/tofu|tempeh|soja|soy/.test(t)) return 3;
-  if (/linse|lentil|kichererbse|chickpea|bohne|\bbeans?\b|hummus|legume|huelsenfr/.test(t)) return 1;
-  if (/\breis|rice/.test(t)) return 2.5;
-  if (/hafer/.test(t)) return 2.48;
-  if (/brot|bread|pasta|nudel|noodle|mehl|flour|cereal|muesli|getreide|keks|biscuit|kuchen|cake|gebaeck/.test(t)) return 1.6;
-  if (/kartoffel|potato|karotte|carrot/.test(t)) return 0.45;
-  if (/\bnuss|nuesse|\bnuts?\b|mandel|almond|cashew|pistaz|kern|samen|seed/.test(t)) return 1.5;
-  if (/oel\b|\boils?\b/.test(t)) return 4;
-  if (/gemuese|vegetable|salat|salad|tomate|gurke|paprika|spinat|brokkoli|zucchini|pilz|mushroom/.test(t)) return 0.7;
-  if (/obst|frucht|fruit|apfel|apple|banane|beere|berry|orange|saft|juice/.test(t)) return 0.9;
-  if (/\bwein|wine|\bbier|beer/.test(t)) return 1.5;
-  if (/wasser|water|\btee\b|\btea\b|getraenk|beverage|drink|limo|cola/.test(t)) return 0.4;
-  return 2.5;
+  if (/butter/.test(t) && !/buttermilch|nuss/.test(t)) {
+    const before = OLD_CO2_RULES.slice(0, 10).find(([re]) => re.test(t));
+    return before ? before[1] : 12;
+  }
+  const hit = OLD_CO2_RULES.find(([re]) => re.test(t));
+  return hit ? hit[1] : 2.5;
 }
 
 function inferGrams(unit) {
@@ -348,9 +662,26 @@ const OLD_FOOD_VALUES = {
   "Kinder Überraschung Maxi (Milchschokolade)": [579, 8.8, 20]
 };
 
+// Automatisch geschätztes CO₂ eines frei eingetragenen oder per Foto erkannten Eintrags mit der heutigen
+// Schätzung neu rechnen – nur, wenn der Wert noch genau der alten Schätzung entspricht (nicht von Hand geändert).
+function reestimatedCo2(e, grams) {
+  if (!e.est || e.man) return null;
+  const food = foodForEntryName(e.n);
+  if (food && !food.saved) return null; // Listen-Lebensmittel: Wert kommt aus der Liste
+  const name = food ? food.n : baseEntryName(e.n);
+  const old = oldEstimateCO2PerKg(name) * grams;
+  const close = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.02);
+  if (!close(num(e.c), old)) return null;
+  const now = estimateCO2PerKg(name, e.anteile) * grams;
+  return close(now, old) ? null : now;
+}
+
 function correctedEntryValues(e) {
   const grams = num(e.grams);
-  if (!(grams > 0) || /frei eingegeben/.test(String(e.u || ""))) return null;
+  if (!(grams > 0)) return null;
+  const c = reestimatedCo2(e, grams);
+  if (c != null) return {c};
+  if (/frei eingegeben/.test(String(e.u || ""))) return null;
   const food = foodForEntryName(e.n);
   const old = food && OLD_FOOD_VALUES[food.n];
   if (!old) return null;
@@ -390,6 +721,17 @@ function correctStoredEntries() {
   return count;
 }
 
+// Frei eingetragene und per Foto erkannte Einträge (ohne Listen-Lebensmittel und ohne eigene Aufteilung):
+// Gruppe nach der heutigen Erkennung – so zählen alte „Kichererbsen“ bei den Hülsenfrüchten statt beim Gericht
+// und „Leberkäse“ beim Fleisch statt bei der Milch.
+function regroupedEntry(out) {
+  if (out.anteile || !["frei", "foto"].includes(out.src)) return null;
+  const food = foodForEntryName(out.n);
+  if (food && (!food.saved || food.src !== "eigen" || food.anteile)) return null;
+  const group = food ? food.group : inferGroup(baseEntryName(out.n));
+  return group !== out.group ? group : null;
+}
+
 // Bringt einen gespeicherten Eintrag in die aktuelle Form.
 // Einträge vor Version 2 hatten Gruppen aus einer Namens-Schätzung (Eier landeten bei Gemüse)
 // und CO₂ wurde bei jedem Laden neu berechnet. Regel für diese Alt-Einträge:
@@ -404,6 +746,11 @@ function normalizeEntry(entry) {
   if (fixedGroup) { // z. B. „Chocolate Cake“ war als Getränk in ml gespeichert
     out.group = fixedGroup;
     out.u = String(out.u || "").replace(/\bml\b/g, "g");
+  }
+  const regrouped = regroupedEntry(out);
+  if (regrouped) {
+    if (out.group === "getraenk") out.u = String(out.u || "").replace(/\bml\b/g, "g");
+    out.group = regrouped;
   }
   const corrected = correctedEntryValues(out);
   if (corrected) Object.assign(out, corrected);
@@ -540,13 +887,18 @@ function loadCustomFoods() {
   const valid = Array.isArray(stored) ? stored.filter(o => o && o.n) : [];
   let fixed = valid.some(meatMezeCopy);
   customFoods = valid.filter(o => !meatMezeCopy(o)).map(o => {
-    const group = o.src !== "rezept" ? correctedDrinkGroup(o.group, o.n) : null;
-    if (group) { fixed = true; return makeCustomFood({...o, group}); } // war fälschlich ein Getränk (ml)
-    if (o.src !== "rezept" && o.group === "suess" && savoryBatterName(normalizeSearchText(o.n))) {
-      fixed = true; // herzhaftes Teig-Gericht war als Süßes gemerkt
-      return makeCustomFood({...o, group: "gericht"});
-    }
-    return makeCustomFood(o);
+    if (o.src === "rezept") return makeCustomFood(o);
+    const next = {...o};
+    const drink = correctedDrinkGroup(o.group, o.n);
+    if (drink) next.group = drink; // war fälschlich ein Getränk (ml)
+    // Selbst gemerkte Lebensmittel ohne Aufteilung: Gruppe nach der heutigen Erkennung
+    // („Brokkoli-Waffeln“ waren Süßes, „Kichererbsen“ ein Gericht, „Leberkäse“ Milch)
+    if (o.src !== "online" && !cleanShares(o.anteile)) next.group = inferGroup(o.n);
+    // Automatisch geschätztes CO₂ (nicht von Hand eingetragen) mit der heutigen Schätzung
+    const old = oldEstimateCO2PerKg(o.n);
+    if (o.co2est && Math.abs(num(o.co2) - old) <= Math.max(0.01, old * 0.02)) next.co2 = estimateCO2PerKg(o.n, o.anteile);
+    if (next.group !== o.group || Math.abs(num(next.co2) - num(o.co2)) > 0.01) fixed = true;
+    return makeCustomFood(next);
   });
   if (fixed) persistCustomFoods();
 }
@@ -764,12 +1116,13 @@ const MEAL_MIN_GRAMS = 150;
 // Gericht mit anderem Namen („Pelmeni“, „Pelmeni mit Rind“, „Kürbissuppe“): ähnliches Gericht aus der Liste nehmen.
 // Alle wichtigen Wörter müssen passen; bei mehreren gewinnt der kürzeste Name.
 const similarDishCache = new Map();
-const SIMILAR_STOP = new Set(["mit", "und", "ohne", "foto", "bestaetigt", "vorschlag", "portion", "teller", "selbst", "gemacht", "selbstgemacht", "hausgemacht", "eigene", "meine", "frisch", "dazu", "etwas", "gestern", "heute", "abend", "mittag"]);
+const SIMILAR_STOP = new Set(["mit", "und", "von", "vom", "zum", "zur", "der", "die", "das", "den", "ein", "bio", "neu", "alt", "aus", "fuer", "mix", "art", "nach", "ohne", "foto", "bestaetigt", "vorschlag", "portion", "teller", "selbst", "gemacht", "selbstgemacht", "hausgemacht", "eigene", "meine", "frisch", "dazu", "etwas", "gestern", "heute", "abend", "mittag"]);
 function similarDishShares(name) {
   const clean = normalizeFoodName(String(name || "").replace(/ \((Vorschlag|Foto bestätigt)\)$/, ""));
   if (similarDishCache.has(clean)) return similarDishCache.get(clean);
   // „ohne Sahne“: das Wort nach „ohne“ darf nicht zum Treffer führen
-  const words = clean.replace(/\bohne\s+[a-z0-9]+/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !SIMILAR_STOP.has(w)).map(w => w.replace(/(en|n|e|s)$/, ""));
+  // Auch kurze Gerichtsnamen zählen („Pho mit Rind“ ist nicht irgendein Gericht mit Rind)
+  const words = clean.replace(/\bohne\s+[a-z0-9]+/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !SIMILAR_STOP.has(w)).map(w => w.length > 4 ? w.replace(/(en|n|e|s)$/, "") : w);
   let best = null;
   if (words.length) {
     FOODS.forEach(f => {
@@ -1475,7 +1828,7 @@ const AVOID_CATALOG = [
     not: /brotaufstrich|brotzeit/g},
   {id: "milch", label: "Milch & Laktose", emoji: "🥛",
     re: /milch|joghurt|quark|sahne|frischkaese|skyr|kefir|schmand|creme fraiche|mascarpone|ricotta|huettenkaese|pudding|kakao|latte macchiato|chai latte|caffe latte|milchkaffee|cappuccino|milchreis|eiscreme|speiseeis/,
-    not: /kokosmilch|hafermilch|mandelmilch|reismilch|sojamilch|cashewmilch|kokos ?drink|haferdrink|mandeldrink|reisdrink|sojadrink|erbsendrink|kakaonibs|kakaopulver|backkakao/g,
+    not: /milchfrei|laktosefrei|ohne (milch|sahne)|kokosmilch|hafermilch|mandelmilch|reismilch|sojamilch|cashewmilch|kokos ?drink|haferdrink|mandeldrink|reisdrink|sojadrink|erbsendrink|kakaonibs|kakaopulver|backkakao/g,
     group: "milch", skip: /laktosefrei|parmesan|gouda|emmentaler|bergkaese|cheddar|pecorino|grana|hartkaese|mozzarella|feta|camembert|brie|halloumi|manchego|edamer|tilsiter|appenzeller|butterkaese|hirtenkaese|butter(?!milch)|ghee|vegan|hafermilch|haferdrink|sojadrink|sojajoghurt|mandeldrink|kokos/,
     swaps: [{when: /joghurt/, to: "Laktosefreier Joghurt 3,5 %", label: "laktosefreier Joghurt", short: "laktosefreier Joghurt", factor: 1},
             {when: /quark|skyr/, to: "Laktosefreier Quark (Magerstufe)", label: "laktosefreier Quark", short: "laktosefreier Quark", factor: 1},
@@ -2337,7 +2690,7 @@ function allowedIdeas(ideas) {
 }
 
 function nutrientSignalsFor(name) {
-  const lower = normalizeSearchText(name);
+  const lower = foodWordsOf(name); // „Kichererbsen“ zählen als Hülsenfrüchte, nicht als grünes Gemüse
   const signals = [];
   if (/spinat|brokkoli|salat|zucchini|gurke|kohl|rucola|erbse|gruene bohnen/.test(lower)) signals.push("greens");
   if (/karotte|suesskartoffel|paprika|tomate|kuerbis|rote bete/.test(lower)) signals.push("orange");
@@ -3327,12 +3680,16 @@ async function addFreeEntry() {
   // Eigene kcal zu einem neuen Namen („Zitronenwaffel“) = eigenes Lebensmittel, nicht das ähnliche aus der Liste.
   const own = Number.isFinite(kInput) && !sameName;
   const group = match && !own ? match.group : inferGroup(name);
+  // Eigener Name mit eigenen kcal: CO₂ vom ähnlichen Listen-Lebensmittel nur, wenn es dasselbe ist
+  // („Zuckerschoten vom Markt“ → Zuckerschoten), sonst geschätzt („Pho mit Rind“ ist kein Rindersteak).
+  const matchCore = match ? normalizeFoodName(match.n.split(/[,(\/]/)[0]) : "";
+  const borrowCo2 = !!scaled && (!own || (matchCore.length > 2 && normalizeFoodName(name).includes(matchCore) && group === match.group));
   const entry = {
     n: own ? name : (match && !sameName ? `${name} (${match.n})` : (match ? match.n : name)),
     u: `${Math.round(grams)} g · frei eingegeben`,
     k: Number.isFinite(kInput) ? kInput : (scaled ? scaled.k : 0),
     p: Number.isFinite(pInput) ? pInput : (scaled ? scaled.p : 0),
-    c: manualCo2 ? cInput : (scaled ? scaled.c : estimateCO2PerKg(name) * grams),
+    c: manualCo2 ? cInput : (borrowCo2 ? scaled.c : estimateCO2PerKg(name) * grams),
     group, grams, v: ENTRY_VERSION, src: "frei"
   };
   if (manualCo2) entry.man = 1;
@@ -4596,7 +4953,7 @@ async function recognizePhoto() {
         grams: Math.max(1, Math.round(num(item.gramm) || (food ? food.g : 100))),
         k100: food ? food.k100 : num(item.kcal_pro_100g),
         p100: food ? food.p100 : num(item.protein_pro_100g),
-        co2: food ? food.co2 : estimateCO2PerKg(item.name),
+        co2: food ? food.co2 : estimateCO2PerKg(item.name, item.anteile),
         est: !food || !!food.co2est,
         on: true,
         sicherheit: item.sicherheit || "mittel",
