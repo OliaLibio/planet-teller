@@ -5093,7 +5093,7 @@ function renderPhotoSuggestions() {
         </div>`;
       }).join("")}
     </div>
-    <button type="button" class="btn go" id="photoAddAll"></button>
+    <button type="button" class="btn go" id="photoAddAll">Eintragen</button>
     <div class="photo-note-box" id="photoNoteBox" hidden>
       <input type="text" id="photoNoteIn" maxlength="300" placeholder="z. B. nur die Hälfte gegessen" value="${escapeHtml(photoNote)}">
       <button type="button" class="btn ghost" data-photo="again">Nochmal ansehen</button>
@@ -5115,7 +5115,7 @@ function updatePhotoTotals() {
   });
   const button = document.getElementById("photoAddAll");
   if (button) {
-    button.textContent = count === 1 ? "1 Sache eintragen" : `${count} Sachen eintragen`;
+    button.textContent = "Eintragen";
     button.disabled = !count;
   }
 }
