@@ -1171,7 +1171,7 @@ const FOOD_EMOJI = [
   [/gummibaer|zucker$/, "🍬"], [/milchschoko/, "🍫"], [/omelett|shakshuka|ruehrei|spiegelei/, "🍳"], [/salad\b|salade/, "🥗"],
   [/leberkaes/, "🥩"], [/bacon/, "🥓"], [/whey|proteinpulver/, "🥤"], [/peperoni/, "🌶️"], [/ingwer/, "🫚"],
   [/^oliven/, "🫒"], [/mayo/, "🫙"], [/margarine/, "🧈"], [/sirup/, "🍯"],
-  [/pfirsich|nektarine|aprikose/, "🍑"], [/kirsche/, "🍒"], [/melone/, "🍉"],
+  [/granatapfel/, "🧃"], [/pfirsich|nektarine|aprikose/, "🍑"], [/kirsche/, "🍒"], [/melone/, "🍉"],
   [/tintenfisch|kalmar/, "🦑"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
   [/baellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
   [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
@@ -1189,7 +1189,7 @@ const FOOD_EMOJI = [
   [/kokos/, "🥥"], [/joghurt|skyr|quark|tzatziki|kefir|sahne|smetana|schmand|creme fraiche/, "🥛"], [/milch|drink/, "🥛"], [/butter/, "🧈"], [/tofu|tempeh|seitan/, "🫘"],
   [/linse|bohne|kichererbse|erbse/, "🫘"], [/nuss|nuesse|mandel|cashew|erdnuss/, "🥜"], [/gemuese/, "🥦"], [/oel\b|olivenoel/, "🫒"],
   [/schoko|kakao/, "🍫"], [/keks|kuchen|waffel|muffin|croissant/, "🥐"], [/\beis\b|eiscreme/, "🍨"], [/honig|marmelade/, "🍯"],
-  [/riegel|chips|snack/, "🍪"], [/saft|limo|cola|smoothie/, "🧃"], [/wasser/, "💧"]
+  [/riegel|chips|snack/, "🍪"], [/saft|nektar\b|schorle|limo|cola|smoothie/, "🧃"], [/wasser/, "💧"]
 ];
 const GROUP_EMOJI = {gemuese: "🥦", obst: "🍎", huelsen: "🫘", getreide: "🌾", milch: "🧀", ei: "🥚", fleisch: "🥩", fisch: "🐟",
   nuesse: "🥜", gericht: "🍲", getraenk: "🥤", suess: "🍫", sonst: "🍽️"};
