@@ -2105,8 +2105,9 @@ function swapFor(matchers, food) {
   return null;
 }
 
-// Rezept-Zutaten anpassen: erst tauschen, dann Menge kürzen (🟡), sonst weglassen.
-// Ausgeblendet wird ein Rezept nur, wenn die Hauptzutat fehlt oder mehr als ein Drittel wegfällt.
+// Rezept-Zutaten anpassen: erst tauschen, dann Menge kürzen (🟡). Gemiedenes ohne Tausch bleibt drin und wird
+// rot markiert (🔴 „nur wenig“) – in kleinen Mengen geht es oft trotzdem. In „removed“ stehen diese Zutaten
+// weiterhin, damit ein Rezept ausgeblendet wird, wenn die Hauptzutat oder mehr als ein Drittel davon gemieden wird.
 function adaptRecipeItems(items, portions = 1, recipeName = "") {
   const kept = [], removed = [], removedTerms = new Set(), cautionTerms = new Set(), swaps = [], reduced = [], gerne = new Set();
   let removedMain = false;
@@ -2126,6 +2127,7 @@ function adaptRecipeItems(items, portions = 1, recipeName = "") {
         return;
       }
       removed.push(item);
+      kept.push({...item, avoid: hits.meiden});
       hits.meiden.forEach(t => removedTerms.add(t));
       if (nameText && hits.meidenMatchers.some(m => m.re && matcherHitsText(m, nameText))) removedMain = true;
       return;
@@ -2144,7 +2146,7 @@ function adaptRecipeItems(items, portions = 1, recipeName = "") {
   return {kept, removed, removedTerms: [...removedTerms], cautionTerms: [...cautionTerms], swaps, reduced, gerne: [...gerne],
           removedShare: removedGrams / total,
           changed: removed.length + swaps.length + reduced.length > 0,
-          unfit: removedMain || removedGrams / total > 0.34 || !kept.length};
+          unfit: removedMain || removedGrams / total > 0.34};
 }
 
 // In Schritten Gemiedenes durchstreichen und den Tausch dazuschreiben (Text wird vorher maskiert).
@@ -2164,7 +2166,8 @@ function strikeAvoided(stepHtml, adapt) {
     const opts = fam ? (fam.swaps || (fam.swap ? [fam.swap] : [])) : [];
     const opt = opts.find(o => !o.when || o.when.test(w + " trocken") || o.when.test(w));
     const swapped = opt && adapt && adapt.swaps.some(s => s.endsWith(opt.label));
-    return `<s class="avoid-strike">${word}</s>` + (swapped ? ` <b class="swap-in">${escapeHtml(opt.short)}</b>` : "");
+    // Getauscht → durchstreichen und Ersatz dazu; sonst bleibt die Zutat und wird nur rot markiert
+    return swapped ? `<s class="avoid-strike">${word}</s> <b class="swap-in">${escapeHtml(opt.short)}</b>` : `<span class="avoid-red">${word}</span>`;
   });
 }
 
@@ -2172,11 +2175,11 @@ function adaptNoteHtml(adapt) {
   const pills = [];
   adapt.reduced.forEach(r => pills.push(`<span class="mv-pill wenig">🟡 ${escapeHtml(r.label)}: ${r.g} g statt ${r.from} g</span>`));
   adapt.swaps.forEach(s => pills.push(`<span class="mv-pill swap">🔄 ${escapeHtml(s)}</span>`));
-  if (adapt.removed.length && !adapt.unfit) pills.push(`<span class="mv-pill meiden">🚫 ohne ${escapeHtml(adapt.removedTerms.join(", "))}</span>`);
+  if (adapt.removed.length && !adapt.unfit) pills.push(`<span class="mv-pill meiden">🔴 ${escapeHtml(adapt.removedTerms.join(", "))}: nur wenig</span>`);
   adapt.cautionTerms.forEach(t => pills.push(`<span class="mv-pill wenig">🟡 ${escapeHtml(t)}: wenig</span>`));
   const parts = [];
-  if (adapt.unfit) parts.push(`<p class="recipe-warn">Passt eigentlich nicht: Hauptzutat ${escapeHtml(adapt.removedTerms.join(", "))} meidest du. Hier nur angepasst gezeigt.</p>`);
-  if (pills.length) parts.push(`<div class="mv-adapt">${pills.join("")}<small>pro Portion · Werte schon angepasst</small></div>`);
+  if (adapt.unfit) parts.push(`<p class="recipe-warn">🔴 Passt eigentlich nicht: ${escapeHtml(adapt.removedTerms.join(", "))} meidest du – rot markiert, höchstens wenig davon.</p>`);
+  if (pills.length) parts.push(`<div class="mv-adapt">${pills.join("")}<small>pro Portion${adapt.swaps.length || adapt.reduced.length ? " · Werte schon angepasst" : ""}</small></div>`);
   return parts.join("");
 }
 
@@ -4056,8 +4059,9 @@ function recipeHtml(name) {
   const kp = kochPortionen();
   const factor = kp / n;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(items)});
-  const line = ({food, grams, label, vorsichtig, reduced, swapped}) => {
+  const line = ({food, grams, label, vorsichtig, reduced, swapped, avoid}) => {
     const amount = `${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
+    if (avoid) return `<span class="avoid-red">${label ? `${escapeHtml(scaleLabel(label, factor))} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`}</span> <span class="avoid-tag" title="du meidest: ${escapeHtml(avoid.join(", "))}">🔴 nur wenig</span>`;
     if (reduced) return `${amount} ${escapeHtml(shortFoodName(food))} <span class="caution-tag">🟡 gekürzt</span>`;
     if (swapped) return `${amount} ${escapeHtml(label)} <span class="swap-tag">🔄 getauscht</span>`;
     // Steht im Rezept nur eine Menge („1 Zehe“, „1½ EL“), den Namen der Zutat ergänzen.
@@ -4136,7 +4140,7 @@ const MOODS = {
   gaeste: {label: "👥 Für Gäste", ai: "für Gäste, schön zum Teilen", note: "Gerichte, die man gut teilen kann und die Eindruck machen."},
   alle: {label: "Alle Rezepte", ai: "", note: ""}
 };
-const GUEST_RECIPES = ["Chili sin Carne", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
+const GUEST_RECIPES = ["Chili sin Carne", "Chili sin Carne mit Tofu", "Gemüsecurry mit Reis", "Kichererbsen-Curry mit Reis", "Linsen-Dal mit Reis", "Ratatouille",
   "Sushi vegetarisch", "Couscous-Salat / Taboulé", "Falafel im Brot", "Kürbissuppe (mit Sahne)", "Nudelsalat mit Essig-Öl", "Bananenblüten-Curry (ohne Reis)",
   "Zucchini-Lasagne mit Hähnchenhack", "Gefüllte Paprika mit Hähnchenhack und Basilikum", "Lachs-Brokkoli-Quiche ohne Boden", "Hähnchen in Pilz-Sahne-Sauce",
   "Zucchini-Lasagne mit Tofu-Hack", "Gefüllte Paprika mit Tofu und Basilikum", "Tofu in Pilz-Sahne-Sauce",
@@ -4780,7 +4784,7 @@ function prepareCookRecipe(raw) {
   });
   const portionen = Math.max(1, Math.round(num(raw.portionen) || 2));
   const titel = String(raw.titel || "Rezept");
-  const adapt = adaptRecipeItems(items, portionen, titel); // Gemiedenes tauschen, kürzen oder rausnehmen
+  const adapt = adaptRecipeItems(items, portionen, titel); // Gemiedenes tauschen, kürzen oder rot markieren
   const kept = adapt.kept.length ? adapt.kept : items;
   const recipe = {id: raw.id, datum: raw.datum, titel, warum: String(raw.warum || ""), zeit: Math.round(num(raw.zeit_minuten)),
                   portionen, items: kept, adapt, schritte: (raw.schritte || []).map(String), dish: buildDish(titel, kept, portionen)};
@@ -4850,7 +4854,7 @@ function cookCardHtml(r, withDelete) {
       ${r.warum ? `<div>${escapeHtml(r.warum)}</div>` : ""}
       ${r.adapt ? adaptNoteHtml(r.adapt) : ""}
       <div class="recipe-head">Zutaten</div>
-      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : ""}</li>`).join("")}</ul>
+      <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.avoid ? ' <span class="avoid-tag">🔴 nur wenig</span>' : item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), r.adapt)}</li>`).join("")}</ol>
       <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * 100)} g CO₂</div>
@@ -5089,7 +5093,7 @@ function renderPhotoSuggestions() {
         </div>`;
       }).join("")}
     </div>
-    <button type="button" class="btn go" id="photoAddAll"></button>
+    <button type="button" class="btn go" id="photoAddAll">Eintragen</button>
     <div class="photo-note-box" id="photoNoteBox" hidden>
       <input type="text" id="photoNoteIn" maxlength="300" placeholder="z. B. nur die Hälfte gegessen" value="${escapeHtml(photoNote)}">
       <button type="button" class="btn ghost" data-photo="again">Nochmal ansehen</button>
@@ -5111,7 +5115,7 @@ function updatePhotoTotals() {
   });
   const button = document.getElementById("photoAddAll");
   if (button) {
-    button.textContent = count === 1 ? "1 Sache eintragen" : `${count} Sachen eintragen`;
+    button.textContent = "Eintragen";
     button.disabled = !count;
   }
 }
