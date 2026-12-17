@@ -186,6 +186,7 @@ const NAME_REWRITES = [
   [/kokos(nuss)?milch|coconut ?milk/g, "kokosmasse"],
   [/(hafer|soja|mandel|reis|cashew|erbsen|dinkel|hanf|haselnuss)(milch|drink)|\b(oat|soy|almond|rice) ?milk|plant-based-milk|milk-substitute/g, "pflanzendrink"],
   [/kichererbse/g, "kicher"],
+  [/\b(vareniki|varenyky|wareniky|pirogi|pierogi)\b/g, "wareniki"],
   [/\bmett(broetchen|brot)/g, "$1 mett"],
   [/(haehnchen|huehnchen|huhn|puten|gefluegel|chicken)[ -]?hack/g, "$1"],
   [/(knoblauch|chili|kraeuter|trueffel|zitronen|basilikum)oel/g, "aromaoel"],
@@ -261,7 +262,9 @@ const DISH_WORDS = [
   [/gulasch/, "zwiebel paprika", "rind", "pilz", /pilz|kuerbis|kartoffel/],
   [/maultasche/, "teig spinat", "wurst", ""],
   [/shakshuka/, "ei tomate paprika", "", ""],
-  [/pelmeni|ravioli|tortellini|teigtasche|wareniki|piroggen/, "teig", "hackfleisch", "", /kaese|quark|topfen|kartoffel|pilz|spinat|kraut|kohl|kirsch/],
+  [/pelmeni|ravioli|tortellini|teigtasche|piroggen/, "teig", "hackfleisch", "", /kaese|quark|topfen|kartoffel|pilz|spinat|kraut|kohl|kirsch|beere|erdbeer|frucht|obst|pflaume|aprikose|apfel|suess/],
+  // Wareniki sind fast immer vegetarisch: ohne genannte Füllung Kartoffel/Quark annehmen, nicht Hackfleisch
+  [/wareniki(?!.*(pelmeni|fleisch|hack))/, "teig", "kartoffel quark", "", /kaese|quark|topfen|kartoffel|pilz|spinat|kraut|kohl|kirsch|beere|erdbeer|frucht|obst|pflaume|aprikose|apfel|suess/],
   [/dumpling|gyoza/, "teig kohl", "schwein", ""],
   [/doener|kebab|gyros/, "fladenbrot garnitur", "fleisch", "falafel"],
   [/burger/, "broetchen garnitur", "hackfleisch", "bohne"],
@@ -1163,7 +1166,7 @@ function weeklyTotals() {
 const FOOD_EMOJI = [
   // Zuerst die genauen Fälle, damit z. B. „Cappuccino mit Hafermilch“ nicht als Müsli oder „Schwein“ nicht als Wein gilt.
   [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/porridge|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
-  [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
+  [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
   [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
   [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks/, "🍪"],
   [/kaesekuchen|obstkuchen|apfelkuchen|ruehrkuchen|streuselkuchen|bienenstich/, "🍰"],
@@ -1822,7 +1825,7 @@ const AVOID_CATALOG = [
     swap: {to: "Frühlingszwiebel, nur das Grüne", label: "Frühlingszwiebel (nur Grün)", from: "Zwiebel", short: "Frühlingszwiebel (nur Grün)", factor: 0.5}},
   {id: "knoblauch", label: "Knoblauch", emoji: "🧄", re: /knoblauch/, skip: /knoblauchoel/,
     swap: {to: "Knoblauchöl", label: "Knoblauchöl", from: "Knoblauch", short: "Knoblauchöl", factor: 1}},
-  {id: "weizen", label: "Weizen", emoji: "🌾", re: /weizen|nudel|spaghetti|pasta|penne|fusilli|lasagne|couscous|bulgur|griess|pelmeni|maultasche/,
+  {id: "weizen", label: "Weizen", emoji: "🌾", re: /weizen|nudel|spaghetti|pasta|penne|fusilli|lasagne|couscous|bulgur|griess|pelmeni|wareniki|vareniki|maultasche/,
     not: /buchweizen/g, flag: "G", skip: /hafer|porridge|glutenfrei|sojasauce|sojasosse|tamari/,
     swaps: [{when: /(pasta|nudel|spaghetti|penne|fusilli).*trocken|trocken.*(pasta|nudel)/, to: "Glutenfreie Nudeln (trocken)", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1},
             {when: /pasta|nudel|spaghetti|penne|fusilli/, to: "Glutenfreie Nudeln, gekocht", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1}]},
