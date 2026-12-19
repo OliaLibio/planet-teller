@@ -87,6 +87,12 @@ function mergeMerkliste(local, remote) {
   return {liste: newest(a.liste, b.liste), entfernt: newest(a.entfernt, b.entfernt)};
 }
 
+// Ausgeblendet: {aus, ein} – je Name gilt der neueste Zeitpunkt, wie bei der Merkliste
+function mergeHidden(local, remote) {
+  const m = mergeMerkliste(local && {liste: local.aus, entfernt: local.ein}, remote && {liste: remote.aus, entfernt: remote.ein});
+  return {aus: m.liste, ein: m.entfernt};
+}
+
 function stripPrivate(key, value) {
   if (key === PROFILE_KEY && value && typeof value === "object") {
     const copy = {...value};
@@ -228,6 +234,8 @@ const PlanetSync = {
         next = mergeRecipeStore(local, row.value); // KI-Rezepte beider Geräte vereinigen
       } else if (row.key === MERK_KEY) {
         next = mergeMerkliste(local, row.value); // gemerkte Rezepte beider Geräte
+      } else if (row.key === HIDE_KEY) {
+        next = mergeHidden(local, row.value); // ausgeblendete Rezepte beider Geräte
       } else if (row.key.startsWith(KEY_PREFIX)) {
         next = mergeDayLists(row.key, local, row.value, readTombstones());
       } else if (!firstSync && dirty[row.key]) {
