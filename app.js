@@ -2089,7 +2089,7 @@ function wenigLimit(hits) {
 }
 
 function shortFoodName(food) {
-  return food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+  return food.n.replace(/\s*\(.*\)$/, "").replace(/,\s.*$/, "");
 }
 
 // Tausch für eine gemiedene Zutat (z. B. Zwiebel → Frühlingszwiebel-Grün), nur wenn der Ersatz selbst passt
@@ -4039,6 +4039,11 @@ function scaleLabel(label, factor) {
   const rest = {0: "", 0.25: "¼", 0.5: "½", 0.75: "¾"}[Math.round((scaled - whole) * 100) / 100] ?? "";
   const text = whole === 0 && rest ? rest : `${whole}${rest}`;
   let tail = label.slice(match[0].length);
+  // Gramm und Milliliter ohne Bruchteile: „100 g“ × ⅔ → „65 g“ statt „66¾ g“
+  if (/^\s*(g|ml)\b/.test(tail)) {
+    const exact = value * factor;
+    return (match[1] || "") + (exact >= 20 ? Math.round(exact / 5) * 5 : Math.max(1, Math.round(exact))) + tail;
+  }
   if (scaled > 1 && value <= 1) {
     // erstes Hauptwort (nach z. B. „kleine“, „rote“) in die Mehrzahl setzen
     tail = tail.replace(/^(\s+(?:kleine|große|rote|gelbe|mittlere)?\s*)([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, pre, word) => pre + (PLURALS[word] || word));
@@ -4069,7 +4074,7 @@ function recipeHtml(name) {
     if (swapped) return `${amount} ${escapeHtml(label)} <span class="swap-tag">🔄 getauscht</span>`;
     // Steht im Rezept nur eine Menge („1 Zehe“, „1½ EL“), den Namen der Zutat ergänzen.
     const onlyAmount = label && /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim());
-    const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+    const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,\s.*$/, "");
     const scaledLabel = scaleLabel(label, factor);
     const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
     const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : "";
@@ -4248,7 +4253,7 @@ function pantryHits(stats, pantry) {
   const words = pantry.map(normalizeSearchText).filter(w => w.length >= 3);
   return stats.items.filter(({food, label}) => {
     const text = normalizeSearchText(`${food.n} ${label || ""}`);
-    return words.some(w => text.includes(w) || w.includes(normalizeSearchText(food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, ""))));
+    return words.some(w => text.includes(w) || w.includes(normalizeSearchText(food.n.replace(/\s*\(.*\)$/, "").replace(/,\s.*$/, ""))));
   }).length;
 }
 
@@ -4291,7 +4296,7 @@ function heavyLabel(foodName) {
   if (/haehnchen|huhn|pute|gefluegel/.test(n)) return "Hähnchen";
   if (/rind/.test(n)) return "Rind";
   if (/schwein|speck|schinken/.test(n)) return "Schwein";
-  return foodName.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
+  return foodName.replace(/\s*\(.*\)$/, "").replace(/,\s.*$/, "");
 }
 function recipeHeavy(stats) {
   if (!stats) return "";
@@ -4407,14 +4412,17 @@ function recipeToShop(name) {
     const t = normalizeSearchText(`${food.n} ${label || ""}`);
     return !pantry.some(w => t.includes(w));
   }).map(({food, grams, label, reduced, swapped}) => {
-    const shortName = food.n.replace(/\s*\(.*\)$/, "").replace(/,.*$/, "");
-    if (!label || reduced || swapped) return `${shortName}, ${Math.round(grams * factor)} ${food.liquid ? "ml" : "g"}`;
-    const scaled = scaleLabel(label, factor);
-    return /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim()) ? `${shortName}, ${scaled}` : scaled;
+    const shortName = shortFoodName(food);
+    const g = Math.round(grams * factor);
+    let n = `${shortName}, ${g} ${food.liquid ? "ml" : "g"}`;
+    if (label && !reduced && !swapped) {
+      const scaled = scaleLabel(label, factor);
+      n = /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim()) ? `${shortName}, ${scaled}` : scaled;
+    }
+    return {n, k: food.n, g};
   });
   const short = name.replace(/\s*\(.*\)$/, "").replace(/ mit .*$/, "");
-  const added = addShopItems(texts, short);
-  showToast(added ? `🛒 ${added} ${added === 1 ? "Zutat" : "Zutaten"} auf der Einkaufsliste` : "Alles schon auf der Liste oder im Vorrat", added ? "einkauf" : null);
+  showShopToast(addShopEntries(texts, short));
 }
 
 function setupKochen() {
@@ -4665,35 +4673,145 @@ const SHOP_AREAS = [
 
 function loadShop() {
   const list = readJson(SHOP_KEY, []);
-  return Array.isArray(list) ? list.filter(i => i && typeof i.n === "string") : [];
+  return Array.isArray(list) ? list.filter(i => i && typeof i.n === "string").map(fixCutShopName) : [];
+}
+// Früher wurde der Name am ersten Komma abgeschnitten: „Laktosefreier Joghurt 3, 200 g“ → wieder „3,5 %“
+function fixCutShopName(item) {
+  const m = item.n.match(/^(.*\d), (\d+ (?:g|ml))$/);
+  if (!m) return item;
+  const food = FOODS.find(f => f.n.startsWith(`${m[1]},`));
+  return food ? {...item, n: `${shortFoodName(food)}, ${m[2]}`} : item;
 }
 function saveShop(list) { writeStoredValue(SHOP_KEY, JSON.stringify(list)); }
 
 // Menge vorne weglassen („2 Paprika“, „500 g Mehl“), dann die Gruppe raten
-function shopArea(text) {
-  const name = text.replace(/^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i, "");
-  if (/kartoffel|zwiebel|knoblauch|ingwer|kraeuter/.test(normalizeSearchText(name))) return "frisch";
+const SHOP_AMOUNT_RE = /^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i;
+function shopArea(text, key) {
+  const exact = key && foodByName(key);
+  if (exact) return areaOfGroup(exact.group);
+  const name = text.replace(SHOP_AMOUNT_RE, "").replace(/,\s.*$/, "");
+  const norm = normalizeSearchText(name);
+  if (/kartoffel|zwiebel|knoblauch|ingwer|kraeuter/.test(norm)) return "frisch";
   const known = foodByName(name);
-  let group = known ? known.group : inferGroup(name);
+  if (known) return areaOfGroup(known.group);
+  // Erst das Hauptwort in der Liste suchen („Thunfisch im eigenen Saft“ ist Fisch, kein Saft)
+  const first = norm.split(" ")[0];
+  const head = first.length >= 4 && rankFoods(FOODS, first)[0];
+  if (head && normalizeSearchText(head.n).startsWith(first) && head.group !== "gericht") return areaOfGroup(head.group);
+  const hit = rankFoods(FOODS, name)[0];
+  let group = inferGroup(name);
   if (group === "sonst" || group === "gericht") {
-    const hit = rankFoods(FOODS, name)[0];
-    if (hit && normalizeSearchText(hit.n).startsWith(normalizeSearchText(name).slice(0, 5))) group = hit.group;
+    if (hit && normalizeSearchText(hit.n).startsWith(norm.slice(0, 5))) group = hit.group;
   }
+  return areaOfGroup(group);
+}
+function areaOfGroup(group) {
   return (SHOP_AREAS.find(a => a.groups.includes(group)) || SHOP_AREAS[SHOP_AREAS.length - 1]).id;
 }
 
-function addShopItems(texts, src) {
+// ---- Gleiche Zutaten aus mehreren Rezepten zusammenzählen ----
+// Einträge aus Rezepten tragen k (Name in der Lebensmittelliste) und parts {Rezept: {g, n}}.
+function shopItemKey(item) {
+  if (item.k) return {k: item.k, g: item.parts ? null : item.g};
+  // Ältere Einträge: „Frühlingszwiebel, 25 g“ oder „300 g Tofu“
+  const m = item.n.match(/^(.+?),\s*(\d+)\s*(g|ml)$/i) || item.n.match(/^(\d+)\s*(g|ml)\s+(.+)$/i);
+  if (!m) return null;
+  const [name, g] = /^\d/.test(m[1]) ? [m[3], m[1]] : [m[1], m[2]];
+  let food = foodByName(name);
+  if (!food) {
+    const hit = rankFoods(FOODS, name)[0];
+    if (hit && normalizeSearchText(hit.n).startsWith(normalizeSearchText(name))) food = hit;
+  }
+  return food ? {k: food.n, g: parseInt(g)} : null;
+}
+
+function shopMergedText(key, parts) {
+  const list = Object.values(parts);
+  if (list.length === 1) return list[0].n;
+  const food = foodByName(key);
+  const raw = list.reduce((sum, p) => sum + (p.g || 0), 0);
+  const total = raw > 50 ? Math.round(raw / 5) * 5 : Math.round(raw);
+  const unit = food && food.liquid ? "ml" : "g";
+  const name = food ? shortFoodName(food) : key;
+  const piece = food && !food.liquid && food.portions.find(p => p.short === "1 Stück");
+  if (piece && total >= piece.g * 0.75) return `${name}, ca. ${Math.round(total / piece.g)} Stück (${total} ${unit})`;
+  return `${name}, ${total} ${unit}`;
+}
+
+function shopSources(item) {
+  return item.parts ? Object.keys(item.parts).filter(Boolean) : (item.src ? [item.src] : []);
+}
+
+// entries: Texte oder {n, k, g}. Antwort: {added, merged}
+function addShopEntries(entries, src) {
   const list = loadShop();
   const have = new Set(list.filter(i => !i.d).map(i => normalizeSearchText(i.n)));
-  let added = 0;
-  texts.map(t => String(t).trim()).filter(Boolean).forEach(text => {
-    if (have.has(normalizeSearchText(text))) return;
-    have.add(normalizeSearchText(text));
-    list.push({id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: text.slice(0, 80), d: false, src: src || "", t: Date.now()});
-    added++;
+  const result = {added: 0, merged: 0};
+  const touched = new Set(); // in diesem Durchgang schon angefasst (Zutat kommt im Rezept zweimal vor)
+  entries.map(e => typeof e === "string" ? {n: e} : e).map(e => ({...e, n: String(e.n || "").trim()})).filter(e => e.n).forEach(entry => {
+    if (entry.k && entry.g > 0) {
+      const same = list.find(i => !i.d && (shopItemKey(i) || {}).k === entry.k);
+      if (same) {
+        if (!same.parts) {
+          const old = shopItemKey(same);
+          if (!old || !old.g) return; // ohne Menge nicht zusammenzählbar – steht schon drauf
+          same.parts = {[same.src || ""]: {g: old.g, n: same.n}};
+          same.k = entry.k;
+        }
+        const mine = same.parts[src || ""];
+        if (mine && !touched.has(same.id)) return; // dieses Rezept steht schon drauf
+        const food = foodByName(entry.k);
+        same.parts[src || ""] = mine
+          ? {g: mine.g + entry.g, n: `${food ? shortFoodName(food) : entry.k}, ${mine.g + entry.g} ${food && food.liquid ? "ml" : "g"}`}
+          : {g: entry.g, n: entry.n};
+        touched.add(same.id);
+        same.n = shopMergedText(entry.k, same.parts).slice(0, 80);
+        same.src = shopSources(same).join(" + ");
+        same.t = Date.now();
+        if (!mine) result.merged++;
+        return;
+      }
+    }
+    if (have.has(normalizeSearchText(entry.n))) return;
+    have.add(normalizeSearchText(entry.n));
+    const item = {id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, n: entry.n.slice(0, 80), d: false, src: src || "", t: Date.now()};
+    if (entry.k && entry.g > 0) Object.assign(item, {k: entry.k, parts: {[src || ""]: {g: entry.g, n: entry.n}}});
+    list.push(item);
+    touched.add(item.id);
+    result.added++;
   });
-  if (added) saveShop(list);
-  return added;
+  if (result.added || result.merged) saveShop(list);
+  return result;
+}
+
+function addShopItems(texts, src) {
+  const r = addShopEntries(texts, src);
+  return r.added + r.merged;
+}
+
+function showShopToast({added, merged}) {
+  const total = added + merged;
+  if (!total) { showToast("Alles schon auf der Liste oder im Vorrat", null); return; }
+  showToast(`🛒 ${total} ${total === 1 ? "Zutat" : "Zutaten"} auf der Einkaufsliste${merged ? ` · ${merged} zusammengezählt` : ""}`, "einkauf");
+}
+
+// Rezept von der Liste nehmen: zusammengezählte Zutaten nur um seinen Anteil kürzen
+function removeShopSource(src) {
+  const list = [];
+  loadShop().forEach(item => {
+    if (item.d) { list.push(item); return; }
+    if (item.parts && item.parts[src]) {
+      delete item.parts[src];
+      if (!Object.keys(item.parts).length) return;
+      item.n = shopMergedText(item.k, item.parts).slice(0, 80);
+      item.src = shopSources(item).join(" + ");
+      list.push(item);
+      return;
+    }
+    if (!item.parts && item.src === src) return;
+    list.push(item);
+  });
+  saveShop(list);
 }
 
 function renderShop() {
@@ -4701,20 +4819,19 @@ function renderShop() {
   if (!box) return;
   const list = loadShop();
   document.getElementById("shopActions").hidden = !list.some(i => i.d);
-  const sources = [...new Set(list.filter(i => i.src && !i.d).map(i => i.src))];
+  const sources = [...new Set(list.filter(i => !i.d).flatMap(shopSources))];
   document.getElementById("shopRecipes").innerHTML = sources.map(src => `<span class="chip">${foodEmoji(src, "gericht")} ${escapeHtml(src)}<button type="button" data-shop-src="${escapeHtml(src)}" aria-label="Zutaten von ${escapeHtml(src)} entfernen">×</button></span>`).join("");
   if (!list.length) {
     box.innerHTML = `<div class="shop-empty"><b>🛒</b>Deine Liste ist leer.<br>Schreib oben, was du brauchst.</div>`;
     return;
   }
   const byArea = new Map(SHOP_AREAS.map(a => [a.id, []]));
-  list.forEach(item => byArea.get(shopArea(item.n)).push(item));
+  list.forEach(item => byArea.get(shopArea(item.n, item.k)).push(item));
   box.innerHTML = SHOP_AREAS.filter(a => byArea.get(a.id).length).map(area => {
     const items = byArea.get(area.id).sort((a, b) => (a.d - b.d) || (a.t - b.t));
     return `<div class="shop-group">${area.label}</div>` + items.map(item => `
       <div class="shop-item${item.d ? " done" : ""}">
-        <label><input type="checkbox" data-shop-toggle="${escapeHtml(item.id)}"${item.d ? " checked" : ""}><span>${escapeHtml(item.n)}</span></label>
-        ${item.src ? `<small>${escapeHtml(item.src)}</small>` : ""}
+        <label><input type="checkbox" data-shop-toggle="${escapeHtml(item.id)}"${item.d ? " checked" : ""}><span class="shop-txt">${escapeHtml(item.n).replace(/(\d) (g|ml|Stück)\b/g, "$1&nbsp;$2")}${item.src ? `<small>${shopSources(item).map(escapeHtml).join(" · ")}</small>` : ""}</span></label>
         <button type="button" class="shop-del" data-shop-del="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.n)} löschen">×</button>
       </div>`).join("");
   }).join("");
@@ -4748,7 +4865,7 @@ function setupShop() {
   document.getElementById("shopRecipes").addEventListener("click", e => {
     const chip = e.target.closest("[data-shop-src]");
     if (!chip) return;
-    saveShop(loadShop().filter(i => i.d || i.src !== chip.dataset.shopSrc));
+    removeShopSource(chip.dataset.shopSrc);
     renderShop();
   });
   document.getElementById("shopClear").addEventListener("click", () => {
@@ -5450,18 +5567,14 @@ function openFoodInList(food) {
   selectFood(food);
 }
 
-// Beim Runterscrollen gleiten Chat und Kamera weg, nur ein kleines + bleibt.
-// Beim Hochscrollen oder Anhalten kommen sie wieder.
+// Beim Runterscrollen gleiten alle drei Knöpfe weg (Chat, Kamera, +), beim Hochscrollen kommen sie wieder.
 function setupFabScroll() {
   let lastY = window.scrollY;
-  let idle = null;
   window.addEventListener("scroll", () => {
     const y = window.scrollY;
     if (y > lastY + 6 && y > 80) document.body.classList.add("fabs-min");
-    else if (y < lastY - 6) document.body.classList.remove("fabs-min");
-    lastY = y;
-    clearTimeout(idle);
-    idle = setTimeout(() => document.body.classList.remove("fabs-min"), 900);
+    else if (y < lastY - 6 || y <= 80) document.body.classList.remove("fabs-min");
+    if (Math.abs(y - lastY) > 6) lastY = y;
   }, {passive: true});
 }
 
@@ -5981,8 +6094,10 @@ function setupListeners() {
     if (shop) {
       const meal = currentSuggestions[parseInt(shop.dataset.balanceShop)];
       if (!meal) return;
-      const added = addShopItems(meal.items.map(item => `${baseEntryName(item.n).replace(/,.*$/, "")}, ${item.u}`), meal.title);
-      showToast(added ? `🛒 ${added} ${added === 1 ? "Zutat" : "Zutaten"} auf der Einkaufsliste` : "Alles schon auf der Liste", added ? "einkauf" : null);
+      showShopToast(addShopEntries(meal.items.map(item => {
+        const food = foodByName(baseEntryName(item.n));
+        return {n: `${baseEntryName(item.n).replace(/,\s.*$/, "")}, ${item.u}`, k: food ? food.n : "", g: Math.round(item.grams || 0)};
+      }), meal.title));
       return;
     }
     const button = e.target.closest(".add-suggestion");
