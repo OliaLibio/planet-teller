@@ -290,6 +290,9 @@ const FOOD_ROWS = [
   ["Erbsen", "gemuese", 80, 5.5, 0.98, "150", "", "gruene erbsen tk"],
   ["Grüne Bohnen", "gemuese", 30, 1.9, 0.53, "150", "", "bohnen prinzessbohnen"],
   ["Mais (Dose)", "gemuese", 80, 2.7, 1, "100", "", "zuckermais"],
+  // Werte: USDA FoodData Central, Zuckermais gekocht, abgetropft (96 kcal, 3,4 g Protein je 100 g Körner).
+  // Ein mittlerer Kolben liefert rund 100 g essbare Körner. CO₂ wie frisches Freilandgemüse.
+  ["Maiskolben, gekocht", "gemuese", 96, 3.4, 0.6, "1 Kolben=100;1 großer Kolben=130;1 halber Kolben=50", "", "maiskolben mais am kolben zuckermais frisch gekocht gegrillt corn on the cob kolben"],
   ["Tomaten (Dose) / Passata", "gemuese", 25, 1.3, 1.3, "200", "", "tomatensauce gehackte tomaten"],
   ["Bananenblüte (Dose)", "gemuese", 25, 1.5, 1.0, "100;1 Dose (abgetropft)=230", "", "bananenbluete bananenblueten banana blossom jackfruit"],
   ["Knoblauch", "gemuese", 150, 6, 0.6, "1 Zehe=4;10", "", "knoblauchzehe"],
