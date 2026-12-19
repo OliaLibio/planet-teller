@@ -726,6 +726,13 @@
   .rcard-body .recipe > summary { display: none; }
   .rcard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .rcard-actions .btn { padding: 10px 14px; }
+  .hide-btn { color: var(--ink-faint) !important; border-color: var(--line-soft) !important; }
+  .hidden-list { margin: 0 4px 18px; font-size: 13.5px; color: var(--ink-soft); }
+  .hidden-list > summary { cursor: pointer; list-style: none; text-align: center; color: var(--ink-faint); font-weight: 600; padding: 4px 0 8px; }
+  .hidden-list > summary::-webkit-details-marker { display: none; }
+  .hidden-note { font-size: 12px; color: var(--ink-faint); margin: 0 0 8px; text-align: center; }
+  .hidden-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 8px 8px 12px; margin-bottom: 6px; color: var(--ink); }
+  .hidden-row .btn { margin: 0; padding: 7px 10px; font-size: 12.5px; white-space: nowrap; }
   .mood-note { font-size: 13.5px; color: var(--ink-soft); margin: -2px 2px 12px; }
   #savedRecipesBox .field-title { font-weight: 700; font-size: 15px; color: var(--ink); margin: 6px 2px 10px; text-transform: none; letter-spacing: 0; font-family: 'Inter', sans-serif; }
 
@@ -991,6 +998,7 @@
     </div>
     <div id="savedRecipesBox"></div>
     <button type="button" class="all-btn" data-mood-all>Alle Rezepte ansehen</button>
+    <div id="hiddenBox"></div>
   </div>
 
   <div class="mood-list" id="moodList" data-bereich="kochen" hidden>
@@ -1171,8 +1179,8 @@
       </details>
       <label class="row">Ich koche für<span><select id="kochPortionenIn">
         <option value="1">1 Portion</option>
-        <option value="2">2 Portionen</option>
-        <option value="3" selected>3 Portionen</option>
+        <option value="2" selected>2 Portionen</option>
+        <option value="3">3 Portionen</option>
         <option value="4">4 Portionen</option>
         <option value="5">5 Portionen</option>
         <option value="6">6 Portionen</option>
@@ -1338,7 +1346,7 @@
 
 <script src="./foods.js?v=43"></script>
 <script src="./recipes.js?v=17"></script>
-<script src="./app.js?v=64"></script>
-<script src="./sync.js?v=13"></script>
+<script src="./app.js?v=65"></script>
+<script src="./sync.js?v=14"></script>
 </body>
 </html>

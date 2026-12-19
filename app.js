@@ -18,7 +18,7 @@ const DEFAULT_TARGETS = {kcal: 1800, prot: 60, co2: 2500};
 const DEFAULT_PREFS = ["gemuese", "obst", "huelsen", "getreide"];
 const DEFAULT_PROFILE = {
   age: 30, weight: 50, height: 165, activity: 1.45, proteinFactor: 1.2, planetMode: 2500,
-  healthNote: "", sex: "w", diet: "alles", avoid: [], kochPortionen: 3, kpStand: 3
+  healthNote: "", sex: "w", diet: "alles", avoid: [], kochPortionen: 2, kpStand: 2
 };
 const ALL_GROUPS = [...FOOD_GROUPS, ...OTHER_GROUPS];
 
@@ -843,9 +843,9 @@ async function loadProfile() {
   const stored = readJson(PROFILE_KEY, {});
   const merged = {...DEFAULT_PROFILE, ...stored};
   if (!Array.isArray(merged.avoid)) merged.avoid = [];
-  // 30.11.2026: Standard von 4 auf 3 Portionen (Wunsch der Nutzerin). Einmalig umstellen;
+  // 30.11.2026: Standard von 4 auf 3, 19.12.2026: auf 2 Portionen (Wunsch der Nutzerin). Einmalig umstellen;
   // gespeichert wird es mit der nächsten Profiländerung (kpStand merkt, dass es erledigt ist).
-  if (stored.kpStand !== 3) { merged.kochPortionen = 3; merged.kpStand = 3; }
+  if (stored.kpStand !== 2) { merged.kochPortionen = 2; merged.kpStand = 2; }
   return merged;
 }
 async function saveProfile(p) { writeStoredValue(PROFILE_KEY, JSON.stringify(p)); }
@@ -1723,8 +1723,8 @@ function readProfileForm() {
     diet: document.getElementById("dietIn").value || "alles",
     avoid: Array.isArray(profile.avoid) ? profile.avoid : [],
     healthNote: profile.healthNote || "", // alte Notiz, nur noch für die einmalige Übernahme
-    kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 3,
-    kpStand: 3
+    kochPortionen: parseInt(document.getElementById("kochPortionenIn").value) || 2,
+    kpStand: 2
   };
 }
 
@@ -4021,7 +4021,7 @@ function recipeUsing(foodName) {
 
 // Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 4).
 function kochPortionen() {
-  return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 3));
+  return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 2));
 }
 
 // „1 rote Paprika“ × 2 → „2 rote Paprika“, „½ Gurke“ × 2 → „1 Gurke“, „1 Dose Tomaten“ × 2 → „2 Dosen Tomaten“.
@@ -4127,6 +4127,61 @@ function toggleRecipeSaved(name) {
   showToast(saved ? `★ „${name}“ für später gemerkt` : `„${name}“ nicht mehr gemerkt`);
 }
 
+// ---------- Rezepte und Vorschläge ausblenden („Koche ich nie“), abgeglichen über mein-tag-ausgeblendet ----------
+// {aus: {Name: Zeitpunkt}, ein: {Name: Zeitpunkt}} – die jeweils letzte Aktion gilt, nichts wird endgültig gelöscht.
+const HIDE_KEY = "mein-tag-ausgeblendet";
+
+function readHidden() {
+  const h = readJson(HIDE_KEY, null);
+  return {aus: (h && h.aus) || {}, ein: (h && h.ein) || {}};
+}
+
+function isHidden(name) {
+  const h = readHidden();
+  return !!h.aus[name] && (!h.ein[name] || h.aus[name] > h.ein[name]);
+}
+
+function hiddenNames() {
+  const h = readHidden();
+  return Object.keys(h.aus).filter(isHidden).sort((a, b) => h.aus[b] - h.aus[a]);
+}
+
+function setHidden(name, hide) {
+  const h = readHidden();
+  (hide ? h.aus : h.ein)[name] = Date.now();
+  writeStoredValue(HIDE_KEY, JSON.stringify(h));
+  if (hide && openRecipeCard === name) openRecipeCard = null;
+  if (kochMood) renderMoodList();
+  renderRecipeLists();
+  renderBalanceSuggestions();
+  if (hide) showUndoToast(`🙈 „${name}“ ausgeblendet`, name);
+  else showToast(`👀 „${name}“ ist wieder da`, null);
+}
+
+function showUndoToast(text, name) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" data-unhide="${escapeHtml(name)}">Rückgängig</button>`;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 5000);
+}
+
+function renderHiddenBox() {
+  const box = document.getElementById("hiddenBox");
+  if (!box) return;
+  const names = hiddenNames();
+  const key = JSON.stringify(names);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const wasOpen = !!box.querySelector("details[open]");
+  box.innerHTML = names.length ? `<details class="hidden-list"${wasOpen ? " open" : ""}>
+      <summary>🙈 Ausgeblendet (${names.length})</summary>
+      <p class="hidden-note">Kommt in Vorschlägen nicht mehr vor. Eintragen kannst du es weiter über die Suche.</p>
+      ${names.map(n => `<div class="hidden-row"><span>${foodEmoji(n, "gericht")} ${escapeHtml(n)}</span><button type="button" class="btn ghost" data-unhide="${escapeHtml(n)}">↩︎ Zurückholen</button></div>`).join("")}
+    </details>` : "";
+}
+
 function recipeListItem(name) {
   const recipe = recipeFor(name);
   const sub = recipe ? `${escapeHtml(recipe.zeit)}${recipe.art ? " · " + escapeHtml(recipe.art) : ""}` : "";
@@ -4200,10 +4255,11 @@ function pantryHits(stats, pantry) {
 function moodRecipes(mood) {
   if (typeof RECIPES === "undefined") return [];
   const pantry = pantryList();
-  let all = Object.keys(RECIPES).filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
+  const names = Object.keys(RECIPES).filter(name => !isHidden(name));
+  let all = names.filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
   // Sicherheitsnetz: passen nur noch wenige, die am wenigsten veränderten angepasst dazunehmen
   if (all.length < 8 && Object.keys(avoidState().items).length) {
-    const extra = Object.keys(RECIPES).filter(n => !recipeFits(RECIPES[n]) && recipeFitsDiet(RECIPES[n])).map(recipeStats)
+    const extra = names.filter(n => !recipeFits(RECIPES[n]) && recipeFitsDiet(RECIPES[n])).map(recipeStats)
       .filter(r => r && r.items.length).sort((a, b) => a.adapt.removedShare - b.adapt.removedShare).slice(0, 8 - all.length);
     all = all.concat(extra.map(r => ({...r, safety: true})));
   }
@@ -4254,7 +4310,7 @@ function recipeTwin(name) {
 }
 function twinSwitchHtml(name) {
   const twin = recipeTwin(name);
-  if (!twin || !recipeFits(RECIPES[twin.meat]) || !recipeFits(RECIPES[twin.tofu])) return "";
+  if (!twin || !recipeFits(RECIPES[twin.meat]) || !recipeFits(RECIPES[twin.tofu]) || isHidden(twin.meat) || isHidden(twin.tofu)) return "";
   const meat = recipeStats(twin.meat), tofu = recipeStats(twin.tofu);
   const label = recipeHeavy(meat) || "Fleisch";
   const save = Math.round((meat.c - tofu.c) / 50) * 50;
@@ -4270,7 +4326,7 @@ function recipeCardHtml(name, stats) {
   if (!r) return "";
   const heavy = recipeHeavy(r);
   const twin = recipeTwin(name);
-  const tofuHint = twin && twin.meat === name && recipeFits(RECIPES[twin.tofu]);
+  const tofuHint = twin && twin.meat === name && recipeFits(RECIPES[twin.tofu]) && !isHidden(twin.tofu);
   const pill = `<span class="co2-pill ${heavy ? "bad" : co2Class(r.perKg)}"${r.est ? ' title="CO₂ geschätzt"' : ""}>${r.est ? "≈" : ""}${co2Amount(r.c)} CO₂</span>`;
   const tags = heavy ? `<span class="heavy-tag">Viel CO₂ · ${escapeHtml(heavy)}</span>` : "";
   const hint = (tofuHint ? '<span class="tofu-tag">🌱 auch mit Tofu</span>' : "") +
@@ -4290,6 +4346,7 @@ function recipeCardHtml(name, stats) {
       <div class="rcard-actions">
         ${food ? `<button type="button" class="btn" data-recipe-eat="${escapeHtml(name)}">🍽️ Eintragen</button>` : ""}
         <button type="button" class="btn ghost" data-recipe-shop="${escapeHtml(name)}">🛒 Auf die Einkaufsliste</button>
+        <button type="button" class="btn ghost hide-btn" data-hide="${escapeHtml(name)}">🙈 Koche ich nie</button>
       </div>
     </div>` : ""}
   </div>`;
@@ -4476,7 +4533,7 @@ async function sendChat(text) {
   document.querySelector("#chatForm button").disabled = true;
   renderChat(true);
   try {
-    const rezepte = typeof RECIPES === "undefined" ? [] : Object.keys(RECIPES).filter(n => recipeFits(RECIPES[n])).map(n => {
+    const rezepte = typeof RECIPES === "undefined" ? [] : Object.keys(RECIPES).filter(n => recipeFits(RECIPES[n]) && !isHidden(n)).map(n => {
       const r = recipeStats(n);
       return `${n} | ${r.minutes} Min | ${Math.round(r.k)} kcal | ${Math.round(r.p)} g Protein | ${Math.round(r.c)} g CO₂`;
     });
@@ -4488,7 +4545,7 @@ async function sendChat(text) {
       try { const detail = await error.context.json(); if (detail && detail.fehler) message = detail.fehler; } catch (e) { /* Standardtext */ }
       throw new Error(message);
     }
-    list.push({rolle: "planet", text: String(data.antwort || "").trim() || "Hm, dazu fällt mir gerade nichts ein.", rezepte: Array.isArray(data.rezepte) ? data.rezepte.filter(n => recipeFor(n)) : []});
+    list.push({rolle: "planet", text: String(data.antwort || "").trim() || "Hm, dazu fällt mir gerade nichts ein.", rezepte: Array.isArray(data.rezepte) ? data.rezepte.filter(n => recipeFor(n) && !isHidden(n)) : []});
   } catch (err) {
     list.push({rolle: "planet", text: err.message || String(err), fehler: 1});
   } finally {
@@ -4544,7 +4601,8 @@ function renderRecipeLists() {
   const box = document.getElementById("savedRecipesBox");
   const all = document.getElementById("allRecipesList");
   if (typeof RECIPES === "undefined") return;
-  const names = Object.keys(RECIPES);
+  renderHiddenBox();
+  const names = Object.keys(RECIPES).filter(n => !isHidden(n));
   // Nur neu zeichnen, wenn sich etwas geändert hat – sonst klappen offene Rezepte zu.
   const baseKey = JSON.stringify([kochPortionen(), profile && profile.avoid, profile && profile.diet, customFoods.length, avoidKey()]);
   const m = readMerkliste();
@@ -5257,7 +5315,7 @@ function buildBalanceSuggestions() {
     c: targets.co2 - current.c
   };
   if (need.k < 150 && need.p < 8) return {need, meals: [], done: true};
-  const meals = BALANCE_MEALS.map(meal => {
+  const meals = BALANCE_MEALS.filter(meal => !isHidden(meal.title)).map(meal => {
     const base = buildMealSuggestion(meal, 1);
     if (!base) return null;
     // Portionen an den offenen Bedarf anpassen (halbe bis knapp anderthalbfache Menge);
@@ -5325,6 +5383,7 @@ function renderBalanceDetail() {
     <div class="rcard-actions">
       <button type="button" class="btn add-suggestion" data-i="${balanceOpen}">🍽️ Eintragen</button>
       <button type="button" class="btn ghost" data-balance-shop="${balanceOpen}">🛒 Auf die Einkaufsliste</button>
+      <button type="button" class="btn ghost hide-btn" data-hide="${escapeHtml(meal.title)}">🙈 Esse ich nie</button>
     </div>`;
 }
 
@@ -5340,7 +5399,7 @@ const DISCOVER_REASONS = {
 
 function discoverPicks() {
   const candidates = FOODS.filter(f => {
-    if (freqMap[f.n] || foodConflicts(f).length) return false;
+    if (freqMap[f.n] || foodConflicts(f).length || isHidden(f.n)) return false;
     if (recipeFor(f.n) && !recipeFits(recipeFor(f.n))) return false; // Hauptzutat wird gerade gemieden
     if (f.k100 >= 700 || /trocken|Proteinpulver/.test(f.n)) return false;
     if (f.group === "gericht") return f.co2 <= 1.5;
@@ -5822,6 +5881,14 @@ function setupListeners() {
   document.addEventListener("click", e => {
     const button = e.target.closest("[data-go]");
     if (button) goTo(button.dataset.go);
+    // Rezept oder Vorschlag ausblenden bzw. zurückholen
+    const hide = e.target.closest("[data-hide]");
+    const unhide = e.target.closest("[data-unhide]");
+    if (hide) setHidden(hide.dataset.hide, true);
+    if (unhide) {
+      if (unhide.closest("#toast")) document.getElementById("toast").classList.remove("show");
+      setHidden(unhide.dataset.unhide, false);
+    }
   });
 
   // Was koche ich heute?
