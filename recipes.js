@@ -458,6 +458,19 @@ const RECIPES = {
     ],
     tipp: "Passt auch eingerollt in einen Vollkorn-Wrap fürs Mittagessen unterwegs."
   },
+  "Overnight Oats mit Chia und Goji": {
+    portionen: 1, gekocht: 270, zeit: "5 Min. + über Nacht", kalt: true, art: "vegan, ohne Zucker – nur Hafer, Chia, Goji und Mandeldrink",
+    zutaten: [
+      ["Haferflocken", 30, "30 g Bio-Haferflocken"], ["Chia-Samen", 20, "20 g Chia-Samen"], ["Goji-Beeren, getrocknet", 10, "10 g Goji-Beeren"],
+      ["Mandeldrink ohne Zucker, mit Calcium", 210, "210 ml Mandeldrink ohne Zucker"]
+    ],
+    schritte: [
+      "Haferflocken, Chia-Samen und Goji-Beeren in ein Glas geben.",
+      "Mit dem Mandeldrink übergießen und gut umrühren, damit die Chia-Samen nicht klumpen.",
+      "Nach 5 Minuten noch einmal umrühren, abdecken und über Nacht in den Kühlschrank stellen."
+    ],
+    tipp: "Morgens nach Wunsch mit frischem Obst oder einem Schluck Mandeldrink lockern."
+  },
   "Overnight Oats mit Himbeeren, Banane und Mandeln": {
     portionen: 2, zeit: "10 Min.", kalt: true,
     zutaten: [
