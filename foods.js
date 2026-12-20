@@ -365,6 +365,11 @@ const FOOD_ROWS = [
   ["Dunkle Schokolade", "suess", 550, 10, 46.65, "20;1 Riegel=40", "", "zartbitter bitterschokolade", "schoko"],
   ["Honig", "suess", 300, 0, 2.5, "1 TL=10", "H", ""],
   ["Pralinen (gemischt)", "suess", 520, 6, 15, "1 Stück=12;3 Stück=36", "MN", "praline pralinen konfekt schokopraline schokopralinen trueffel schokolade", "schoko"],
+  // Restaurant-Dessert (20.12.2026): Goldbarren aus belgischer Schokolade mit Ganache, Keks und Haselnuss-Praliné, vegan und glutenfrei.
+  // Nach Einschätzung der Nutzerin: ein Barren ≈ 150 g mit höchstens 30 g Schokolade (20 %), Rest vor allem Pflanzensahne,
+  // glutenfreier Keks und Haselnuss-Praliné → ~420 kcal, 4,3 g Protein je 100 g.
+  // CO₂: 20 % dunkle Schokolade (46,65 kg je kg, Regenwald für Kakao) ≈ 9,3 kg + Rest ≈ 0,9 kg → ≈ 10,2 kg je kg.
+  ["Schoko-Dessert Goldbarren (vegan, glutenfrei)", "suess", 420, 4.3, 10.2, "1 Stück=150;1 kleines Stück=100;1 großes Stück=200", "N", "fine gold chocolate goldbarren gold barren schokolade schokodessert dessert belgische schokolade ganache praline haselnuss vegan glutenfrei", "schoko"],
   // Haselnuss-Waffel-Kugel (wie Ferrero Rocher): Packungswerte ca. 12,5 g / 73 kcal je Stück, CO₂ geschätzt.
   ["Haselnuss-Schokokugel (Rocher)", "suess", 585, 8, 10, "1 Stück=12.5;2 Stück=25;3 Stück=37.5", "GMN", "rocher ferrero praline pralinen haselnuss nuss waffel kugel schokopraline schokolade", "schoko"],
   ["Marzipan", "suess", 450, 8, 2.5, "20", "N", "marzipankartoffel marzipanbrot mandel"],

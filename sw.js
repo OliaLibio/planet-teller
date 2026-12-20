@@ -2,11 +2,11 @@
 // Online wird immer zuerst die aktuelle Datei geholt (Änderungen sind sofort sichtbar);
 // nur ohne Netz kommt die zuletzt gespeicherte Fassung aus dem Cache.
 // Bei Änderungen an den App-Dateien: CACHE_NAME und das "?v=" in index.html gemeinsam erhöhen.
-const CACHE_NAME = "planet-plate-v91";
+const CACHE_NAME = "planet-plate-v94";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./foods.js?v=47",
+  "./foods.js?v=50",
   "./recipes.js?v=20",
   "./app.js?v=68",
   "./sync.js?v=14",
