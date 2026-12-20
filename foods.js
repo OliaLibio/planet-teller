@@ -541,6 +541,8 @@ const FOOD_ROWS = [
   ["Kürbissuppe", "gericht", 37, 0.9, 0.42, "1 Portion=475;1 Teller=350", "", "kuerbissuppe suppe hokkaido vegan milchfrei kuerbis kartoffel karotte"],
   ["Kürbissuppe (mit Sahne)", "gericht", 57, 1.5, 0.8, "1 Portion=685;1 Teller=350", "M", "suppe sahne", "Kürbissuppe"],
   ["Hühnersuppe mit Nudeln", "gericht", 45, 3.5, 1.8, "1 Teller=350", "GET", "suppe huhn nudelsuppe"],
+  // So kocht sie die Nutzerin (20.12.2026): Hähnchenbrust, Kartoffeln, Karotten, Wasser, Bio-Brühpulver. Werte aus dem Rezept.
+  ["Hühnersuppe mit Kartoffeln und Karotten", "gericht", 39, 3.8, 1.59, "1 Teller=400;1 Portion=400", "T", "huehnersuppe haehnchensuppe suppe huhn haehnchen kartoffel kartoffeln karotte karotten klar ohne nudeln"],
   ["Risotto mit Pilzen", "gericht", 140, 3.5, 1.9, "1 Teller=350", "M", "reis"],
   ["Ratatouille", "gericht", 50, 1.1, 1.14, "1 Portion=400", "", "gemuese schmorgemuese vegan"],
   ["Gemüseauflauf mit Käse", "gericht", 120, 5, 2.5, "1 Portion=350", "M", "auflauf kartoffelgratin gratin"],
@@ -579,6 +581,8 @@ const FOOD_ROWS = [
   ["Currypaste", "sonst", 100, 2, 1.5, "1 EL=15", "", "rote currypaste gruene currypaste curry thai"],
   ["Gewürze, getrocknet", "sonst", 300, 10, 2, "1 TL=3", "", "curry kurkuma kreuzkuemmel paprikapulver gewuerzmischung salz pfeffer"],
   ["Gemüsebrühe", "sonst", 5, 0.3, 0.2, "200", "l", "bruehe gemuesebruehe suppe fond"],
+  // Werte vom Glas der Nutzerin (Bio-Gemüsebrühe mit Kräutern, Pulver): 164 kcal, 2,6 g Eiweiß, 51,7 g Salz je 100 g; 1 TL = 4 g.
+  ["Gemüsebrühe-Pulver (Bio, vegan)", "sonst", 164, 2.6, 1.5, "1 TL=4;1 EL=12", "", "bruehpulver gemuesebruehe pulver instant bouillon bio vegan maggi gekoernte bruehe"],
   ["Sojasauce", "sonst", 60, 8, 1.2, "1 EL=15", "GSl", "sojasosse shoyu tamari"],
   ["Weizenmehl", "getreide", 340, 10, 1.1, "1 EL=10;100", "G", "mehl type 405 weissmehl"],
   ["Weizenvollkornmehl", "getreide", 330, 12, 1.0, "1 EL=10;100", "G", "mehl vollkornmehl vollkorn weizen"],

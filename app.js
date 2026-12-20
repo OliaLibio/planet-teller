@@ -4039,11 +4039,8 @@ function scaleLabel(label, factor) {
   const rest = {0: "", 0.25: "¼", 0.5: "½", 0.75: "¾"}[Math.round((scaled - whole) * 100) / 100] ?? "";
   const text = whole === 0 && rest ? rest : `${whole}${rest}`;
   let tail = label.slice(match[0].length);
-  // Gramm und Milliliter ohne Bruchteile: „100 g“ × ⅔ → „65 g“ statt „66¾ g“
-  if (/^\s*(g|ml)\b/.test(tail)) {
-    const exact = value * factor;
-    return (match[1] || "") + (exact >= 20 ? Math.round(exact / 5) * 5 : Math.max(1, Math.round(exact))) + tail;
-  }
+  // Gramm und Milliliter ohne Bruchteile: „100 g“ × ⅔ → „67 g“ statt „66¾ g“
+  if (/^\s*(g|ml)\b/.test(tail)) return (match[1] || "") + Math.max(1, Math.round(value * factor)) + tail;
   if (scaled > 1 && value <= 1) {
     // erstes Hauptwort (nach z. B. „kleine“, „rote“) in die Mehrzahl setzen
     tail = tail.replace(/^(\s+(?:kleine|große|rote|gelbe|mittlere)?\s*)([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, pre, word) => pre + (PLURALS[word] || word));
@@ -4078,7 +4075,9 @@ function recipeHtml(name) {
     const scaledLabel = scaleLabel(label, factor);
     const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
     const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : "";
-    return (label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`) + caution;
+    // Steht die Menge schon vorne („117 g Hähnchenbrust“), nicht noch einmal in Klammern
+    const sameAmount = label && text.startsWith(amount);
+    return (label ? `${escapeHtml(text)}${sameAmount ? "" : ` <span class="recipe-amount">(${amount})</span>`}` : `${amount} ${escapeHtml(food.n)}`) + caution;
   };
   const saved = isRecipeSaved(name);
   return `
