@@ -256,18 +256,18 @@ const RECIPES = {
     tipp: "Ein Stück Ingwer oder ein paar geröstete Kürbiskerne obendrauf geben extra Geschmack."
   },
   "Hühnersuppe mit Kartoffeln und Karotten": {
-    portionen: 6, gekocht: 2400, zeit: "50 Min.", art: "klare Suppe mit Hähnchenbrust, ohne Nudeln",
+    portionen: 7, gekocht: 2800, zeit: "50 Min.", art: "klare Suppe mit Hähnchenbrust, ohne Nudeln",
     zutaten: [
       ["Hähnchenbrust, roh", 350, "350 g Hähnchenbrust"], ["Kartoffeln, gekocht", 575, "575 g Kartoffeln"], ["Karotten", 200, "200 g Karotten"],
-      ["Wasser (Leitung)", 1500, "1500 ml Wasser"], ["Gemüsebrühe-Pulver (Bio, vegan)", 8, "2 TL Gemüsebrühe-Pulver"]
+      ["Wasser (Leitung)", 1900, "1900 ml Wasser"], ["Gemüsebrühe-Pulver (Bio, vegan)", 8, "2 TL Gemüsebrühe-Pulver"]
     ],
     schritte: [
-      "Hähnchenbrust in kaltem Wasser aufsetzen, langsam aufkochen und den Schaum abschöpfen.",
+      "Hähnchenbrust in 1,5 l kaltem Wasser aufsetzen, langsam aufkochen und den Schaum abschöpfen.",
       "Brühpulver einrühren und 20 Minuten leise köcheln lassen.",
       "Kartoffeln und Karotten schälen, würfeln bzw. in Scheiben schneiden und dazugeben.",
-      "Weitere 20 Minuten köcheln, bis alles weich ist. Fleisch herausnehmen, zerzupfen, zurück in die Suppe geben und abschmecken."
+      "Weitere 20 Minuten köcheln, bis alles weich ist. Fleisch herausnehmen, zerzupfen, zurück in die Suppe geben, mit rund 400 ml Wasser auffüllen und abschmecken."
     ],
-    tipp: "Wie viel Wasser verkocht, hängt vom Topf ab: gerechnet ist mit rund 2,4 kg fertiger Suppe."
+    tipp: "Wie viel Wasser verkocht, hängt vom Topf ab: gerechnet ist mit rund 2,8 kg fertiger Suppe."
   },
   "Kürbissuppe (mit Sahne)": {
     portionen: 2, gekocht: 1370, zeit: "30 Min.",

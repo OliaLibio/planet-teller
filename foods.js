@@ -541,8 +541,8 @@ const FOOD_ROWS = [
   ["Kürbissuppe", "gericht", 37, 0.9, 0.42, "1 Portion=475;1 Teller=350", "", "kuerbissuppe suppe hokkaido vegan milchfrei kuerbis kartoffel karotte"],
   ["Kürbissuppe (mit Sahne)", "gericht", 57, 1.5, 0.8, "1 Portion=685;1 Teller=350", "M", "suppe sahne", "Kürbissuppe"],
   ["Hühnersuppe mit Nudeln", "gericht", 45, 3.5, 1.8, "1 Teller=350", "GET", "suppe huhn nudelsuppe"],
-  // So kocht sie die Nutzerin (20.12.2026): Hähnchenbrust, Kartoffeln, Karotten, Wasser, Bio-Brühpulver. Werte aus dem Rezept.
-  ["Hühnersuppe mit Kartoffeln und Karotten", "gericht", 39, 3.8, 1.59, "1 Teller=400;1 Portion=400", "T", "huehnersuppe haehnchensuppe suppe huhn haehnchen kartoffel kartoffeln karotte karotten klar ohne nudeln"],
+  // So kocht sie die Nutzerin (20.12.2026): Hähnchenbrust, Kartoffeln, Karotten, 1,9 l Wasser, Bio-Brühpulver. Werte aus dem Rezept.
+  ["Hühnersuppe mit Kartoffeln und Karotten", "gericht", 33, 3.3, 1.36, "1 Teller=400;1 Portion=400", "T", "huehnersuppe haehnchensuppe suppe huhn haehnchen kartoffel kartoffeln karotte karotten klar ohne nudeln"],
   ["Risotto mit Pilzen", "gericht", 140, 3.5, 1.9, "1 Teller=350", "M", "reis"],
   ["Ratatouille", "gericht", 50, 1.1, 1.14, "1 Portion=400", "", "gemuese schmorgemuese vegan"],
   ["Gemüseauflauf mit Käse", "gericht", 120, 5, 2.5, "1 Portion=350", "M", "auflauf kartoffelgratin gratin"],
