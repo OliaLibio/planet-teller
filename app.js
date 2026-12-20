@@ -4020,6 +4020,10 @@ function recipeUsing(foodName) {
 }
 
 // Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 4).
+// Rezepte für genau 1 Portion (Frühstück im Glas usw.) bleiben, wie sie sind; alle anderen auf „Ich koche für“.
+function recipePortionen(recipe) {
+  return recipe && recipe.portionen === 1 ? 1 : kochPortionen();
+}
 function kochPortionen() {
   return Math.min(12, Math.max(1, parseInt(profile && profile.kochPortionen) || 2));
 }
@@ -4039,11 +4043,8 @@ function scaleLabel(label, factor) {
   const rest = {0: "", 0.25: "¼", 0.5: "½", 0.75: "¾"}[Math.round((scaled - whole) * 100) / 100] ?? "";
   const text = whole === 0 && rest ? rest : `${whole}${rest}`;
   let tail = label.slice(match[0].length);
-  // Gramm und Milliliter ohne Bruchteile: „100 g“ × ⅔ → „65 g“ statt „66¾ g“
-  if (/^\s*(g|ml)\b/.test(tail)) {
-    const exact = value * factor;
-    return (match[1] || "") + (exact >= 20 ? Math.round(exact / 5) * 5 : Math.max(1, Math.round(exact))) + tail;
-  }
+  // Gramm und Milliliter ohne Bruchteile: „100 g“ × ⅔ → „67 g“ statt „66¾ g“
+  if (/^\s*(g|ml)\b/.test(tail)) return (match[1] || "") + Math.max(1, Math.round(value * factor)) + tail;
   if (scaled > 1 && value <= 1) {
     // erstes Hauptwort (nach z. B. „kleine“, „rote“) in die Mehrzahl setzen
     tail = tail.replace(/^(\s+(?:kleine|große|rote|gelbe|mittlere)?\s*)([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, pre, word) => pre + (PLURALS[word] || word));
@@ -4064,7 +4065,7 @@ function recipeHtml(name) {
   const t = dishTotals(items);
   const cooked = recipeCooked(recipe, items);
   const n = recipe.portionen;
-  const kp = kochPortionen();
+  const kp = recipePortionen(recipe);
   const factor = kp / n;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(items)});
   const line = ({food, grams, label, vorsichtig, reduced, swapped, avoid}) => {
@@ -4078,7 +4079,9 @@ function recipeHtml(name) {
     const scaledLabel = scaleLabel(label, factor);
     const text = onlyAmount ? `${scaledLabel} ${shortName}` : scaledLabel;
     const caution = vorsichtig && vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : "";
-    return (label ? `${escapeHtml(text)} <span class="recipe-amount">(${amount})</span>` : `${amount} ${escapeHtml(food.n)}`) + caution;
+    // Steht die Menge schon vorne („117 g Hähnchenbrust“), nicht noch einmal in Klammern
+    const sameAmount = label && text.startsWith(amount);
+    return (label ? `${escapeHtml(text)}${sameAmount ? "" : ` <span class="recipe-amount">(${amount})</span>`}` : `${amount} ${escapeHtml(food.n)}`) + caution;
   };
   const saved = isRecipeSaved(name);
   return `
@@ -4406,7 +4409,7 @@ function openAiIdeas() {
 function recipeToShop(name) {
   const r = recipeStats(name);
   if (!r) return;
-  const factor = kochPortionen() / (r.recipe.portionen || 1);
+  const factor = recipePortionen(r.recipe) / (r.recipe.portionen || 1);
   const pantry = pantryList().map(normalizeSearchText).filter(w => w.length >= 3);
   const texts = r.items.filter(({food}) => !/gewuerze|wasser|salz|pfeffer/.test(normalizeSearchText(food.n))).filter(({food, label}) => {
     const t = normalizeSearchText(`${food.n} ${label || ""}`);
@@ -4640,12 +4643,12 @@ function renderRecipeLists() {
 function adoptRecipe(name) {
   const recipe = recipeFor(name);
   if (!recipe) return;
-  const factor = kochPortionen() / recipe.portionen;
+  const factor = recipePortionen(recipe) / recipe.portionen;
   const kept = recipeAdapt(recipe, name).kept;
   dishItems = kept.map(({food, grams}) => ({food, grams: Math.round(grams * factor)}));
   dishEditing = null;
   document.getElementById("dishName").value = name.replace(/ \(ohne Reis\)$/, "");
-  document.getElementById("dishPortions").value = kochPortionen();
+  document.getElementById("dishPortions").value = recipePortionen(recipe);
   document.getElementById("dishCooked").value = recipe.gekocht ? Math.round(recipeCooked(recipe, kept) * factor) : "";
   showTab("dish");
   document.getElementById("dishStatus").textContent =

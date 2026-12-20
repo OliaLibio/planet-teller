@@ -338,6 +338,8 @@ const FOOD_ROWS = [
   ["Kürbiskerne", "nuesse", 560, 30, 1.5, "20", "", "kerne samen"],
   ["Sonnenblumenkerne", "nuesse", 585, 21, 1.5, "20", "", "kerne samen"],
   ["Chia-Samen", "nuesse", 485, 17, 1.5, "20;1 EL=10", "", "kerne samen chiasamen"],
+  // Werte: USDA FoodData Central, Goji-Beeren getrocknet (349 kcal, 14,3 g Protein je 100 g). CO₂ wie Trockenobst mit langem Transportweg.
+  ["Goji-Beeren, getrocknet", "obst", 349, 14.3, 2, "10;1 EL=10", "", "goji gojibeeren bocksdorn wolfsbeere trockenobst superfood"],
   ["Leinsamen", "nuesse", 535, 18.5, 1.5, "20;1 EL=10", "", "kerne samen"],
   ["Olivenöl", "nuesse", 900, 0, 6, "1 EL=10;1 TL=4", "l", "oel"],
   // Knoblauchöl: Öl, in dem Knoblauch gezogen hat – die FODMAPs gehen nicht ins Öl über (Monash). Werte wie Olivenöl.
@@ -433,6 +435,8 @@ const FOOD_ROWS = [
   ["Kokosdrink", "getraenk", 20, 0.2, 0.7, "1 Glas=200", "", "kokosmilch zum trinken kokos pflanzendrink pflanzenmilch vegan"],
   ["Sojadrink", "getraenk", 40, 3.3, 0.98, "1 Glas=200", "S", "sojamilch pflanzendrink pflanzenmilch vegan"],
   ["Mandeldrink", "getraenk", 25, 0.5, 0.7, "1 Glas=200", "N", "mandelmilch pflanzendrink pflanzenmilch vegan"],
+  // Packung der Nutzerin (griechischer Mandeldrink ohne Zucker, mit Calcium, B2, B12, D2, E): 24 kcal, 0,7 g Eiweiß je 100 ml.
+  ["Mandeldrink ohne Zucker, mit Calcium", "getraenk", 24, 0.7, 0.7, "1 Glas=250", "N", "mandelmilch mandeldrink ungesuesst zuckerfrei calcium kalzium vitamine vegan sugar free almond drink"],
   // Barista-Drinks: Herstellerangaben je 100 ml (Alpro-/Oatly-Seiten, REWE, Stand 12/2026), CO₂ wie der jeweilige Pflanzendrink.
   ["Alpro Barista Soja", "getraenk", 42, 3.3, 0.98, "1 Schuss=30;1 Tasse=150;1 Glas=200", "S", "alpro barista soja soya sojadrink sojamilch kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
   ["Alpro Barista Kokos", "getraenk", 33, 1.5, 0.8, "1 Schuss=30;1 Tasse=150;1 Glas=200", "S", "alpro barista coconut kokos kokosdrink soja kaffee cappuccino pflanzendrink pflanzenmilch vegan", "milchdrink"],
@@ -541,6 +545,8 @@ const FOOD_ROWS = [
   ["Kürbissuppe", "gericht", 37, 0.9, 0.42, "1 Portion=475;1 Teller=350", "", "kuerbissuppe suppe hokkaido vegan milchfrei kuerbis kartoffel karotte"],
   ["Kürbissuppe (mit Sahne)", "gericht", 57, 1.5, 0.8, "1 Portion=685;1 Teller=350", "M", "suppe sahne", "Kürbissuppe"],
   ["Hühnersuppe mit Nudeln", "gericht", 45, 3.5, 1.8, "1 Teller=350", "GET", "suppe huhn nudelsuppe"],
+  // So kocht sie die Nutzerin (20.12.2026): Hähnchenbrust, Kartoffeln, Karotten, 1,9 l Wasser, Bio-Brühpulver. Werte aus dem Rezept.
+  ["Hühnersuppe mit Kartoffeln und Karotten", "gericht", 33, 3.3, 1.36, "1 Teller=400;1 Portion=400", "T", "huehnersuppe haehnchensuppe suppe huhn haehnchen kartoffel kartoffeln karotte karotten klar ohne nudeln"],
   ["Risotto mit Pilzen", "gericht", 140, 3.5, 1.9, "1 Teller=350", "M", "reis"],
   ["Ratatouille", "gericht", 50, 1.1, 1.14, "1 Portion=400", "", "gemuese schmorgemuese vegan"],
   ["Gemüseauflauf mit Käse", "gericht", 120, 5, 2.5, "1 Portion=350", "M", "auflauf kartoffelgratin gratin"],
@@ -579,6 +585,8 @@ const FOOD_ROWS = [
   ["Currypaste", "sonst", 100, 2, 1.5, "1 EL=15", "", "rote currypaste gruene currypaste curry thai"],
   ["Gewürze, getrocknet", "sonst", 300, 10, 2, "1 TL=3", "", "curry kurkuma kreuzkuemmel paprikapulver gewuerzmischung salz pfeffer"],
   ["Gemüsebrühe", "sonst", 5, 0.3, 0.2, "200", "l", "bruehe gemuesebruehe suppe fond"],
+  // Werte vom Glas der Nutzerin (Bio-Gemüsebrühe mit Kräutern, Pulver): 164 kcal, 2,6 g Eiweiß, 51,7 g Salz je 100 g; 1 TL = 4 g.
+  ["Gemüsebrühe-Pulver (Bio, vegan)", "sonst", 164, 2.6, 1.5, "1 TL=4;1 EL=12", "", "bruehpulver gemuesebruehe pulver instant bouillon bio vegan maggi gekoernte bruehe"],
   ["Sojasauce", "sonst", 60, 8, 1.2, "1 EL=15", "GSl", "sojasosse shoyu tamari"],
   ["Weizenmehl", "getreide", 340, 10, 1.1, "1 EL=10;100", "G", "mehl type 405 weissmehl"],
   ["Weizenvollkornmehl", "getreide", 330, 12, 1.0, "1 EL=10;100", "G", "mehl vollkornmehl vollkorn weizen"],
@@ -627,6 +635,8 @@ const FOOD_ROWS = [
   ["Hähnchenschenkel mit Bulgur und Rote-Bete-Apfel-Salat", "gericht", 136.7, 8.5, 3.78, "1 Portion=500", "GMNST", "sekta bootcamp bedro bulgur svekla"],
   ["Thunfisch-Mozzarella-Salat mit Joghurt", "gericht", 98.3, 9.9, 2.57, "1 Portion=520", "MF", "sekta bootcamp tunez thunfischsalat"],
   ["Overnight Oats mit Himbeeren, Banane und Mandeln", "gericht", 160.4, 5.1, 2.16, "1 Portion=340", "GMNH", "sekta bootcamp frühstück lenivaja ovsjanka über nacht chia"],
+  // So macht sie die Nutzerin (20.12.2026): 30 g Bio-Haferflocken, 20 g Chia, 10 g Goji, 210 ml Mandeldrink. Werte aus dem Rezept.
+  ["Overnight Oats mit Chia und Goji", "gericht", 110, 3.8, 1.0, "1 Portion=270", "GN", "overnight oats frühstück über nacht chia goji haferflocken mandeldrink vegan"],
   ["Quinoa-Salat mit Ofenhähnchen und Ofengemüse", "gericht", 138.8, 9.9, 4.3, "1 Portion=370", "GST", "sekta bootcamp kinoa bedro", "Quinoa-Salat mit Ofentofu und Ofengemüse"],
   ["Omelett mit Ofengemüse und Mozzarella", "gericht", 100.1, 6.9, 2.85, "1 Portion=370", "ME", "sekta bootcamp omlet zapechennye ovoshchi"],
   ["Syrniki (Quarktaler) mit Himbeeren und Banane", "gericht", 115.3, 9.6, 2.84, "1 Portion=290", "GMEN", "sekta bootcamp frühstück syrniki sirniki quarkpfannkuchen tvorog"],

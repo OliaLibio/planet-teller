@@ -255,6 +255,20 @@ const RECIPES = {
     ],
     tipp: "Ein Stück Ingwer oder ein paar geröstete Kürbiskerne obendrauf geben extra Geschmack."
   },
+  "Hühnersuppe mit Kartoffeln und Karotten": {
+    portionen: 7, gekocht: 2800, zeit: "50 Min.", art: "klare Suppe mit Hähnchenbrust, ohne Nudeln",
+    zutaten: [
+      ["Hähnchenbrust, roh", 350, "350 g Hähnchenbrust"], ["Kartoffeln, gekocht", 575, "575 g Kartoffeln"], ["Karotten", 200, "200 g Karotten"],
+      ["Wasser (Leitung)", 1900, "1900 ml Wasser"], ["Gemüsebrühe-Pulver (Bio, vegan)", 8, "2 TL Gemüsebrühe-Pulver"]
+    ],
+    schritte: [
+      "Hähnchenbrust in 1,5 l kaltem Wasser aufsetzen, langsam aufkochen und den Schaum abschöpfen.",
+      "Brühpulver einrühren und 20 Minuten leise köcheln lassen.",
+      "Kartoffeln und Karotten schälen, würfeln bzw. in Scheiben schneiden und dazugeben.",
+      "Weitere 20 Minuten köcheln, bis alles weich ist. Fleisch herausnehmen, zerzupfen, zurück in die Suppe geben, mit rund 400 ml Wasser auffüllen und abschmecken."
+    ],
+    tipp: "Wie viel Wasser verkocht, hängt vom Topf ab: gerechnet ist mit rund 2,8 kg fertiger Suppe."
+  },
   "Kürbissuppe (mit Sahne)": {
     portionen: 2, gekocht: 1370, zeit: "30 Min.",
     zutaten: [
@@ -443,6 +457,19 @@ const RECIPES = {
       "Joghurt mit Zitronensaft verrühren und unterheben."
     ],
     tipp: "Passt auch eingerollt in einen Vollkorn-Wrap fürs Mittagessen unterwegs."
+  },
+  "Overnight Oats mit Chia und Goji": {
+    portionen: 1, gekocht: 270, zeit: "5 Min. + über Nacht", kalt: true, art: "vegan, ohne Zucker – nur Hafer, Chia, Goji und Mandeldrink",
+    zutaten: [
+      ["Haferflocken", 30, "30 g Bio-Haferflocken"], ["Chia-Samen", 20, "20 g Chia-Samen"], ["Goji-Beeren, getrocknet", 10, "10 g Goji-Beeren"],
+      ["Mandeldrink ohne Zucker, mit Calcium", 210, "210 ml Mandeldrink ohne Zucker"]
+    ],
+    schritte: [
+      "Haferflocken, Chia-Samen und Goji-Beeren in ein Glas geben.",
+      "Mit dem Mandeldrink übergießen und gut umrühren, damit die Chia-Samen nicht klumpen.",
+      "Nach 5 Minuten noch einmal umrühren, abdecken und über Nacht in den Kühlschrank stellen."
+    ],
+    tipp: "Morgens nach Wunsch mit frischem Obst oder einem Schluck Mandeldrink lockern."
   },
   "Overnight Oats mit Himbeeren, Banane und Mandeln": {
     portionen: 2, zeit: "10 Min.", kalt: true,
