@@ -1182,7 +1182,7 @@ const FOOD_EMOJI = [
   [/wrap|burrito|doener|kebab/, "🌯"], [/falafel|hummus/, "🧆"], [/pizza/, "🍕"], [/burger/, "🍔"],
   [/reis|risotto/, "🍚"], [/pommes|kartoffel|puffer/, "🥔"], [/brot|broetchen|toast|sandwich/, "🍞"],
   [/kaffee|cappuccino|espresso|latte/, "☕"], [/\btee\b/, "🍵"], [/bier/, "🍺"], [/sekt|prosecco/, "🥂"], [/^(?!.*schwein).*wein/, "🍷"],
-  [/banane/, "🍌"], [/apfel/, "🍎"], [/birne/, "🍐"], [/beere|erdbeer|himbeer|heidelbeer/, "🫐"], [/orange|mandarine|clementine/, "🍊"],
+  [/banane/, "🍌"], [/apfel/, "🍎"], [/birne/, "🍐"], [/erdbeer/, "🍓"], [/beere|himbeer|heidelbeer/, "🫐"], [/orange|mandarine|clementine/, "🍊"],
   [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/mango|ananas/, "🥭"], [/tomate|passata/, "🍅"], [/gurke|zucchini/, "🥒"],
   [/karotte|moehre/, "🥕"], [/brokkoli|kohl/, "🥦"], [/paprika/, "🫑"], [/spinat|rucola|mangold/, "🥬"], [/pilz|champignon/, "🍄"],
   [/zwiebel|knoblauch/, "🧅"], [/mais/, "🌽"], [/aubergine|ratatouille/, "🍆"], [/kuerbis/, "🎃"], [/avocado/, "🥑"],

@@ -303,7 +303,7 @@ const FOOD_ROWS = [
   // ---------------- Obst ----------------
   ["Apfel", "obst", 52.8, 0, 0.43, "1 Stück=180", "", "aepfel"],
   ["Banane", "obst", 87.5, 0.83, 0.86, "1 Stück=120", "", "bananen"],
-  ["Beeren (gemischt)", "obst", 50, 1, 1.53, "100", "", "beerenmix tk"],
+  ["Beeren (gemischt)", "obst", 50, 1, 1.53, "100", "", "beerenmix tk waldbeeren beerenmischung gefroren tiefgekuehlt tiefkuehl frozen"],
   ["Erdbeeren", "obst", 32, 1, 1.53, "100;1 Schale=250", "", "beeren"],
   ["Heidelbeeren", "obst", 57, 1, 1.53, "100", "", "blaubeeren beeren"],
   ["Orange", "obst", 44.4, 1.1, 0.39, "1 Stück=180", "", "apfelsine orangen"],
@@ -319,6 +319,12 @@ const FOOD_ROWS = [
   ["Aprikosen", "obst", 48, 1.4, 0.7, "1 Stück=45;100", "", "marillen"],
   ["Melone", "obst", 32, 0.6, 0.5, "200", "", "wassermelone honigmelone"],
   ["Himbeeren", "obst", 43, 1.2, 1.53, "100", "", "beeren"],
+  // Tiefkühlobst ohne Zucker. Werte: USDA FoodData Central (frozen, unsweetened); CO₂ wie frisch plus etwas fürs Tiefkühlen.
+  ["Heidelbeeren, tiefgekühlt", "obst", 51, 0.4, 1.6, "100;1 Handvoll=50;1 EL=10", "", "blaubeeren heidelbeeren gefroren tiefgekuehlt tiefkuehl tk frozen beeren"],
+  ["Himbeeren, tiefgekühlt", "obst", 45, 1.2, 1.6, "100;1 Handvoll=50;1 EL=10", "", "himbeeren gefroren tiefgekuehlt tiefkuehl tk frozen beeren"],
+  ["Erdbeeren, tiefgekühlt", "obst", 35, 0.4, 1.6, "100;1 Handvoll=50", "", "erdbeeren gefroren tiefgekuehlt tiefkuehl tk frozen beeren"],
+  ["Sauerkirschen, tiefgekühlt", "obst", 46, 0.9, 0.9, "100;1 Handvoll=50", "", "kirschen sauerkirschen gefroren tiefgekuehlt tiefkuehl tk frozen"],
+  ["Mango, tiefgekühlt", "obst", 60, 0.8, 1.3, "100;1 Handvoll=50", "", "mango mangowuerfel gefroren tiefgekuehlt tiefkuehl tk frozen"],
   ["Datteln (getrocknet)", "obst", 280, 2, 1.5, "3 Stück=25", "", "trockenobst"],
   ["Rosinen", "obst", 300, 3, 1.5, "20", "", "sultaninen trockenobst"],
   ["Trockenobst gemischt", "obst", 260, 2.5, 1.5, "30", "", "getrocknete aprikosen feigen pflaumen"],
