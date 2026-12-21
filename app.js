@@ -1199,6 +1199,8 @@ const GROUP_EMOJI = {gemuese: "🥦", obst: "🍎", huelsen: "🫘", getreide: "
 function foodEmoji(name, group) {
   const t = normalizeSearchText(String(name || "").replace(/\(.*?\)/g, ""));
   const hit = FOOD_EMOJI.find(([re]) => re.test(t));
+  // Für Himbeeren gibt es kein Emoji: die Beere rot einfärben (Himbeere ≠ Heidelbeere)
+  if (hit && hit[1] === "🫐" && /himbeer/.test(t) && !/heidelbeer|blaubeer/.test(t)) return '<span class="em-himbeere">🫐</span>';
   return hit ? hit[1] : (GROUP_EMOJI[group] || GROUP_EMOJI[inferGroup(name)] || "🍽️");
 }
 
