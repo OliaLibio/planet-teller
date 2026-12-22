@@ -429,6 +429,11 @@
   .shop-empty b { display: block; font-size: 34px; margin-bottom: 6px; }
   .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .shop-actions[hidden] { display: none; }
+  .shop-help { margin-top: 12px; font-size: 13.5px; line-height: 1.55; color: var(--ink-soft); }
+  .shop-help summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+  .shop-help ol { margin: 4px 0 8px; padding-left: 22px; }
+  .shop-help li { margin-bottom: 5px; }
+  .shop-help p { margin: 6px 0; }
   .search-row { position: relative; }
   .search-row input[type="text"] { padding-right: 46px; }
   .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--line-soft); color: var(--ink-soft); font-size: 20px; line-height: 1; cursor: pointer; }
@@ -1110,6 +1115,26 @@
       <button type="button" class="btn ghost" id="shopToPantry">Abgehaktes in den Vorrat</button>
       <button type="button" class="btn ghost" id="shopClear">Abgehaktes entfernen</button>
     </div>
+    <div id="shopExport" hidden>
+      <div class="shop-actions">
+        <button type="button" class="btn ghost" id="shopCopy">📋 Liste kopieren</button>
+        <button type="button" class="btn ghost" id="shopReminders" data-apple>In Erinnerungen übernehmen</button>
+      </div>
+      <details class="shop-help" data-apple>
+        <summary>So kommt die Liste in deine Erinnerungen</summary>
+        <p><b>Ohne Einrichten:</b> „Liste kopieren“ antippen, in der App „Erinnerungen“ deine Lebensmittelliste öffnen, eine neue Erinnerung beginnen und dort einsetzen. Normalerweise wird jede Zeile ein eigener Eintrag.</p>
+        <p><b>Mit einem Tipp:</b> Dafür einmal in Apples App „Kurzbefehle“ einen Kurzbefehl anlegen. Die Namen können je nach iOS-Version etwas anders lauten.</p>
+        <ol>
+          <li>„Kurzbefehle“ öffnen und oben auf + tippen.</li>
+          <li>Den Kurzbefehl genau <b>Planet Plate</b> nennen.</li>
+          <li>Nach „Text“ suchen und die Aktion zum Teilen von Text hinzufügen (englisch „Split Text“). Als Text die Variable <b>Kurzbefehleingabe</b> wählen, als Trennzeichen <b>Neue Zeilen</b>.</li>
+          <li>Die Aktion <b>Mit jedem wiederholen</b> hinzufügen. Sie soll den geteilten Text verwenden.</li>
+          <li>Die Aktion <b>Neue Erinnerung hinzufügen</b> in die Wiederholung ziehen. Als Erinnerung <b>Wiederholungsobjekt</b> wählen, als Liste deine Lebensmittelliste.</li>
+          <li>Speichern, hierher zurückkommen und „In Erinnerungen übernehmen“ antippen. Beim ersten Mal den Zugriff erlauben.</li>
+        </ol>
+        <p>Übertragen wird alles, was hier nicht abgehakt ist. Beim zweiten Mal können Sachen doppelt in den Erinnerungen stehen.</p>
+      </details>
+    </div>
   </div>
 
   <div class="section mehr-list" id="mehrSection" data-bereich="mehr">
@@ -1349,7 +1374,7 @@
 
 <script src="./foods.js?v=51"></script>
 <script src="./recipes.js?v=20"></script>
-<script src="./app.js?v=71"></script>
+<script src="./app.js?v=72"></script>
 <script src="./sync.js?v=14"></script>
 </body>
 </html>
