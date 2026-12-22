@@ -139,9 +139,14 @@ function prepareFood(food) {
   return food;
 }
 
+// Umbenannte Lebensmittel: alte Einträge, „Oft“ und Favoriten finden sie weiter unter dem alten Namen.
+const FOOD_RENAMES = {"Dunkle Schokolade": "Dunkle Schokolade (Zartbitter)"};
+const FOOD_RENAME_KEYS = new Map(Object.entries(FOOD_RENAMES).map(([alt, neu]) => [normalizeFoodName(alt), normalizeFoodName(neu)]));
+
 function foodByName(name) {
   const key = normalizeFoodName(name);
-  return FOOD_BY_NAME.get(key) || customFoods.find(f => f.nameNorm === key) || null;
+  return FOOD_BY_NAME.get(key) || customFoods.find(f => f.nameNorm === key) ||
+    (FOOD_RENAME_KEYS.has(key) ? FOOD_BY_NAME.get(FOOD_RENAME_KEYS.get(key)) || null : null);
 }
 
 // Findet das Lebensmittel zu einem gespeicherten Eintrag ("… (Vorschlag)", "Suppe (Linsen, gekocht)" …).
@@ -1168,10 +1173,10 @@ const FOOD_EMOJI = [
   [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/porridge|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
   [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
   [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
-  [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks/, "🍪"],
+  [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks|florentin/, "🍪"],
   [/kaesekuchen|obstkuchen|apfelkuchen|ruehrkuchen|streuselkuchen|bienenstich/, "🍰"],
   [/schnecke|teilchen|stollen|apfeltasche|dominostein/, "🥐"], [/milcheis|sorbet/, "🍨"], [/pudding/, "🍮"],
-  [/gummibaer|zucker$/, "🍬"], [/milchschoko/, "🍫"], [/omelett|shakshuka|ruehrei|spiegelei/, "🍳"], [/salad\b|salade/, "🥗"],
+  [/gummibaer|zucker$/, "🍬"], [/milchschoko|schokolade mit nuess/, "🍫"], [/omelett|shakshuka|ruehrei|spiegelei/, "🍳"], [/salad\b|salade/, "🥗"],
   [/leberkaes/, "🥩"], [/bacon/, "🥓"], [/whey|proteinpulver/, "🥤"], [/peperoni/, "🌶️"], [/ingwer/, "🫚"],
   [/^oliven/, "🫒"], [/mayo/, "🫙"], [/margarine/, "🧈"], [/sirup/, "🍯"],
   [/granatapfel/, "🧃"], [/pfirsich|nektarine|aprikose/, "🍑"], [/kirsche/, "🍒"], [/melone/, "🍉"],
