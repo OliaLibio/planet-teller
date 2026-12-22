@@ -368,14 +368,17 @@ const FOOD_ROWS = [
   ["Oliven", "nuesse", 145, 1, 1.5, "30", "", ""],
 
   // ---------------- Süßes & Snacks ----------------
-  ["Dunkle Schokolade", "suess", 550, 10, 46.65, "20;1 Riegel=40", "", "zartbitter bitterschokolade", "schoko"],
+  // Gute Zartbitter-/Handwerksschokolade (22.12.2026): 20 kg CO₂ je kg statt 46,65 (Durchschnitt Poore & Nemecek).
+  // Der Durchschnitt wird von den schlimmsten 10 % der Plantagen (≈ 258 kg) hochgezogen; Rodung zählt mit 20 kg weiter mit.
+  // Passt so auch zu Pralinen (≈ 70 % Schokolade, 15 kg je kg). Billige Massenschokolade bleibt höher bewertet.
+  ["Dunkle Schokolade", "suess", 550, 10, 20, "20;1 Riegel=40", "", "zartbitter bitterschokolade", "schoko"],
   ["Honig", "suess", 300, 0, 2.5, "1 TL=10", "H", ""],
   ["Pralinen (gemischt)", "suess", 520, 6, 15, "1 Stück=12;3 Stück=36", "MN", "praline pralinen konfekt schokopraline schokopralinen trueffel schokolade", "schoko"],
   // Restaurant-Dessert (20.12.2026): Goldbarren aus belgischer Schokolade mit Ganache, Keks und Haselnuss-Praliné, vegan und glutenfrei.
   // Nach Einschätzung der Nutzerin: ein Barren ≈ 150 g mit höchstens 30 g Schokolade (20 %), Rest vor allem Pflanzensahne,
   // glutenfreier Keks und Haselnuss-Praliné → ~420 kcal, 4,3 g Protein je 100 g.
-  // CO₂: 20 % dunkle Schokolade (46,65 kg je kg, Regenwald für Kakao) ≈ 9,3 kg + Rest ≈ 0,9 kg → ≈ 10,2 kg je kg.
-  ["Schoko-Dessert Goldbarren (vegan, glutenfrei)", "suess", 420, 4.3, 10.2, "1 Stück=150;1 kleines Stück=100;1 großes Stück=200", "N", "fine gold chocolate goldbarren gold barren schokolade schokodessert dessert belgische schokolade ganache praline haselnuss vegan glutenfrei", "schoko"],
+  // CO₂: 20 % gute dunkle Schokolade (20 kg je kg) ≈ 4,0 kg + Rest ≈ 0,9 kg → ≈ 4,9 kg je kg.
+  ["Schoko-Dessert Goldbarren (vegan, glutenfrei)", "suess", 420, 4.3, 4.9, "1 Stück=150;1 kleines Stück=100;1 großes Stück=200", "N", "fine gold chocolate goldbarren gold barren schokolade schokodessert dessert belgische schokolade ganache praline haselnuss vegan glutenfrei", "schoko"],
   // Haselnuss-Waffel-Kugel (wie Ferrero Rocher): Packungswerte ca. 12,5 g / 73 kcal je Stück, CO₂ geschätzt.
   ["Haselnuss-Schokokugel (Rocher)", "suess", 585, 8, 10, "1 Stück=12.5;2 Stück=25;3 Stück=37.5", "GMN", "rocher ferrero praline pralinen haselnuss nuss waffel kugel schokopraline schokolade", "schoko"],
   ["Marzipan", "suess", 450, 8, 2.5, "20", "N", "marzipankartoffel marzipanbrot mandel"],
@@ -403,7 +406,9 @@ const FOOD_ROWS = [
   ["Zimtschnecke / süßes Teilchen", "suess", 360, 6.5, 3, "1 Stück=100", "GME", "gebaeck plunder"],
   // Bäckerei-Gebäck: Werte je 100 g, Stückgewichte typische Bäckerware (geschätzt)
   ["Nussecke", "suess", 480, 8, 3.5, "1 Stück=100;½ Stück=50", "GMEN", "nussecken haselnuss gebaeck baeckerei schokolade"],
-  ["Florentiner (halb mit Zartbitterschokolade)", "suess", 530, 7.5, 13, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
+  // Florentiner (22.12.2026): ≈ 22 % Zartbitter (≈ 4 g von 18 g) × 20 kg + 78 % Mandel-Karamell (Mandeln, Zucker, Sahne,
+  // Butter, Honig) × ≈ 3,6 kg → ≈ 7,2 kg CO₂ je kg, also ≈ 130 g je Stück.
+  ["Florentiner (halb mit Zartbitterschokolade)", "suess", 530, 7.5, 7.2, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
   ["Pistaziencroissant", "suess", 450, 8, 3.8, "1 Stück=100;½ Stück=50", "GMEN", "pistazien pistazie croissant pistaziencreme gefuellt gebaeck baeckerei"],
   ["Schokocroissant", "suess", 420, 7.5, 4.5, "1 Stück=70", "GME", "pain au chocolat schokolade croissant gebaeck baeckerei"],
   ["Mandelcroissant", "suess", 450, 9, 3.5, "1 Stück=90", "GMEN", "mandel croissant gebaeck baeckerei"],
