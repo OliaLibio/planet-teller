@@ -403,6 +403,7 @@ const FOOD_ROWS = [
   ["Zimtschnecke / süßes Teilchen", "suess", 360, 6.5, 3, "1 Stück=100", "GME", "gebaeck plunder"],
   // Bäckerei-Gebäck: Werte je 100 g, Stückgewichte typische Bäckerware (geschätzt)
   ["Nussecke", "suess", 480, 8, 3.5, "1 Stück=100;½ Stück=50", "GMEN", "nussecken haselnuss gebaeck baeckerei schokolade"],
+  ["Florentiner (halb mit Zartbitterschokolade)", "suess", 530, 7.5, 13, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
   ["Pistaziencroissant", "suess", 450, 8, 3.8, "1 Stück=100;½ Stück=50", "GMEN", "pistazien pistazie croissant pistaziencreme gefuellt gebaeck baeckerei"],
   ["Schokocroissant", "suess", 420, 7.5, 4.5, "1 Stück=70", "GME", "pain au chocolat schokolade croissant gebaeck baeckerei"],
   ["Mandelcroissant", "suess", 450, 9, 3.5, "1 Stück=90", "GMEN", "mandel croissant gebaeck baeckerei"],

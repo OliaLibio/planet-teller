@@ -1168,7 +1168,7 @@ const FOOD_EMOJI = [
   [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/porridge|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
   [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
   [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
-  [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks/, "🍪"],
+  [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks|florentin/, "🍪"],
   [/kaesekuchen|obstkuchen|apfelkuchen|ruehrkuchen|streuselkuchen|bienenstich/, "🍰"],
   [/schnecke|teilchen|stollen|apfeltasche|dominostein/, "🥐"], [/milcheis|sorbet/, "🍨"], [/pudding/, "🍮"],
   [/gummibaer|zucker$/, "🍬"], [/milchschoko/, "🍫"], [/omelett|shakshuka|ruehrei|spiegelei/, "🍳"], [/salad\b|salade/, "🥗"],
