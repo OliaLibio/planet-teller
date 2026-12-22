@@ -4820,11 +4820,50 @@ function removeShopSource(src) {
   saveShop(list);
 }
 
+// ---- Liste in die Erinnerungen vom iPhone übernehmen ----
+// Web-Apps dürfen nicht direkt in die Erinnerungen schreiben: entweder kopieren und einsetzen
+// oder den Text an einen selbst angelegten Kurzbefehl mit genau diesem Namen geben.
+const SHOP_SHORTCUT = "Planet Plate";
+
+// Alles Offene, eine Sache pro Zeile, in der Reihenfolge der Bereiche im Laden
+function shopExportLines() {
+  const order = SHOP_AREAS.map(a => a.id);
+  return loadShop().filter(i => !i.d)
+    .map(i => ({n: i.n.replace(/\s+/g, " ").trim(), t: i.t, area: order.indexOf(shopArea(i.n, i.k))}))
+    .filter(i => i.n)
+    .sort((a, b) => (a.area - b.area) || (a.t - b.t))
+    .map(i => i.n);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) { // ältere Browser oder ohne https
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { /* bleibt false */ }
+    area.remove();
+    return ok;
+  }
+}
+
+function shopShortcutUrl(lines) {
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHOP_SHORTCUT)}&input=text&text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 function renderShop() {
   const box = document.getElementById("shopList");
   if (!box) return;
   const list = loadShop();
   document.getElementById("shopActions").hidden = !list.some(i => i.d);
+  document.getElementById("shopExport").hidden = !list.some(i => !i.d);
   const sources = [...new Set(list.filter(i => !i.d).flatMap(shopSources))];
   document.getElementById("shopRecipes").innerHTML = sources.map(src => `<span class="chip">${foodEmoji(src, "gericht")} ${escapeHtml(src)}<button type="button" data-shop-src="${escapeHtml(src)}" aria-label="Zutaten von ${escapeHtml(src)} entfernen">×</button></span>`).join("");
   if (!list.length) {
@@ -4877,6 +4916,20 @@ function setupShop() {
   document.getElementById("shopClear").addEventListener("click", () => {
     saveShop(loadShop().filter(i => !i.d));
     renderShop();
+  });
+  // Erinnerungen und Kurzbefehle gibt es nur bei Apple (das iPad meldet sich als Macintosh)
+  if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+    document.querySelectorAll("#shopExport [data-apple]").forEach(el => { el.hidden = true; });
+  }
+  document.getElementById("shopCopy").addEventListener("click", async () => {
+    const lines = shopExportLines();
+    if (!lines.length) return;
+    const ok = await copyText(lines.join("\n"));
+    showToast(ok ? `📋 ${lines.length} ${lines.length === 1 ? "Sache" : "Sachen"} kopiert` : "Kopieren hat nicht geklappt", null);
+  });
+  document.getElementById("shopReminders").addEventListener("click", () => {
+    const lines = shopExportLines();
+    if (lines.length) location.href = shopShortcutUrl(lines);
   });
   // Gekauftes wandert in den Vorrat (Feld bei „Kochen“)
   document.getElementById("shopToPantry").addEventListener("click", () => {
