@@ -368,12 +368,23 @@ const FOOD_ROWS = [
   ["Oliven", "nuesse", 145, 1, 1.5, "30", "", ""],
 
   // ---------------- Süßes & Snacks ----------------
-  // Gute Zartbitter-/Handwerksschokolade (22.12.2026): 20 kg CO₂ je kg statt 46,65 (Durchschnitt Poore & Nemecek).
-  // Der Durchschnitt wird von den schlimmsten 10 % der Plantagen (≈ 258 kg) hochgezogen; Rodung zählt mit 20 kg weiter mit.
-  // Passt so auch zu Pralinen (≈ 70 % Schokolade, 15 kg je kg). Billige Massenschokolade bleibt höher bewertet.
-  ["Dunkle Schokolade", "suess", 550, 10, 20, "20;1 Riegel=40", "", "zartbitter bitterschokolade", "schoko"],
+  // Schokolade (22.12.2026): normale Ware (Supermarkt, Massenware) und „handgemacht“ (Manufaktur, Chocolatier, Confiserie) getrennt.
+  // Normal: Durchschnitt nach Poore & Nemecek / Our World in Data, dunkle Schokolade 46,65 kg CO₂ je kg (mit Regenwald-Rodung).
+  // Handgemacht: gute dunkle Schokolade 20 kg je kg. Der Durchschnitt wird von den schlimmsten 10 % der Plantagen (≈ 258 kg)
+  // hochgezogen; Rodung zählt mit 20 kg weiter mit. Bei Sorten mit Milch, Nüssen oder Marzipan zählt nur der Kakao-Anteil weniger.
+  ["Dunkle Schokolade (Zartbitter)", "suess", 550, 10, 46.65, "20;1 Riegel=40;1 Tafel=100", "", "zartbitter zartbitterschokolade bitterschokolade dunkel kuvertuere tafel meersalz chili orange minze", "schoko"],
+  ["Dunkle Schokolade (Zartbitter, handgemacht)", "suess", 550, 10, 20, "20;1 Riegel=40;1 Tafel=100", "", "zartbitter zartbitterschokolade bitterschokolade dunkel tafel meersalz chili orange minze schokolade handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
+  // Edelbitter 85 %: Lindt Excellence 85 % ≈ 584 kcal, 12 g Eiweiß. Mehr Kakao → 85/70 × 46,65 ≈ 56 bzw. 85/70 × 20 ≈ 24 kg je kg.
+  ["Edelbitterschokolade (85%)", "suess", 584, 12, 56, "20;1 Riegel=40;1 Tafel=100", "", "edelbitter 85 prozent 90 prozent 99 prozent extra dunkel zartbitter bitterschokolade tafel", "schoko"],
+  ["Edelbitterschokolade (85%, handgemacht)", "suess", 584, 12, 24, "20;1 Riegel=40;1 Tafel=100", "", "edelbitter 85 prozent 90 prozent extra dunkel zartbitter bitterschokolade schokolade tafel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
+  // Zartbitter mit Nüssen/Mandeln: ≈ 80 % Schokolade + 20 % Nüsse (≈ 1 kg) → ≈ 37,5 bzw. 16 kg je kg.
+  ["Dunkle Schokolade mit Nüssen (Zartbitter)", "suess", 570, 10, 37.5, "20;1 Riegel=40;1 Tafel=100", "N", "zartbitter nuss nuesse mandel mandeln haselnuss haselnuesse dunkle schokolade tafel", "schoko"],
+  ["Dunkle Schokolade mit Nüssen (Zartbitter, handgemacht)", "suess", 570, 10, 16, "20;1 Riegel=40;1 Tafel=100", "N", "zartbitter nuss nuesse mandel mandeln haselnuss haselnuesse dunkle schokolade tafel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   ["Honig", "suess", 300, 0, 2.5, "1 TL=10", "H", ""],
-  ["Pralinen (gemischt)", "suess", 520, 6, 15, "1 Stück=12;3 Stück=36", "MN", "praline pralinen konfekt schokopraline schokopralinen trueffel schokolade", "schoko"],
+  // Pralinen: ≈ 70 % Schokolade (halb Milch, halb Zartbitter), Rest Sahne, Butter, Nüsse, Zucker.
+  // Normal: 0,7 × ≈ 33 + ≈ 1 → ≈ 24 kg je kg. Handgemacht (Confiserie): 15 kg je kg, also ≈ 180 g CO₂ je Praline.
+  ["Pralinen (gemischt)", "suess", 520, 6, 24, "1 Stück=12;3 Stück=36", "MN", "praline pralinen konfekt schokopraline schokopralinen trueffel schokotrueffel schokolade", "schoko"],
+  ["Pralinen (gemischt, handgemacht)", "suess", 520, 6, 15, "1 Stück=12;3 Stück=36", "MN", "praline pralinen konfekt schokopraline schokopralinen trueffel trueffelpraline schokotrueffel schokolade handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   // Restaurant-Dessert (20.12.2026): Goldbarren aus belgischer Schokolade mit Ganache, Keks und Haselnuss-Praliné, vegan und glutenfrei.
   // Nach Einschätzung der Nutzerin: ein Barren ≈ 150 g mit höchstens 30 g Schokolade (20 %), Rest vor allem Pflanzensahne,
   // glutenfreier Keks und Haselnuss-Praliné → ~420 kcal, 4,3 g Protein je 100 g.
@@ -382,6 +393,9 @@ const FOOD_ROWS = [
   // Haselnuss-Waffel-Kugel (wie Ferrero Rocher): Packungswerte ca. 12,5 g / 73 kcal je Stück, CO₂ geschätzt.
   ["Haselnuss-Schokokugel (Rocher)", "suess", 585, 8, 10, "1 Stück=12.5;2 Stück=25;3 Stück=37.5", "GMN", "rocher ferrero praline pralinen haselnuss nuss waffel kugel schokopraline schokolade", "schoko"],
   ["Marzipan", "suess", 450, 8, 2.5, "20", "N", "marzipankartoffel marzipanbrot mandel"],
+  // Marzipan mit Zartbitter (Niederegger: 518 kcal, 11,8 g Eiweiß). ≈ 25 % Schokolade: 0,25 × 46,65 + 0,75 × 2,5 ≈ 13,5 bzw. ≈ 7 kg je kg.
+  ["Marzipan mit Zartbitter", "suess", 518, 11.8, 13.5, "1 Stück=20;1 Brot=40;1 Riegel=40", "N", "marzipanbrot marzipan schokolade zartbitter schwarzbrot mandel", "schoko"],
+  ["Marzipan mit Zartbitter (handgemacht)", "suess", 518, 11.8, 7, "1 Stück=20;1 Brot=40;1 Riegel=40", "N", "marzipanbrot marzipan schokolade zartbitter schwarzbrot mandel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   // Weihnachtsgebäck (Werte geschätzt)
   ["Lebkuchen (Elisen)", "suess", 400, 6, 3, "1 Stück=40", "GEN", "lebkuchen elisenlebkuchen pfefferkuchen weihnachten gebaeck"],
   ["Spekulatius", "suess", 480, 6, 2.5, "1 Stück=10;5 Stück=50", "GM", "spekulatius kekse weihnachten gebaeck"],
@@ -389,7 +403,20 @@ const FOOD_ROWS = [
   ["Dominostein", "suess", 400, 5, 8, "1 Stück=10", "GN", "dominosteine weihnachten schokolade lebkuchen marzipan"],
   ["Zimtstern", "suess", 450, 8, 2.5, "1 Stück=10", "EN", "zimtsterne weihnachten plaetzchen kekse"],
   ["Vanillekipferl", "suess", 520, 6, 4, "1 Stück=8", "GMN", "vanillekipferl weihnachten plaetzchen kekse"],
-  ["Milchschokolade", "suess", 535, 7, 20, "20;1 Riegel=40", "M", "schokolade vollmilch", "schoko"],
+  // Milchschokolade ≈ 30–35 % Kakao + Milchpulver + Zucker. Handgemacht: Kakao-Anteil mit 20 statt 46,65 → ≈ 11 kg je kg.
+  ["Milchschokolade", "suess", 535, 7, 20, "20;1 Riegel=40;1 Tafel=100", "M", "schokolade vollmilch vollmilchschokolade milch tafel karamell", "schoko"],
+  ["Milchschokolade (handgemacht)", "suess", 535, 7, 11, "20;1 Riegel=40;1 Tafel=100", "M", "schokolade vollmilch vollmilchschokolade milch tafel karamell handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
+  // Vollmilch-Nuss (ganze Haselnüsse ≈ 20–25 %): Ritter Sport 566 kcal / 9 g, dm Bio 594 / 9,5, Lindt 610 / 9,6 → 580 kcal, 9 g.
+  // CO₂: 0,8 × 20 + 0,2 × 1 ≈ 16 bzw. 0,8 × 11 + 0,2 ≈ 9 kg je kg.
+  ["Milchschokolade mit Nüssen", "suess", 580, 9, 16, "20;1 Riegel=40;1 Tafel=100", "MN", "vollmilchnuss nuss ganze haselnuss haselnuesse ganznuss milchschokolade schokolade tafel", "schoko"],
+  ["Milchschokolade mit Nüssen (handgemacht)", "suess", 580, 9, 9, "20;1 Riegel=40;1 Tafel=100", "MN", "vollmilchnuss nuss ganze haselnuss haselnuesse ganznuss milchschokolade schokolade tafel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
+  // Weiße Schokolade: Schogetten 551 kcal / 5,4 g, Netto 567 / 6,6, Milka 540 / 4,7 → 555 kcal, 6 g.
+  // CO₂ geschätzt: ≈ 30 % Kakaobutter, ≈ 25 % Milchpulver, Zucker → ≈ 15 bzw. handgemacht ≈ 8 kg je kg.
+  ["Weiße Schokolade", "suess", 555, 6, 15, "20;1 Riegel=40;1 Tafel=100", "M", "weisse schokolade white chocolate blond blonde karamell tafel", "schoko"],
+  ["Weiße Schokolade (handgemacht)", "suess", 555, 6, 8, "20;1 Riegel=40;1 Tafel=100", "M", "weisse schokolade white chocolate blond blonde karamell tafel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
+  // Ruby-Schokolade (rosa, mit Milch): Schogetten Ruby 565 kcal / 6,2 g. CO₂ wie Milchschokolade.
+  ["Ruby-Schokolade", "suess", 565, 6.2, 20, "20;1 Riegel=40;1 Tafel=100", "M", "ruby rosa pink schokolade tafel", "schoko"],
+  ["Ruby-Schokolade (handgemacht)", "suess", 565, 6.2, 11, "20;1 Riegel=40;1 Tafel=100", "M", "ruby rosa pink schokolade tafel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   // Kinder Überraschung Maxi (Ferrero): Packungswerte je 100 g: 579 kcal, 8,8 g Eiweiß, 36,2 g Fett, 53,6 g Zucker
   // (REWE-Produktseite, Galaxus). Maxi-Ei meist 100 g, auch 140 g; das kleine Ei wiegt 20 g.
   // CO₂ aus den Zutaten geschätzt (Poore & Nemecek / Our World in Data): nur ~47 % ist Vollmilchschokolade
@@ -397,6 +424,8 @@ const FOOD_ROWS = [
   // → ≈ 14 kg CO₂ je kg statt 20 wie reine Milchschokolade. Der Kakao macht trotzdem den größten Teil aus.
   ["Kinder Überraschung Maxi (Milchschokolade)", "suess", 579, 8.8, 14, "1 Maxi-Ei=100;½ Maxi-Ei=50;¼ Maxi-Ei=25;1 Maxi-Ei 140 g=140;1 kleines Ei=20", "MS", "kinder surprise ueberraschungsei ueberraschungs ei schokoei schokoladenei maxi ferrero playmobil", "schoko"],
   ["Schokoriegel", "suess", 480, 5, 12, "1 Stück=45", "M", "riegel snack", "schoko"],
+  // Gefüllter Riegel aus der Manufaktur: ≈ 40 % gute Schokolade + Karamell, Nüsse, Sahne → ≈ 7 kg je kg.
+  ["Schokoriegel (handgemacht)", "suess", 480, 6, 7, "1 Stück=45;1 kleines Stück=25", "MN", "riegel schokoriegel gefuellt karamell nuss schokolade handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   ["Kekse", "suess", 440, 7, 3, "30", "GM", "butterkekse plaetzchen gebaeck"],
   ["Rührkuchen", "suess", 380, 5.5, 3, "1 Stück=80", "GME", "kuchen marmorkuchen zitronenkuchen"],
   ["Obstkuchen / Apfelkuchen", "suess", 230, 3, 2, "1 Stück=120", "GME", "kuchen"],
@@ -406,9 +435,10 @@ const FOOD_ROWS = [
   ["Zimtschnecke / süßes Teilchen", "suess", 360, 6.5, 3, "1 Stück=100", "GME", "gebaeck plunder"],
   // Bäckerei-Gebäck: Werte je 100 g, Stückgewichte typische Bäckerware (geschätzt)
   ["Nussecke", "suess", 480, 8, 3.5, "1 Stück=100;½ Stück=50", "GMEN", "nussecken haselnuss gebaeck baeckerei schokolade"],
-  // Florentiner (22.12.2026): ≈ 22 % Zartbitter (≈ 4 g von 18 g) × 20 kg + 78 % Mandel-Karamell (Mandeln, Zucker, Sahne,
-  // Butter, Honig) × ≈ 3,6 kg → ≈ 7,2 kg CO₂ je kg, also ≈ 130 g je Stück.
-  ["Florentiner (halb mit Zartbitterschokolade)", "suess", 530, 7.5, 7.2, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
+  // Florentiner (22.12.2026): ≈ 22 % Zartbitter (≈ 4 g von 18 g) + 78 % Mandel-Karamell (Mandeln, Zucker, Sahne, Butter, Honig, ≈ 3,6 kg).
+  // Normal: 0,22 × 46,65 + 0,78 × 3,6 ≈ 13 kg je kg (≈ 235 g je Stück). Handgemacht: 0,22 × 20 + 2,8 ≈ 7,2 kg je kg (≈ 130 g je Stück).
+  ["Florentiner (halb mit Zartbitter)", "suess", 530, 7.5, 13, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
+  ["Florentiner (handgemacht, halb mit Zartbitter)", "suess", 530, 7.5, 7.2, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   ["Pistaziencroissant", "suess", 450, 8, 3.8, "1 Stück=100;½ Stück=50", "GMEN", "pistazien pistazie croissant pistaziencreme gefuellt gebaeck baeckerei"],
   ["Schokocroissant", "suess", 420, 7.5, 4.5, "1 Stück=70", "GME", "pain au chocolat schokolade croissant gebaeck baeckerei"],
   ["Mandelcroissant", "suess", 450, 9, 3.5, "1 Stück=90", "GMEN", "mandel croissant gebaeck baeckerei"],
@@ -780,6 +810,7 @@ const CO2_REASONS = [
   [/garnele|shrimp|krabbe|scampi|prawn/, "Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet. Mangroven speichern besonders viel Kohlenstoff im Boden."],
   [/ueberraschung/, "Knapp die Hälfte ist Milchschokolade – für Kakaoplantagen wird oft Regenwald gerodet. Dazu kommen Milchpulver (Futterflächen für Kühe) und Palmfett, für dessen Plantagen ebenfalls Regenwald weicht."],
   [/proteinriegel/, "Proteinriegel enthalten meist Milcheiweiß und Schokolade – beides braucht viel Fläche: Futter für Kühe und Kakaoplantagen, für die oft Regenwald weicht."],
+  [/handgemacht/, "Handgemachte Schokolade aus guter Herkunft: Der Kakao kommt öfter von Plantagen ohne frische Rodung. Etwas CO₂ bleibt, weil Kakao in den Tropen wächst."],
   [/schoko|kakao|praline|rocher|dominostein|brownie|nougat/, "Kakao wächst in den Tropen. Für neue Kakaoplantagen wird oft Regenwald abgeholzt, vor allem in Westafrika."],
   [/lamm|schaf(?!s?kaese)/, "Schafe und Lämmer brauchen viel Weidefläche und stoßen beim Verdauen Methan aus, ein starkes Treibhausgas."],
   [/rind|beef|steak|roastbeef|kalb|chili con carne|gulasch|bolognese|frikadelle|hackfleisch|burger/, "Rinder brauchen sehr viel Fläche für Weiden und Futter – dafür wird oft Wald gerodet, z. B. Regenwald in Südamerika. Außerdem stoßen sie beim Verdauen Methan aus, ein starkes Treibhausgas."],
