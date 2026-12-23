@@ -195,6 +195,7 @@ const FOOD_ROWS = [
   ["Kartoffeln, gekocht", "getreide", 77.5, 2, 0.43, "200;1 Stück=90", "", "pellkartoffeln salzkartoffeln ofenkartoffel"],
   ["Quinoa, gekocht", "getreide", 120, 4, 0.6, "150", "", ""],
   ["Weißbrot / Toast", "getreide", 265, 8, 1.57, "1 Scheibe=25", "G", "brot toastbrot baguette"],
+  ["Baguette", "getreide", 260, 8.5, 1.57, "1 Stück=250;1 Scheibe=30;10 cm=50", "G", "baguettebrot stangenweissbrot weissbrot flute"],
   ["Mischbrot", "getreide", 225, 6.5, 1.57, "1 Scheibe=45", "G", "brot graubrot bauernbrot"],
   ["Sauerteigbrot", "getreide", 230, 7.5, 1.57, "1 Scheibe=50", "G", "brot sauerteig roggenmischbrot weizensauerteig sourdough"],
   ["Roggenbrot", "getreide", 200, 6, 1.57, "1 Scheibe=50", "G", "brot schwarzbrot pumpernickel"],
@@ -572,6 +573,17 @@ const FOOD_ROWS = [
   ["Falafel im Brot", "gericht", 172, 6.1, 1.26, "1 Stück=320", "GX", "falafel wrap duerum vegan"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
   ["Veggie-Burger", "gericht", 220, 10, 2.3, "1 Stück=220", "GSX", "vegetarisch vegan burger"],
+  // Imbiss vom Weihnachtsmarkt (23.12.2026), aus den Zutaten der Liste geschätzt:
+  // Pommes rot-weiß ≈ 200 g Pommes, 20 g Ketchup, 20 g Mayonnaise = 240 g → 740 kcal, 7,4 g Eiweiß, 340 g CO₂.
+  ["Pommes rot-weiß (mit Ketchup und Mayo)", "gericht", 308, 3.1, 1.42, "1 Schale=240;⅔ Schale=160;½ Schale=120;1 große Schale=320", "E", "pommes rot weiss rotweiss fritten frites ketchup mayo mayonnaise imbiss weihnachtsmarkt schale", "Ofenkartoffeln & Süßkartoffeln"],
+  // Baguette mit Fleisch (Imbiss): ≈ 120 g Baguette, Fleisch, ein paar Gewürzgurken, 1 Scheibe Tomate, etwas BBQ-Sauce und Mayo.
+  // Lamm (Angabe der Nutzerin, 23.12.2026): 70 g Lammfleisch, 25 g Gurken, 15 g Tomate, 10 g Mayo, 10 g BBQ = 250 g
+  //   → 582 kcal, 27,6 g Eiweiß, ≈ 3.070 g CO₂ (Lamm 39,7 kg je kg).
+  // Pulled Beef / Pulled Pork: 100 g Fleisch, 30 g Gurken, 15 g Mayo, 10 g BBQ = 275 g. Rind wie Rinderbraten (60 kg je kg):
+  //   630 kcal, 38 g, ≈ 6.280 g CO₂. Schwein wie Schweinebraten (12,3): 655 kcal, 36 g, ≈ 1.510 g CO₂.
+  ["Baguette mit Lammfleisch", "gericht", 233, 11, 12.3, "1 Stück=250;½ Stück=125", "GET", "lamm lammfleisch baguette brot belegt gurken tomate bbq barbecue mayo imbiss weihnachtsmarkt", "Falafel im Brot"],
+  ["Baguette mit Pulled Beef", "gericht", 229, 13.8, 22.8, "1 Stück=275;½ Stück=140", "GET", "pulled beef baguette rind rindfleisch brisket gezupft gurken bbq imbiss weihnachtsmarkt", "Falafel im Brot"],
+  ["Baguette mit Pulled Pork", "gericht", 238, 13.1, 5.5, "1 Stück=275;½ Stück=140", "GET", "pulled pork baguette schwein schweinefleisch gezupft gurken bbq imbiss weihnachtsmarkt", "Falafel im Brot"],
   ["Currywurst mit Pommes", "gericht", 240, 8, 5.8, "1 Portion=350", "T", "wurst imbiss"],
   ["Schnitzel mit Pommes", "gericht", 230, 12, 6, "1 Portion=350", "GET", "schwein imbiss"],
   ["Hähnchen mit Reis und Gemüse", "gericht", 130, 11, 3.7, "1 Teller=400", "T", "huhn chicken"],
@@ -772,6 +784,10 @@ const DISH_SHARES = {
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
+  "Pommes rot-weiß (mit Ketchup und Mayo)": {getreide: .83, nuesse: .08},
+  "Baguette mit Lammfleisch": {getreide: .48, fleisch: .28, gemuese: .16, nuesse: .04},
+  "Baguette mit Pulled Beef": {getreide: .44, fleisch: .36, gemuese: .11, nuesse: .05},
+  "Baguette mit Pulled Pork": {getreide: .44, fleisch: .36, gemuese: .11, nuesse: .05},
   "Currywurst mit Pommes": {getreide: .55, fleisch: .3, gemuese: .05},
   "Schnitzel mit Pommes": {getreide: .55, fleisch: .35, ei: .03},
   "Hähnchen mit Reis und Gemüse": {getreide: .4, fleisch: .25, gemuese: .35},
