@@ -1,9 +1,10 @@
 // Planet Plate – Fotoerkennung (Supabase Edge Function, Deno)
 // -----------------------------------------------------------------------------
-// Die App schickt ein verkleinertes Tellerfoto hierher. Die Funktion prüft, ob die
-// Anfrage von einer angemeldeten Person kommt, und fragt dann Claude: Was liegt auf
-// dem Teller, wie viel ungefähr? Das Ergebnis ist ein Vorschlag – eingetragen wird
-// erst, wenn die Person in der App bestätigt.
+// Die App schickt ein verkleinertes Tellerfoto und/oder eine Beschreibung der Person
+// („Brot mit 70 g Lamm, ⅔ Schale Pommes“) hierher. Die Funktion prüft, ob die Anfrage
+// von einer angemeldeten Person kommt, und fragt dann Claude: Was wurde gegessen, wie
+// viel ungefähr, und aus welchen Zutaten der App-Liste besteht ein gemischtes Gericht?
+// Das Ergebnis ist ein Vorschlag – eingetragen wird erst, wenn die Person bestätigt.
 //
 // Benötigtes Geheimnis (in Supabase unter Edge Functions → Secrets):
 //   ANTHROPIC_API_KEY  – der API-Schlüssel aus console.anthropic.com
@@ -19,6 +20,7 @@ const MODEL = "claude-opus-5-5";
 // Preise in US-Dollar je 1 Mio. Token (Claude Opus 5.5); Cache-Schreiben = 1,25 × Eingabe.
 const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 };
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_NOTIZ = 1000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -44,6 +46,13 @@ const Ergebnis = z.object({
     protein_pro_100g: z.number().describe("Geschätztes Protein in g je 100 g."),
     sicherheit: z.enum(["hoch", "mittel", "niedrig"]),
     hinweis: z.string().describe("Kurzer Hinweis auf Deutsch, z. B. 'angebissen, etwa die Hälfte' – oder leer."),
+    zutaten: z.array(z.object({
+      name: z.string().describe("Exakter Name aus der Liste, wenn etwas passt – sonst ein kurzer deutscher Name."),
+      aus_liste: z.boolean().describe("true, wenn name exakt aus der Liste stammt."),
+      gramm: z.number().describe("Menge dieser Zutat in Gramm (bei Flüssigem Milliliter)."),
+      kcal_pro_100g: z.number().describe("kcal je 100 g dieser Zutat."),
+      protein_pro_100g: z.number().describe("Protein in g je 100 g dieser Zutat."),
+    })).describe("Nur bei gemischten Gerichten, die nicht als Ganzes in der Liste stehen: die Zutaten, möglichst mit exakten Namen aus der Liste. Die Gramm aller Zutaten ergeben zusammen gramm des Gerichts. Sonst eine leere Liste."),
     anteile: z.object({
       gemuese: z.number(), obst: z.number(), getreide: z.number(), huelsen: z.number(), nuesse: z.number(),
       milch: z.number(), ei: z.number(), fleisch: z.number(), fisch: z.number(),
@@ -51,25 +60,34 @@ const Ergebnis = z.object({
   })),
 });
 
-const ANWEISUNG = `Du hilfst in einer persönlichen Ernährungs-App, ein Foto einer Mahlzeit einzutragen.
-Erkenne jedes einzelne Lebensmittel oder Gericht auf dem Foto und schätze, wie viel davon zu sehen ist.
+const ANWEISUNG = `Du hilfst in einer persönlichen Ernährungs-App, eine Mahlzeit einzutragen.
+Du bekommst ein Foto, eine Beschreibung der Person oder beides.
+Erkenne jedes einzelne Lebensmittel oder Gericht und schätze, wie viel davon gegessen wurde.
+
+Die Beschreibung der Person hat immer Vorrang vor dem Foto: Sie weiß, was sie gegessen hat.
+Übernimm ihre Mengen („ca. 70 g Lammfleisch“, „⅔ Schale“, „2 Stück“) und rechne sie in Gramm um.
+Schätze nur, was sie nicht sagt. Was sie nicht gegessen hat, nicht aufnehmen, auch wenn es auf dem Foto ist.
 
 Regeln:
 - Nimm, wenn es passt, den exakten Namen aus der Lebensmittelliste unten und setze aus_liste auf true.
   Ein ganzes Gericht (z. B. „Linsensuppe“) ist besser als viele Einzelzutaten, wenn die Liste es enthält.
 - Passt nichts aus der Liste, nenne einen kurzen deutschen Namen, setze aus_liste auf false und schätze kcal und Protein je 100 g.
-- Ist es ein gemischtes Gericht, das nicht aus der Liste stammt (z. B. Brokkoli-Kräuter-Waffeln, Gemüsepfanne mit Reis),
-  schätze unter anteile, welcher Gewichtsanteil des fertigen Gerichts auf welche Gruppe fällt:
+- Ist es ein gemischtes Gericht, das nicht als Ganzes in der Liste steht (z. B. „Brot mit Lammfleisch, Gurken und Mayo“),
+  gib ihm einen kurzen deutschen Namen (z. B. „Brot mit Lammfleisch“) und zerlege es unter zutaten in seine Zutaten,
+  jede möglichst mit exaktem Namen aus der Liste (z. B. Baguette 120 g, Lammfleisch 70 g, Gewürzgurken (Glas) 25 g,
+  Tomaten 15 g, Mayonnaise 10 g, Ketchup 10 g für BBQ-Sauce). Saucen, Öl und Beilagen im Gericht gehören zu den Zutaten.
+  Die Gramm der Zutaten ergeben zusammen gramm des Gerichts. Fehlt eine Zutat in der Liste, kurzer Name, aus_liste false.
+  Zusätzlich schätze unter anteile, welcher Gewichtsanteil des fertigen Gerichts auf welche Gruppe fällt:
   gemuese (inkl. Kräuter), obst, getreide (inkl. Mehl, Kartoffeln, Brot, Nudeln, Reis), huelsen (Linsen, Bohnen, Tofu),
   nuesse (Nüsse, Samen, Öl), milch (Milch, Käse, Joghurt, Quark, Sahne), ei, fleisch, fisch.
   Wasser, Zucker und Gewürze zählen nirgends, die Summe darf also unter 1 liegen.
   Beispiel Brokkoli-Waffeln: gemuese 0.38, getreide 0.21, ei 0.22, milch 0.15, nuesse 0.04.
-  Für einzelne Lebensmittel und Treffer aus der Liste alle Anteile auf 0 setzen.
+  Für einzelne Lebensmittel und Treffer aus der Liste alle Anteile auf 0 setzen und zutaten leer lassen.
 - Schätze Gramm realistisch: Tellergröße (meist 26–28 cm), Besteck oder Hände helfen beim Abschätzen.
   Angebissenes oder halb Gegessenes entsprechend weniger.
 - Was nicht gegessen wird (Teller, Deko, Verpackung), nicht aufnehmen.
 - Bist du unsicher, sag es über sicherheit und hinweis – erfinde nichts.
-- Eine Notiz der Person hat Vorrang vor dem, was du siehst.`;
+- Getrennt Gegessenes (z. B. Pommes neben dem Brot) als eigenes Lebensmittel aufnehmen, nicht als Zutat.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -97,11 +115,14 @@ Deno.serve(async (req) => {
   }
   const bild = String(body.bild ?? "");
   const mediaType = body.media_type === "image/png" ? "image/png" : "image/jpeg";
-  if (!bild || bild.length * 0.75 > MAX_IMAGE_BYTES) {
-    return antwort(400, { fehler: "Das Foto fehlt oder ist zu groß." });
-  }
   const namen = Array.isArray(body.namen) ? body.namen.map(String).slice(0, 2000) : [];
-  const notiz = String(body.notiz ?? "").slice(0, 300).trim();
+  const notiz = String(body.notiz ?? "").slice(0, MAX_NOTIZ).trim();
+  if (!bild && !notiz) {
+    return antwort(400, { fehler: "Bitte ein Foto wählen oder kurz beschreiben, was du gegessen hast." });
+  }
+  if (bild.length * 0.75 > MAX_IMAGE_BYTES) {
+    return antwort(400, { fehler: "Das Foto ist zu groß." });
+  }
 
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return antwort(500, { fehler: "Der KI-Schlüssel ist in Supabase noch nicht hinterlegt." });
@@ -127,14 +148,19 @@ Deno.serve(async (req) => {
       messages: [{
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: mediaType, data: bild } },
-          { type: "text", text: notiz ? `Notiz der Person: ${notiz}` : "Was ist auf diesem Foto?" },
+          ...(bild ? [{ type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data: bild } }] : []),
+          {
+            type: "text" as const,
+            text: notiz
+              ? `Beschreibung der Person (gilt mehr als das Foto): ${notiz}`
+              : "Was ist auf diesem Foto?",
+          },
         ],
       }],
     });
 
     if (response.stop_reason === "refusal") {
-      return antwort(422, { fehler: "Die KI konnte dieses Foto nicht auswerten. Bitte selbst eintragen." });
+      return antwort(422, { fehler: "Die KI konnte das nicht auswerten. Bitte selbst eintragen." });
     }
     if (!response.parsed_output) {
       return antwort(502, { fehler: "Die Antwort der KI war unvollständig. Bitte noch einmal versuchen." });

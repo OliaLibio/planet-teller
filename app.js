@@ -5175,17 +5175,24 @@ function adoptCookRecipe(id) {
 }
 
 // ---------- Foto mit KI-Erkennung ----------
-// Ablauf: Foto wählen → verkleinern → an die Supabase-Funktion „foto-erkennung“ schicken
-// (nur angemeldet) → Vorschläge prüfen → bestätigen. Eingetragen wird nur, was angehakt ist.
+// Ablauf: Foto wählen und/oder beschreiben, was und wie viel → an die Supabase-Funktion „foto-erkennung“
+// schicken (nur angemeldet) → Vorschläge prüfen → bestätigen. Gemischte Gerichte kommen in Zutaten aus der
+// Liste zerlegt zurück: kcal, Protein und CO₂ rechnen wir mit unseren Werten. Eingetragen wird nur, was angehakt ist.
 let photoFile = null;
-let photoSuggestions = []; // [{name, food, grams, k100, p100, co2, est, on, sicherheit, hinweis}]
+let photoSuggestions = []; // [{name, food, grams, k100, p100, co2, est, on, sicherheit, hinweis, anteile, parts}]
 let photoBusy = false;
-let photoAuto = false; // über den Kamera-Knopf gestartet: gleich erkennen
-
+let photoMode = "foto";   // „foto“: Foto (mit oder ohne Text) · „text“: nur beschreiben
+let photoStep = "compose"; // compose → busy → result (oder login/error)
+let photoEdit = false;     // „Etwas ändern“: Häkchen und Grammfelder zeigen
+let photoSave = true;      // „Als eigenes Gericht merken“
 let photoNote = "";
 let photoUrl = null;
+let photoUsedPhoto = false; // wurde für das Ergebnis ein Foto geschickt?
+const PHOTO_NOTE_MAX = 1000;
+// Farben der Wochengruppen für den Aufteilungsbalken
+const GROUP_COLOR = {getreide: "#e2b95b", fleisch: "#c4503c", gemuese: "#5aa469", nuesse: "#9b7b52", obst: "#e8875b",
+  huelsen: "#8a6bb0", milch: "#7fb4d6", ei: "#efc94c", fisch: "#4a90a4"};
 
-// Alles zurücksetzen: Foto, Hinweis und Vorschläge verschwinden, nichts wird eingetragen.
 // Zur Anmeldung (Sync & Sicherung)
 function openSyncSettings() {
   showView("einstellungen");
@@ -5193,29 +5200,55 @@ function openSyncSettings() {
   if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
 }
 
+// Alles zurücksetzen: Foto, Text und Vorschläge verschwinden, nichts wird eingetragen.
 function resetPhoto() {
   photoSuggestions = [];
   photoFile = null;
   photoNote = "";
+  photoMode = "foto";
+  photoStep = "compose";
+  photoEdit = false;
+  photoSave = true;
+  photoUsedPhoto = false;
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoUrl = null;
   document.getElementById("photoInput").value = "";
-  const shot = document.getElementById("photoPreview");
-  shot.querySelectorAll("img").forEach(img => img.remove());
   document.getElementById("photoResult").innerHTML = "";
+  setPhotoTitle("Was hast du gegessen?");
 }
 
 function photoReady() {
   return !!(window.PlanetSync && PlanetSync.client && PlanetSync.user);
 }
 
+function setPhotoTitle(text) {
+  const title = document.getElementById("photoTitle");
+  if (title) title.textContent = text;
+}
+
 // 📷 antippen: Das Handy fragt selbst „Kamera oder Fotos“. Danach geht das Foto-Blatt auf.
 function startPhoto() {
   if (photoBusy) { openSheet("photoSheet"); return; }
   closeSheets();
+  pickPhoto();
+}
+
+function pickPhoto() {
   const input = document.getElementById("photoInput");
   input.value = "";
   input.click();
+}
+
+// Ohne Foto: gleich das Blatt zum Beschreiben öffnen (z. B. aus „Frei eintragen“).
+function startDescribe(text) {
+  if (photoBusy) { openSheet("photoSheet"); return; }
+  closeSheets();
+  resetPhoto();
+  photoMode = "text";
+  photoNote = String(text || "").slice(0, PHOTO_NOTE_MAX);
+  openSheet("photoSheet");
+  renderPhotoCompose();
+  setTimeout(() => { const area = document.getElementById("photoNoteIn"); if (area) area.focus(); }, 250);
 }
 
 function photoPlanet(text, busy) {
@@ -5223,30 +5256,65 @@ function photoPlanet(text, busy) {
 }
 
 function renderPhotoLogin() {
+  photoStep = "login";
   document.getElementById("photoResult").innerHTML = `
-    ${photoPlanet("Für die Erkennung erst anmelden")}
+    ${photoPlanet("Zum Ausrechnen erst anmelden")}
     <button type="button" class="btn go" data-photo="login">Anmelden</button>
     <button type="button" class="link-btn center" data-photo="manual">Selbst eintragen</button>`;
 }
 
 function renderPhotoError(text) {
+  photoStep = "error";
   document.getElementById("photoResult").innerHTML = `
     ${photoPlanet(text)}
     <button type="button" class="btn go" data-photo="retry">Nochmal versuchen</button>
+    <button type="button" class="link-btn center" data-photo="back">✏️ Text ändern</button>
     <button type="button" class="link-btn center" data-photo="manual">Selbst eintragen</button>`;
 }
 
+// Schritt ①: Foto oder ohne Foto, dazu erzählen, was und wie viel.
+function renderPhotoCompose() {
+  photoStep = "compose";
+  setPhotoTitle("Was hast du gegessen?");
+  const withPhoto = photoMode === "foto";
+  const shot = !withPhoto ? "" : photoUrl
+    ? `<div class="photo-shot"><img src="${photoUrl}" alt="Dein Foto"><button type="button" class="shot-change" data-photo="pick">Anderes Foto</button></div>`
+    : `<button type="button" class="photo-shot photo-pick" data-photo="pick"><span aria-hidden="true">📷</span>Foto aufnehmen oder wählen</button>`;
+  document.getElementById("photoResult").innerHTML = `
+    <div class="chip-row photo-mode" role="tablist">
+      <button type="button" class="pref-chip${withPhoto ? " active" : ""}" data-photo-mode="foto" aria-pressed="${withPhoto}">📷 Mit Foto</button>
+      <button type="button" class="pref-chip${withPhoto ? "" : " active"}" data-photo-mode="text" aria-pressed="${!withPhoto}">✏️ Nur beschreiben</button>
+    </div>
+    ${shot}
+    <label class="photo-label" for="photoNoteIn">Erzähl kurz, was und wie viel</label>
+    <div class="photo-ta">
+      <textarea id="photoNoteIn" maxlength="${PHOTO_NOTE_MAX}" rows="4" placeholder="z. B. Brot mit ca. 70 g Lammfleisch, Gurken und Mayo. Dazu ⅔ Schale Pommes.">${escapeHtml(photoNote)}</textarea>
+      <button type="button" class="photo-mic" data-photo="mic" aria-label="Diktieren: Mikrofon der Tastatur nutzen">🎤</button>
+    </div>
+    <div class="photo-hint">${withPhoto ? "Freiwillig. Was du schreibst, gilt mehr als das Foto." : "Mit Mengen wird es genauer, z. B. 70 g, ⅔ Schale, 2 Stück."}</div>
+    <button type="button" class="btn go" id="photoGo" data-photo="go">✨ Ausrechnen</button>
+    ${withPhoto && photoUrl ? `<button type="button" class="link-btn center" data-photo="quick">Ohne Text gleich erkennen</button>` : ""}`;
+  updatePhotoGo();
+}
+
+function updatePhotoGo() {
+  const go = document.getElementById("photoGo");
+  if (!go) return;
+  const area = document.getElementById("photoNoteIn");
+  const text = area ? area.value.trim() : photoNote.trim();
+  go.disabled = !text && !(photoMode === "foto" && photoFile);
+}
+
 function onPhotoChosen(file) {
-  resetPhoto();
+  const keepNote = photoStep === "compose" ? photoNote : "";
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoSuggestions = [];
   photoFile = file;
   photoUrl = URL.createObjectURL(file);
-  const img = document.createElement("img");
-  img.src = photoUrl;
-  img.alt = "Dein Foto";
-  document.getElementById("photoPreview").prepend(img);
+  photoMode = "foto";
+  photoNote = keepNote;
   openSheet("photoSheet");
-  if (photoReady()) recognizePhoto();
-  else renderPhotoLogin();
+  renderPhotoCompose();
 }
 
 // Verkleinert das Foto auf höchstens 1280 px an der langen Seite (spart Daten und Kosten).
@@ -5267,39 +5335,62 @@ function shrinkPhoto(file) {
   });
 }
 
-async function recognizePhoto() {
+// Eine Zeile der KI (Lebensmittel oder Zutat) → Werte aus unserer Liste, sonst die Schätzung der KI.
+function photoPart(raw) {
+  const food = raw.aus_liste ? foodByName(raw.name) : null;
+  const name = food ? food.n : String(raw.name || "Unbekannt");
+  return {
+    name, food,
+    grams: Math.max(0, Math.round(num(raw.gramm) || (food ? food.g : 100))),
+    k100: food ? food.k100 : num(raw.kcal_pro_100g),
+    p100: food ? food.p100 : num(raw.protein_pro_100g),
+    co2: food ? food.co2 : estimateCO2PerKg(name, null),
+    est: !food || !!food.co2est
+  };
+}
+
+function photoItemFromAi(item) {
+  const base = photoPart(item);
+  const parts = !base.food && Array.isArray(item.zutaten) && item.zutaten.length
+    ? item.zutaten.map(photoPart).filter(part => part.grams > 0) : null;
+  const out = {
+    ...base,
+    co2: base.food ? base.food.co2 : estimateCO2PerKg(base.name, item.anteile),
+    on: true,
+    sicherheit: item.sicherheit || "mittel",
+    hinweis: item.hinweis || "",
+    anteile: base.food ? null : cleanShares(item.anteile),
+    parts: parts && parts.length ? parts : null
+  };
+  if (out.parts) out.grams = out.parts.reduce((sum, part) => sum + part.grams, 0);
+  return out;
+}
+
+async function recognizePhoto(withText) {
   const box = document.getElementById("photoResult");
-  if (!photoFile || photoBusy) return;
+  if (photoBusy) return;
+  const area = document.getElementById("photoNoteIn");
+  if (area) photoNote = area.value.trim().slice(0, PHOTO_NOTE_MAX);
+  const note = withText === false ? "" : photoNote;
+  const usePhoto = photoMode === "foto" && !!photoFile;
+  if (!usePhoto && !note) { renderPhotoCompose(); return; }
   if (!photoReady()) { renderPhotoLogin(); return; }
   photoBusy = true;
-  box.innerHTML = photoPlanet("Ich schaue mir deinen Teller an …", true);
+  photoStep = "busy";
+  photoEdit = false;
+  setPhotoTitle("Dein Essen");
+  box.innerHTML = photoPlanet(usePhoto ? "Ich schaue mir deinen Teller an …" : "Ich rechne dein Essen aus …", true);
   try {
-    const bild = await shrinkPhoto(photoFile);
-    const namen = [...new Set([...FOODS, ...customFoods].map(f => f.n))];
-    const {data, error} = await PlanetSync.client.functions.invoke("foto-erkennung", {
-      body: {bild, media_type: "image/jpeg", notiz: photoNote, namen}
-    });
+    const body = {notiz: note, namen: [...new Set([...FOODS, ...customFoods].map(f => f.n))]};
+    if (usePhoto) { body.bild = await shrinkPhoto(photoFile); body.media_type = "image/jpeg"; }
+    const {data, error} = await PlanetSync.client.functions.invoke("foto-erkennung", {body});
     if (error) {
       let message = "Die Erkennung ist gerade nicht erreichbar.";
       try { const detail = await error.context.json(); if (detail && detail.fehler) message = detail.fehler; } catch (e) { /* Standardtext */ }
       throw new Error(message);
     }
-    photoSuggestions = (data.lebensmittel || []).map(item => {
-      const food = item.aus_liste ? foodByName(item.name) : null;
-      return {
-        name: food ? food.n : String(item.name || "Unbekannt"),
-        food,
-        grams: Math.max(1, Math.round(num(item.gramm) || (food ? food.g : 100))),
-        k100: food ? food.k100 : num(item.kcal_pro_100g),
-        p100: food ? food.p100 : num(item.protein_pro_100g),
-        co2: food ? food.co2 : estimateCO2PerKg(item.name, item.anteile),
-        est: !food || !!food.co2est,
-        on: true,
-        sicherheit: item.sicherheit || "mittel",
-        hinweis: item.hinweis || "",
-        anteile: food ? null : cleanShares(item.anteile)
-      };
-    });
+    photoUsedPhoto = usePhoto;
+    photoSuggestions = (data.lebensmittel || []).map(photoItemFromAi);
     renderPhotoSuggestions();
   } catch (err) {
     renderPhotoError(err.message || String(err));
@@ -5309,52 +5400,131 @@ async function recognizePhoto() {
 }
 
 function photoItemValues(item) {
+  if (item.parts) {
+    return item.parts.reduce((sum, part) => ({
+      k: sum.k + part.k100 * part.grams / 100, p: sum.p + part.p100 * part.grams / 100, c: sum.c + part.co2 * part.grams
+    }), {k: 0, p: 0, c: 0});
+  }
   return {k: item.k100 * item.grams / 100, p: item.p100 * item.grams / 100, c: item.co2 * item.grams};
 }
 
+// Gramm je Wochengruppe (Getreide, Fleisch …) für ein Gericht aus Zutaten
+function photoPartGroups(item) {
+  const out = {};
+  (item.parts || []).forEach(part => {
+    if (!(part.grams > 0)) return;
+    const food = part.food;
+    const pseudo = food
+      ? {n: food.n, group: food.group, grams: part.grams, anteile: food.anteile}
+      : {n: part.name, group: inferGroup(part.name), grams: part.grams};
+    Object.entries(entryGroupGrams(pseudo)).forEach(([group, grams]) => {
+      if (FOOD_GROUPS.some(g => g.id === group)) out[group] = (out[group] || 0) + grams;
+    });
+  });
+  return out;
+}
+
+function photoItemShares(item) {
+  if (!item.parts) return item.anteile;
+  const total = item.parts.reduce((sum, part) => sum + part.grams, 0);
+  if (!total) return null;
+  const groups = photoPartGroups(item);
+  const shares = {};
+  Object.entries(groups).forEach(([group, grams]) => { shares[group] = grams / total; });
+  return cleanShares(shares);
+}
+
+function photoItemConflicts(item) {
+  const foods = item.parts ? item.parts.map(part => part.food).filter(Boolean) : (item.food ? [item.food] : []);
+  return [...new Set(foods.flatMap(food => foodConflicts(food)))];
+}
+
+function photoSplitHtml(item) {
+  const groups = photoPartGroups(item);
+  const order = FOOD_GROUPS.map(g => g.id).filter(id => groups[id] >= 1).sort((x, y) => groups[y] - groups[x]);
+  if (!order.length) return "";
+  return `
+    <div class="pr-split" aria-hidden="true">${order.map(id => `<span style="flex:${groups[id].toFixed(1)};background:${GROUP_COLOR[id] || "#9bb5ad"}"></span>`).join("")}</div>
+    <div class="pr-legend">${order.map(id => `${GROUP_EMOJI[id]} ${Math.round(groups[id])} g`).join(" · ")}</div>`;
+}
+
+function photoMetaText(item) {
+  const v = photoItemValues(item);
+  const unit = item.food && item.food.liquid ? "ml" : "g";
+  const source = item.parts ? "" : item.food ? " · aus der Liste" : " · geschätzt";
+  return `${Math.round(item.grams)} ${unit} · ${Math.round(v.k)} kcal${source}`;
+}
+
+// Schritt ②: prüfen und eintragen
 function renderPhotoSuggestions() {
   const box = document.getElementById("photoResult");
   if (!photoSuggestions.length) {
-    renderPhotoError("Auf dem Foto finde ich nichts zu essen.");
+    renderPhotoError(photoUsedPhoto ? "Auf dem Foto finde ich nichts zu essen." : "Daraus kann ich kein Essen ausrechnen.");
     return;
   }
+  photoStep = "result";
+  setPhotoTitle("Dein Essen");
+  const newOnes = photoSuggestions.some(item => !item.food);
   box.innerHTML = `
-    ${photoPlanet("Das sehe ich auf deinem Teller")}
-    <div class="food-card photo-list">
+    <div class="pr-sum" id="photoSum"></div>
+    <div class="pr-cards${photoEdit ? " editing" : ""}">
       ${photoSuggestions.map((item, i) => {
-        const conflicts = item.food ? foodConflicts(item.food) : [];
+        const conflicts = photoItemConflicts(item);
         const unsure = item.sicherheit === "niedrig" ? '<span class="warn-tag soft">unsicher</span>' : "";
         const warn = conflicts.length ? `<span class="warn-tag" title="${escapeHtml(conflictText(conflicts))}">${conflicts.some(c => c.startsWith("meiden: ")) ? "meiden" : "Achtung"}</span>` : "";
+        const amount = !item.parts && photoEdit
+          ? `<label class="amt"><input type="number" min="0" step="5" inputmode="numeric" value="${item.grams}" data-pr-grams="${i}" aria-label="Gramm ${escapeHtml(item.name)}">${item.food && item.food.liquid ? "ml" : "g"}</label>` : "";
+        const parts = item.parts ? `
+          <div class="pr-parts">${item.parts.map((part, j) => photoEdit
+            ? `<label class="pr-part edit"><input type="number" min="0" step="5" inputmode="numeric" value="${part.grams}" data-pr-part="${i}:${j}" aria-label="Gramm ${escapeHtml(part.name)}">g ${escapeHtml(part.name)}</label>`
+            : `<span class="pr-part"><b>${part.grams} g</b> ${escapeHtml(part.name)}</span>`).join("")}</div>
+          <div data-pr-split="${i}">${photoSplitHtml(item)}</div>` : "";
         return `
-        <div class="food-item pr-row${item.on ? "" : " off"}" data-pr-row="${i}">
-          <button type="button" class="chk" data-pr-check="${i}" aria-pressed="${item.on}" aria-label="${escapeHtml(item.name)} ${item.on ? "abwählen" : "auswählen"}">✓</button>
-          <span class="fi-em" aria-hidden="true">${foodEmoji(item.name, item.food ? item.food.group : null)}</span>
-          <div class="fi-text"><div class="name">${escapeHtml(item.name)}${unsure}${warn}</div>${item.hinweis ? `<div class="meta">${escapeHtml(item.hinweis)}</div>` : ""}</div>
-          <label class="amt"><input type="number" min="0" step="5" inputmode="numeric" value="${item.grams}" data-pr-grams="${i}" aria-label="Gramm ${escapeHtml(item.name)}">g</label>
-          <span class="co2-pill" data-pr-co2="${i}"></span>
+        <div class="pr-card pr-row${item.on ? "" : " off"}" data-pr-row="${i}">
+          <div class="pr-head">
+            ${photoEdit ? `<button type="button" class="chk" data-pr-check="${i}" aria-pressed="${item.on}" aria-label="${escapeHtml(item.name)} ${item.on ? "abwählen" : "auswählen"}">✓</button>` : ""}
+            <span class="fi-em" aria-hidden="true">${foodEmoji(item.name, item.food ? item.food.group : (item.parts ? "gericht" : null))}</span>
+            <div class="fi-text"><div class="name">${escapeHtml(item.name)}${unsure}${warn}</div><div class="meta" data-pr-meta="${i}">${escapeHtml(photoMetaText(item))}</div>${item.hinweis ? `<div class="meta">${escapeHtml(item.hinweis)}</div>` : ""}</div>
+            ${amount}
+            <span class="co2-pill" data-pr-co2="${i}"></span>
+          </div>${parts}
         </div>`;
       }).join("")}
     </div>
+    ${newOnes ? `<label class="pr-save"><input type="checkbox" id="photoSave" ${photoSave ? "checked" : ""}><span class="tog" aria-hidden="true"></span>Als eigenes Gericht merken</label>` : ""}
     <button type="button" class="btn go" id="photoAddAll">Eintragen</button>
-    <div class="photo-note-box" id="photoNoteBox" hidden>
-      <input type="text" id="photoNoteIn" maxlength="300" placeholder="z. B. nur die Hälfte gegessen" value="${escapeHtml(photoNote)}">
-      <button type="button" class="btn ghost" data-photo="again">Nochmal ansehen</button>
-    </div>
-    <button type="button" class="link-btn center" data-photo="note">✏️ Hinweis, z. B. „nur die Hälfte“</button>`;
+    ${photoEdit
+      ? `<button type="button" class="link-btn center" data-photo="edit">✓ Fertig</button>
+         <button type="button" class="link-btn center soft" data-photo="back">Text ändern und neu ausrechnen</button>`
+      : `<button type="button" class="link-btn center" data-photo="edit">✏️ Etwas ändern</button>`}`;
   updatePhotoTotals();
 }
 
 function updatePhotoTotals() {
   let count = 0;
+  const sum = {k: 0, p: 0, c: 0};
   photoSuggestions.forEach((item, i) => {
     const v = photoItemValues(item);
+    const perKg = item.grams > 0 ? v.c / item.grams : item.co2;
     const pill = document.querySelector(`[data-pr-co2="${i}"]`);
     if (pill) {
-      pill.className = `co2-pill ${co2Class(item.co2)}`;
-      pill.textContent = `${item.est ? "≈" : ""}${co2Amount(v.c)}`;
+      const est = item.parts ? item.parts.some(part => part.est) : item.est;
+      pill.className = `co2-pill ${co2Class(perKg)}`;
+      pill.textContent = `${est ? "≈" : ""}${co2Amount(v.c)}`;
     }
-    if (item.on && item.grams > 0) count++;
+    const meta = document.querySelector(`[data-pr-meta="${i}"]`);
+    if (meta) meta.textContent = photoMetaText(item);
+    const split = document.querySelector(`[data-pr-split="${i}"]`);
+    if (split && item.parts) split.innerHTML = photoSplitHtml(item);
+    if (item.on && item.grams > 0) {
+      count++;
+      sum.k += v.k; sum.p += v.p; sum.c += v.c;
+    }
   });
+  const total = document.getElementById("photoSum");
+  if (total) {
+    total.innerHTML = `<div><b>${Math.round(sum.k).toLocaleString("de-DE")}</b>kcal</div><div><b>${Math.round(sum.p)} g</b>Protein</div><div><b>${co2Amount(sum.c)}</b>CO₂</div>`;
+  }
   const button = document.getElementById("photoAddAll");
   if (button) {
     button.textContent = "Eintragen";
@@ -5362,29 +5532,46 @@ function updatePhotoTotals() {
   }
 }
 
+// Ein Eintrag aus einem Vorschlag; Neues wird auf Wunsch unter „Meine“ gemerkt.
+function photoEntryFor(item, learned) {
+  const v = photoItemValues(item);
+  const grams = item.grams;
+  const shares = photoItemShares(item);
+  const est = item.parts ? item.parts.some(part => part.est) : item.est;
+  let food = item.food || foodByName(item.name);
+  if (!food && photoSave) {
+    rememberFood(makeCustomFood({
+      n: item.name, group: item.parts ? "gericht" : inferGroup(item.name),
+      k100: v.k / grams * 100, p100: v.p / grams * 100, co2: v.c / grams,
+      co2est: est, g: Math.round(grams), src: "eigen",
+      anteile: shares || nameGroupShares(item.name)
+    }));
+    food = foodByName(item.name);
+    if (food) learned.push(item.name);
+  }
+  let entry;
+  if (food && !item.parts) {
+    entry = scaleFood(food, grams);
+  } else {
+    // Werte aus den Zutaten (auch wenn es den Namen schon gibt: Die Mengen von heute zählen)
+    entry = {
+      n: item.name, u: `${Math.round(grams)} g`, k: v.k, p: v.p, c: v.c,
+      group: item.parts || (shares && Object.keys(shares).length > 1) ? "gericht" : (food ? food.group : inferGroup(item.name)),
+      grams, v: ENTRY_VERSION, src: food ? (food.src || "eigen") : "eigen"
+    };
+    if (est) entry.est = 1;
+    if (shares) entry.anteile = shares;
+  }
+  return {...entry, n: photoUsedPhoto ? `${entry.n} (Foto bestätigt)` : entry.n, src: "foto"};
+}
+
 async function addPhotoSuggestions() {
   const chosen = photoSuggestions.filter(item => item.on && item.grams > 0);
   if (!chosen.length) return;
+  const saveBox = document.getElementById("photoSave");
+  if (saveBox) photoSave = saveBox.checked;
   const learned = [];
-  chosen.forEach(item => {
-    let food = item.food;
-    if (!food) {
-      // Nicht in der Liste: mit den KI-Werten als eigenes Lebensmittel merken –
-      // so lässt es sich später ohne neues Foto wieder eintragen (unter „Aus Liste“ und „Meine“).
-      food = foodByName(item.name);
-      if (!food) {
-        rememberFood(makeCustomFood({
-          n: item.name, group: inferGroup(item.name), k100: item.k100, p100: item.p100,
-          co2: item.co2, co2est: true, g: Math.round(item.grams), src: "eigen",
-          anteile: item.anteile || nameGroupShares(item.name)
-        }));
-        food = foodByName(item.name);
-        learned.push(item.name);
-      }
-    }
-    const entry = scaleFood(food, item.grams);
-    entries.push({...entry, n: `${entry.n} (Foto bestätigt)`, src: "foto"});
-  });
+  chosen.forEach(item => entries.push(photoEntryFor(item, learned)));
   await saveDay(currentDate, entries);
   if (learned.length) {
     renderCategoryChips();
@@ -5393,7 +5580,7 @@ async function addPhotoSuggestions() {
   render();
   closeSheets();
   resetPhoto();
-  showToast(`✓ ${chosen.length} vom Foto eingetragen` + (learned.length ? ` · neu gemerkt: ${learned.join(", ")}` : ""));
+  showToast(`✓ ${chosen.length} eingetragen` + (learned.length ? ` · gemerkt unter „Meine“: ${learned.join(", ")}` : ""));
 }
 
 function setupPhoto() {
@@ -5405,11 +5592,27 @@ function setupPhoto() {
   document.getElementById("photoClose").addEventListener("click", () => { closeSheets(); if (!photoBusy) resetPhoto(); });
   const box = document.getElementById("photoResult");
   box.addEventListener("input", e => {
+    if (e.target.id === "photoNoteIn") { photoNote = e.target.value; updatePhotoGo(); return; }
+    if (e.target.id === "photoSave") { photoSave = e.target.checked; return; }
     const field = e.target.closest("[data-pr-grams]");
-    if (!field) return;
-    const item = photoSuggestions[parseInt(field.dataset.prGrams)];
-    if (item) item.grams = Math.max(0, parseFloat(field.value) || 0);
-    updatePhotoTotals();
+    if (field) {
+      const item = photoSuggestions[parseInt(field.dataset.prGrams)];
+      if (item) item.grams = Math.max(0, parseFloat(field.value) || 0);
+      updatePhotoTotals();
+      return;
+    }
+    const partField = e.target.closest("[data-pr-part]");
+    if (partField) {
+      const [i, j] = partField.dataset.prPart.split(":").map(n => parseInt(n));
+      const item = photoSuggestions[i];
+      if (!item || !item.parts[j]) return;
+      item.parts[j].grams = Math.max(0, parseFloat(partField.value) || 0);
+      item.grams = item.parts.reduce((sum, part) => sum + part.grams, 0);
+      updatePhotoTotals();
+    }
+  });
+  box.addEventListener("change", e => {
+    if (e.target.id === "photoSave") photoSave = e.target.checked;
   });
   box.addEventListener("click", e => {
     const check = e.target.closest("[data-pr-check]");
@@ -5423,19 +5626,39 @@ function setupPhoto() {
       return;
     }
     if (e.target.closest("#photoAddAll")) { addPhotoSuggestions(); return; }
+    const mode = e.target.closest("[data-photo-mode]");
+    if (mode) {
+      const area = document.getElementById("photoNoteIn");
+      if (area) photoNote = area.value;
+      photoMode = mode.dataset.photoMode;
+      renderPhotoCompose();
+      if (photoMode === "foto" && !photoFile) pickPhoto();
+      return;
+    }
     const action = e.target.closest("[data-photo]");
     if (!action) return;
     const what = action.dataset.photo;
-    if (what === "note") {
-      const noteBox = document.getElementById("photoNoteBox");
-      noteBox.hidden = !noteBox.hidden;
-      if (!noteBox.hidden) document.getElementById("photoNoteIn").focus();
+    if (what === "pick") {
+      const area = document.getElementById("photoNoteIn");
+      if (area) photoNote = area.value;
+      pickPhoto();
     }
-    if (what === "again") { photoNote = document.getElementById("photoNoteIn").value.trim(); recognizePhoto(); }
-    if (what === "retry") recognizePhoto();
+    if (what === "mic") { const area = document.getElementById("photoNoteIn"); if (area) area.focus(); }
+    if (what === "go") recognizePhoto(true);
+    if (what === "quick") recognizePhoto(false);
+    if (what === "retry") recognizePhoto(true);
+    if (what === "edit") {
+      const saveBox = document.getElementById("photoSave");
+      if (saveBox) photoSave = saveBox.checked;
+      photoEdit = !photoEdit;
+      renderPhotoSuggestions();
+    }
+    if (what === "back") { photoEdit = false; renderPhotoCompose(); }
     if (what === "manual") { resetPhoto(); showTab("search"); }
     if (what === "login") { closeSheets(); resetPhoto(); openSyncSettings(); }
   });
+  const describe = document.getElementById("freeDescribe");
+  if (describe) describe.addEventListener("click", () => startDescribe(document.getElementById("fName").value.trim()));
 }
 
 // ---------- Tagesvorschlag ausgleichen ----------
