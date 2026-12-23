@@ -140,7 +140,7 @@ function prepareFood(food) {
 }
 
 // Umbenannte Lebensmittel: alte Einträge, „Oft“ und Favoriten finden sie weiter unter dem alten Namen.
-const FOOD_RENAMES = {"Dunkle Schokolade": "Dunkle Schokolade (Zartbitter)"};
+const FOOD_RENAMES = {"Dunkle Schokolade": "Dunkle Schokolade (Zartbitter)", "Glühwein": "Glühwein (Weihnachtsmarkt)"};
 const FOOD_RENAME_KEYS = new Map(Object.entries(FOOD_RENAMES).map(([alt, neu]) => [normalizeFoodName(alt), normalizeFoodName(neu)]));
 
 function foodByName(name) {

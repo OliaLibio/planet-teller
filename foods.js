@@ -474,7 +474,10 @@ const FOOD_ROWS = [
   ["Cappuccino mit Hafermilch", "getraenk", 35, 1, 0.8, "1 Tasse=200", "G", "kaffee haferdrink vegan"],
   ["Latte Macchiato mit Hafermilch", "getraenk", 38, 1.2, 0.8, "1 Glas=250", "G", "kaffee haferdrink milchkaffee vegan"],
   ["Hafermilch", "getraenk", 45, 1, 0.8, "1 Glas=200", "G", "haferdrink pflanzendrink pflanzenmilch vegan"],
-  ["Glühwein", "getraenk", 100, 0, 1.6, "1 Becher=200", "", "gluehwein weihnachtsmarkt wein punsch"],
+  // Glühwein (23.12.2026): Bei Wein macht die Glasflasche ein Drittel bis die Hälfte des CO₂ aus.
+  // Auf dem Weihnachtsmarkt kommt Glühwein meist aus Kanistern oder Tetrapaks → ≈ 1,1 kg je Liter statt 1,6 aus der Flasche.
+  ["Glühwein (Weihnachtsmarkt)", "getraenk", 100, 0, 1.1, "1 Becher=200", "", "gluehwein weihnachtsmarkt markt kanister tetrapak wein punsch becher tasse"],
+  ["Glühwein (aus der Flasche)", "getraenk", 100, 0, 1.6, "1 Becher=200;1 Flasche=750", "", "gluehwein flasche glasflasche zuhause wein punsch"],
   ["Rotwein", "getraenk", 83.3, 0, 1.5, "1 Glas=150", "", "wein"],
   ["Bier", "getraenk", 43.3, 0.33, 1.5, "1 Glas=300;1 Flasche=500", "G", "pils helles weizen"],
   ["Latte Macchiato mit Kuhmilch", "getraenk", 50, 2.9, 2.55, "1 Glas=250", "M", "kaffee milchkaffee flat white", "kaffeemilch"],
