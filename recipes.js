@@ -1111,6 +1111,55 @@ const RECIPES = {
     ]
   },
 
+  "Thunfisch-Tatar": {
+    portionen: 2, zeit: "20 Min.", kalt: true, art: "roher Thunfisch mit Avocado, Gurke und Limette",
+    zutaten: [
+      ["Thunfisch, roh", 250, "250 g sehr frischer Thunfisch (Sushi-Qualität)"], ["Avocado", 100, "½ Avocado"], ["Gurke", 60, "¼ Gurke"],
+      ["Zwiebeln", 20, "½ kleine rote Zwiebel oder Schalotte"], ["Zitronensaft", 15, "Saft von 1 Limette"], ["Sojasauce", 10, "2 TL Sojasauce"],
+      ["Olivenöl", 10, "1 EL Olivenöl"], ["Ingwer", 5, "1 TL geriebener Ingwer"], ["Kräuter, frisch", 5, "Dill oder Koriander"],
+      ["Sesam", 5, "1 TL Sesam"], ["Baguette", 80, "ein paar Scheiben Baguette, geröstet"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Thunfisch gut kühlen, Sehnen und dunkle Stellen abschneiden und mit einem scharfen Messer in 5 mm kleine Würfel schneiden.",
+      "Avocado, Gurke und Zwiebel ebenso klein würfeln.",
+      "Limettensaft, Sojasauce, Öl, Ingwer, Salz und Pfeffer verrühren, mit Thunfisch und Gemüse mischen.",
+      "Mit einem Ring oder Glas auf Tellern anrichten, mit Kräutern und Sesam bestreuen. Gleich mit geröstetem Baguette servieren."
+    ],
+    tipp: "Nur ganz frischen Fisch nehmen, am besten als „Sushi-Qualität“ gekauft oder vorher tiefgefroren (−20 °C, mind. 24 Std.) – das macht mögliche Parasiten unschädlich. Erst kurz vor dem Essen anmachen, sonst „gart“ die Säure den Fisch. Geht genauso mit Lachs (dann etwas mehr kcal). Thunfisch lieber mit MSC-Siegel oder aus Angelfang (Pole & Line) kaufen."
+  },
+  "Rinder-Tatar": {
+    portionen: 2, zeit: "20 Min.", kalt: true, art: "klassisch mit Eigelb, Kapern und Gurke",
+    zutaten: [
+      ["Rindfleisch für Tatar, roh", 250, "250 g Rinderfilet oder Tatar vom Metzger"], ["Eigelb", 40, "2 sehr frische Eigelb"],
+      ["Zwiebeln", 30, "1 Schalotte"], ["Kapern", 15, "1½ EL Kapern"], ["Gewürzgurken (Glas)", 30, "2 Cornichons"],
+      ["Senf", 10, "2 TL Senf"], ["Ketchup", 5, "1 TL Ketchup"], ["Olivenöl", 10, "1 EL Olivenöl"], ["Kräuter, frisch", 5, "Petersilie oder Schnittlauch"],
+      ["Gewürze, getrocknet", 2, "Salz, Pfeffer, Paprika, ein Spritzer Worcestersauce"],
+      ["Sauerteigbrot", 100, "2 Scheiben Brot, geröstet"], ["Rucola", 40, "1 Handvoll Rucola"]
+    ],
+    schritte: [
+      "Fleisch sehr kalt halten. Fein hacken oder vom Metzger frisch durchdrehen lassen – erst am Tag des Essens.",
+      "Schalotte, Kapern, Cornichons und Kräuter fein hacken.",
+      "Mit Senf, Ketchup, Öl, Salz, Pfeffer, Paprika und Worcestersauce unter das Fleisch mischen und abschmecken.",
+      "In zwei Ringen anrichten, in jede Portion eine Mulde drücken und ein Eigelb hineinsetzen. Mit geröstetem Brot und Rucola servieren."
+    ],
+    tipp: "Rohes Rind und rohes Eigelb nur ganz frisch essen – nicht in der Schwangerschaft und nicht für kleine Kinder. Rind hat viel CO₂: mit 80 g Fleisch pro Person und mehr Gurke, Kapern und Rucola bleibt es genauso lecker."
+  },
+  "Spaghetti Carbonara": {
+    portionen: 2, gekocht: 720, zeit: "20 Min.", kalt: false, art: "original römisch – mit Ei und Pecorino, ohne Sahne",
+    zutaten: [
+      ["Pasta (trocken)", 200, "Spaghetti"], ["Guanciale (Schweinebacke)", 80, "80 g Guanciale (oder Pancetta)"],
+      ["Ei, roh", 60, "1 ganzes Ei"], ["Eigelb", 60, "3 Eigelb"], ["Pecorino", 40, "40 g Pecorino Romano, fein gerieben"],
+      ["Gewürze, getrocknet", 3, "viel frisch gemahlener schwarzer Pfeffer, Salz fürs Nudelwasser"]
+    ],
+    schritte: [
+      "Spaghetti in Salzwasser bissfest kochen.",
+      "Guanciale in Streifen schneiden und ohne Öl in der Pfanne langsam knusprig braten. Pfanne vom Herd nehmen.",
+      "Ei, Eigelb, Pecorino und viel Pfeffer zu einer dicken Creme verrühren.",
+      "Nudeln mit etwas Nudelwasser zum Guanciale geben, kurz abkühlen lassen (nicht mehr auf der heißen Platte!), dann die Eiercreme unterziehen und mit 2–4 EL Nudelwasser cremig rühren. Sofort servieren."
+    ],
+    tipp: "Wird das Ei krümelig, war die Pfanne zu heiß – lieber etwas mehr Nudelwasser und von der Platte nehmen. Mit Erbsen oder Zucchini in der Pfanne wird es frischer und leichter."
+  },
+
   // ---- Tofu-Varianten zu Fleischrezepten ----
   // Das Fleischrezept verweist mit „tofu:“ hierher; die Karte zeigt dann einen Umschalter Fleisch/Tofu.
   "Tofu-Bällchen mit Buchweizen und Tomaten-Gurken-Salat": {
