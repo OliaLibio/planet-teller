@@ -4220,7 +4220,7 @@ const GUEST_RECIPES = ["Chili sin Carne", "Chili sin Carne mit Tofu", "Gemüsecu
   "Zucchini-Lasagne mit Tofu-Hack", "Gefüllte Paprika mit Tofu und Basilikum", "Tofu in Pilz-Sahne-Sauce",
   "Bulgur-Plov mit Hähnchen und Kichererbsen", "Salade Niçoise mit Süßkartoffel", "Lobio – georgischer Bohnentopf", "Ofenlachs mit buntem Ofengemüse",
   "Hähnchen-Pilz-Auflauf mit Ofen-Süßkartoffeln", "Erdbeer-Galette mit Ricotta",
-  "Fisch-Tatar (Lachs)", "Rinder-Tatar"];
+  "Thunfisch-Tatar", "Rinder-Tatar"];
 const COLD_RE = /salat|sushi|wrap|brot mit|muesli|taboul/;
 const THUMB_COLORS = [["#fde2c4", "#f6b44b"], ["#fbd3d0", "#ec7d6b"], ["#d6e6fb", "#5b8def"], ["#e3defd", "#8b7cf6"], ["#d5f3e6", "#36b98f"], ["#fff0c2", "#f2c14e"]];
 let kochMood = null;

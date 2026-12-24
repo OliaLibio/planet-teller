@@ -6,9 +6,9 @@ const CACHE_NAME = "planet-plate-v104";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./foods.js?v=57",
-  "./recipes.js?v=21",
-  "./app.js?v=77",
+  "./foods.js?v=58",
+  "./recipes.js?v=22",
+  "./app.js?v=78",
   "./sync.js?v=14",
   "./manifest.webmanifest",
   "./icon.svg",

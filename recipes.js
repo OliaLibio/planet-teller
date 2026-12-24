@@ -1111,21 +1111,21 @@ const RECIPES = {
     ]
   },
 
-  "Fisch-Tatar (Lachs)": {
-    portionen: 2, zeit: "20 Min.", kalt: true, art: "roher Lachs mit Avocado, Gurke und Limette",
+  "Thunfisch-Tatar": {
+    portionen: 2, zeit: "20 Min.", kalt: true, art: "roher Thunfisch mit Avocado, Gurke und Limette",
     zutaten: [
-      ["Lachsfilet, roh", 250, "250 g sehr frischer Lachs (Sushi-Qualität)"], ["Avocado", 100, "½ Avocado"], ["Gurke", 60, "¼ Gurke"],
+      ["Thunfisch, roh", 250, "250 g sehr frischer Thunfisch (Sushi-Qualität)"], ["Avocado", 100, "½ Avocado"], ["Gurke", 60, "¼ Gurke"],
       ["Zwiebeln", 20, "½ kleine rote Zwiebel oder Schalotte"], ["Zitronensaft", 15, "Saft von 1 Limette"], ["Sojasauce", 10, "2 TL Sojasauce"],
       ["Olivenöl", 10, "1 EL Olivenöl"], ["Ingwer", 5, "1 TL geriebener Ingwer"], ["Kräuter, frisch", 5, "Dill oder Koriander"],
       ["Sesam", 5, "1 TL Sesam"], ["Baguette", 80, "ein paar Scheiben Baguette, geröstet"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
     ],
     schritte: [
-      "Lachs gut kühlen, Haut und graue Stellen abschneiden und mit einem scharfen Messer in 5 mm kleine Würfel schneiden.",
+      "Thunfisch gut kühlen, Sehnen und dunkle Stellen abschneiden und mit einem scharfen Messer in 5 mm kleine Würfel schneiden.",
       "Avocado, Gurke und Zwiebel ebenso klein würfeln.",
-      "Limettensaft, Sojasauce, Öl, Ingwer, Salz und Pfeffer verrühren, mit Lachs und Gemüse mischen.",
+      "Limettensaft, Sojasauce, Öl, Ingwer, Salz und Pfeffer verrühren, mit Thunfisch und Gemüse mischen.",
       "Mit einem Ring oder Glas auf Tellern anrichten, mit Kräutern und Sesam bestreuen. Gleich mit geröstetem Baguette servieren."
     ],
-    tipp: "Nur ganz frischen Fisch nehmen, am besten als „Sushi-Qualität“ gekauft oder vorher tiefgefroren (−20 °C, mind. 24 Std.) – das macht mögliche Parasiten unschädlich. Erst kurz vor dem Essen anmachen, sonst „gart“ die Säure den Fisch."
+    tipp: "Nur ganz frischen Fisch nehmen, am besten als „Sushi-Qualität“ gekauft oder vorher tiefgefroren (−20 °C, mind. 24 Std.) – das macht mögliche Parasiten unschädlich. Erst kurz vor dem Essen anmachen, sonst „gart“ die Säure den Fisch. Geht genauso mit Lachs (dann etwas mehr kcal). Thunfisch lieber mit MSC-Siegel oder aus Angelfang (Pole & Line) kaufen."
   },
   "Rinder-Tatar": {
     portionen: 2, zeit: "20 Min.", kalt: true, art: "klassisch mit Eigelb, Kapern und Gurke",
