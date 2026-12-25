@@ -16,6 +16,9 @@
 // Poore & Nemecek (2018); Gerichte und verarbeitete Produkte sind aus typischen
 // Zutaten geschätzt. Allergie-Merkmale ersetzen nicht den Blick auf die Packung.
 
+// Lebensmittel, die mit Schale/Schote gewogen werden: welcher Anteil wirklich gegessen wird (für die Wochenmengen).
+const FOOD_EDIBLE = {"Edamame in der Schote (mit Schote gewogen)": 0.53};
+
 const FOOD_GROUPS = [
   {id: "gemuese", label: "Gemüse", base: 2800, note: "viel Volumen, viele Mikronährstoffe"},
   {id: "obst", label: "Obst", base: 1400, note: "süß, einfach, ballaststoffreich"},
@@ -170,7 +173,9 @@ const FOOD_ROWS = [
   ["Kidneybohnen (Dose)", "huelsen", 105, 7.5, 1, "150;1 Dose=250", "", "bohnen rote bohnen"],
   ["Weiße Bohnen, gekocht", "huelsen", 130, 9, 1, "150", "", "bohnen cannellini"],
   ["Schwarze Bohnen, gekocht", "huelsen", 130, 8.9, 1, "150", "", "bohnen"],
-  ["Edamame", "huelsen", 120, 11, 1, "100", "S", "sojabohnen"],
+  ["Edamame", "huelsen", 120, 11, 1, "100", "S", "sojabohnen ausgeloest geschaelt bohnen"],
+  // Mit Schote gewogen: nur gut die Hälfte sind Bohnen (USDA: ca. 47 % Schoten) – Werte je 100 g mit Schote.
+  ["Edamame in der Schote (mit Schote gewogen)", "huelsen", 64, 5.8, 0.53, "1 Schale=200;1 Handvoll=50;100", "S", "edamame schote schale huelle ganz gewogen snack sojabohnen"],
   ["Räuchertofu", "huelsen", 175, 18, 3.16, "100;1 Block=175", "S", "tofu soja geraeuchert"],
   ["Tempeh", "huelsen", 190, 19, 3, "100", "S", "soja"],
   ["Seitan", "huelsen", 135, 26, 2, "100", "G", "weizeneiweiss fleischersatz"],
