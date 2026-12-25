@@ -50,6 +50,20 @@ const RECIPES = {
     ],
     tipp: "Mit einer Dose Kichererbsen oder weißen Bohnen in der Sauce wird daraus ein Gericht mit viel mehr Protein."
   },
+  "Pasta mit Cherrytomaten und Knoblauchöl": {
+    portionen: 2, gekocht: 780, zeit: "20 Min.", kalt: false, art: "Cherrytomaten in Knoblauch-Olivenöl geschmort",
+    zutaten: [
+      ["Pasta (trocken)", 200, "Nudeln, z. B. Spaghetti"], ["Olivenöl", 60, "6 EL Olivenöl"],
+      ["Tomaten", 250, "250 g Cherrytomaten"], ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Nudeln in Salzwasser bissfest kochen.",
+      "2–3 Knoblauchzehen andrücken und im Olivenöl langsam goldgelb braten, dann herausnehmen – das Öl behält das Aroma.",
+      "Cherrytomaten ins Knoblauchöl geben und bei mittlerer Hitze 5–8 Minuten schmoren, bis sie aufplatzen. Salzen und pfeffern.",
+      "Nudeln mit etwas Nudelwasser in die Pfanne geben und gut durchschwenken."
+    ],
+    tipp: "Mit 3 EL Öl statt 6 hat ein Teller etwa 100 kcal weniger. Basilikum oder ein paar weiße Bohnen dazu machen es frischer und satter."
+  },
   "Pasta mit Pesto": {
     portionen: 2, gekocht: 680, zeit: "15 Min.",
     zutaten: [
