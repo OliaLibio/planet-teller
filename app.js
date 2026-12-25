@@ -1408,6 +1408,8 @@ function collectDayTotals() {
 }
 
 let gaugeMode = "woche";
+const GAUGE_SPAN = {woche: 7, monat: 30};
+const GAUGE_SPAN_TEXT = {woche: "den letzten 7 Tagen", monat: "den letzten 30 Tagen"};
 function gaugeData() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const shown = new Date(currentDate); shown.setHours(0, 0, 0, 0);
@@ -1422,9 +1424,10 @@ function gaugeData() {
     const t = list.reduce((s, e) => ({k: s.k + e.k, p: s.p + e.p, c: s.c + e.c}), {k: 0, p: 0, c: 0});
     return {values: t, running: false, days: list.length ? 1 : 0, list: []};
   }
-  // Ø 7 Tage: abgeschlossene Tage; der laufende heutige Tag zählt noch nicht mit.
+  // Ø 7 Tage / Ø Monat (30 Tage): abgeschlossene Tage; der laufende heutige Tag zählt noch nicht mit.
+  const span = GAUGE_SPAN[gaugeMode] || 7;
   const end = new Date(shown); if (shownIsToday) end.setDate(end.getDate() - 1);
-  const start = new Date(end); start.setDate(start.getDate() - 6);
+  const start = new Date(end); start.setDate(start.getDate() - (span - 1));
   const list = [];
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const dayList = dateKey(d) === dateKey(shown) ? entries : readDayEntries(d);
@@ -1445,21 +1448,22 @@ function renderGauges() {
   const diff = Math.round((shown - today) / 86400000);
   const fmt = d => d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "numeric"});
   const prev = new Date(shown); prev.setDate(prev.getDate() - 1);
-  const labels = {tag: diff === 0 ? "Heute" : fmt(shown), vortag: diff === 0 ? "Gestern" : fmt(prev), woche: "Ø 7 Tage"};
+  const labels = {tag: diff === 0 ? "Heute" : fmt(shown), vortag: diff === 0 ? "Gestern" : fmt(prev), woche: "Ø 7 Tage", monat: "Ø Monat"};
+  const average = !!GAUGE_SPAN[gaugeMode];
   document.querySelectorAll("#gaugeMode [data-gauge-mode]").forEach(b => {
     b.textContent = labels[b.dataset.gaugeMode];
     b.classList.toggle("active", b.dataset.gaugeMode === gaugeMode);
   });
   let data = gaugeData();
   let fallback = false;
-  if (gaugeMode === "woche" && !data.days && entries.length) {
+  if (average && !data.days && entries.length) {
     // Noch keine abgeschlossenen Tage: vorerst den gezeigten Tag bewerten.
     const keep = gaugeMode; gaugeMode = "tag"; data = gaugeData(); gaugeMode = keep; fallback = true;
   }
   const text = document.getElementById("gaugeText");
   if (!data.days) {
     box.innerHTML = ["k", "p", "c"].map(m => `<div class="gauge">${gaugeSvg(m, 0, "idle")}<div class="g-rate rate-idle">Keine Daten</div><div class="g-label">${GAUGE_NAME[m]} ${labels[gaugeMode]}</div></div>`).join("");
-    text.textContent = gaugeMode === "woche" ? "In den letzten 7 Tagen gibt es noch keine Einträge." : "An diesem Tag gibt es noch keine Einträge.";
+    text.textContent = average ? `In ${GAUGE_SPAN_TEXT[gaugeMode]} gibt es noch keine Einträge.` : "An diesem Tag gibt es noch keine Einträge.";
     return;
   }
   const rates = {};
@@ -1469,13 +1473,13 @@ function renderGauges() {
     const word = RATE_LABEL[rate];
     return `<div class="gauge">${gaugeSvg(m, data.values[m], rate)}<div class="g-rate rate-${rate}">${word.charAt(0).toUpperCase() + word.slice(1)}</div><div class="g-label">${GAUGE_NAME[m]} ${fallback ? labels.tag : labels[gaugeMode]}</div></div>`;
   }).join("");
-  text.textContent = (fallback ? "Noch keine abgeschlossenen Tage in den letzten 7 Tagen – hier siehst du erst einmal diesen Tag. " : "") +
+  text.textContent = (fallback ? `Noch keine abgeschlossenen Tage in ${GAUGE_SPAN_TEXT[gaugeMode]} – hier siehst du erst einmal diesen Tag. ` : "") +
     (fallback ? gaugeSentence({...data, list: []}, rates).replace(/^Durchschnitt[^.]*\. /, "") : gaugeSentence(data, rates));
 }
 
 function gaugeSentence(data, rates) {
   const parts = [];
-  if (gaugeMode === "woche") {
+  if (GAUGE_SPAN[gaugeMode]) {
     parts.push(`Durchschnitt aus ${data.days} ${data.days === 1 ? "Tag" : "Tagen"} mit Einträgen.`);
     const count = (m, test) => data.list.filter(d => test(d[m] / METRIC_INFO[m].target())).length;
     const low = count("p", r => r < 0.8);
