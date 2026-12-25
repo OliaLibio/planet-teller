@@ -1103,6 +1103,13 @@ function aliasShares(name) {
   return hit ? dishGroupShares(foodByName(hit[1])) : null;
 }
 
+// Mit Schale gewogen (z. B. Edamame in der Schote): für die Wochenmengen zählt nur der essbare Teil.
+function edibleShare(name) {
+  if (typeof FOOD_EDIBLE === "undefined") return 1;
+  const food = foodForEntryName(name);
+  return food && FOOD_EDIBLE[food.n] > 0 ? FOOD_EDIBLE[food.n] : 1;
+}
+
 // Gramm je Wochengruppe für einen Eintrag; Gerichte ohne bekannte Zusammensetzung bleiben „gericht“.
 function entryGroupGrams(e) {
   if (e.anteile) return sharesToGrams(e.anteile, e.grams); // auch selbst aufgeteilte Einträge
@@ -1115,7 +1122,7 @@ function entryGroupGrams(e) {
   // Frei eingetragene Mahlzeiten landen oft bei „sonst“ – ab einer Mahlzeiten-Menge wie ein Gericht behandeln
   const savory = e.group === "suess" && savoryBatterName(normalizeSearchText(e.n)); // früher als Süßes gespeichert
   const meal = savory || e.group === "gericht" || (e.group === "sonst" && e.grams >= MEAL_MIN_GRAMS);
-  if (!meal) return {[e.group]: e.grams};
+  if (!meal) return {[e.group]: e.grams * edibleShare(e.n)};
   const similar = similarDishShares(e.n) || nameGroupShares(e.n);
   if (!similar) return {gericht: e.grams};
   return sharesToGrams(similar, e.grams);
