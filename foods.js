@@ -411,6 +411,7 @@ const FOOD_ROWS = [
   ["Lebkuchen (Elisen)", "suess", 400, 6, 3, "1 Stück=40", "GEN", "lebkuchen elisenlebkuchen pfefferkuchen weihnachten gebaeck"],
   ["Spekulatius", "suess", 480, 6, 2.5, "1 Stück=10;5 Stück=50", "GM", "spekulatius kekse weihnachten gebaeck"],
   ["Christstollen", "suess", 400, 6, 3, "1 Scheibe=50", "GMEN", "stollen christstollen dresdner weihnachten kuchen"],
+  ["Mohnstollen", "suess", 400, 7, 3, "1 Scheibe=50;1 dünne Scheibe=30", "GME", "mohn stollen mohnstollen weihnachten kuchen hefeteig"],
   ["Dominostein", "suess", 400, 5, 8, "1 Stück=10", "GN", "dominosteine weihnachten schokolade lebkuchen marzipan"],
   ["Zimtstern", "suess", 450, 8, 2.5, "1 Stück=10", "EN", "zimtsterne weihnachten plaetzchen kekse"],
   ["Vanillekipferl", "suess", 520, 6, 4, "1 Stück=8", "GMN", "vanillekipferl weihnachten plaetzchen kekse"],
