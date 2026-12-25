@@ -554,6 +554,7 @@ const FOOD_ROWS = [
   ["Spaghetti mit Linsen-Bolognese", "gericht", 95, 4, 0.91, "1 Portion=580;1 Teller=400", "G", "nudeln pasta vegan linsenbolognese"],
   ["Spaghetti mit Tomatensauce", "gericht", 103, 3.3, 1.11, "1 Portion=410;1 Teller=400", "G", "nudeln pasta napoli arrabbiata vegan"],
   ["Pasta mit Pesto", "gericht", 134, 4.2, 1.38, "1 Portion=340", "GMN", "nudeln spaghetti"],
+  ["Pasta mit Cherrytomaten und Knoblauchöl", "gericht", 166.8, 3.4, 1.54, "1 Teller=350;1 Portion=390", "G", "nudeln spaghetti pasta mit tomaten kirschtomaten cherrytomaten knoblauch olivenoel aglio olio pomodorini vegan"],
   ["Spaghetti Carbonara", "gericht", 226.8, 8.5, 3.43, "1 Teller=360", "GMET", "nudeln pasta speck carbonara pasta carbonara guanciale", "Spaghetti mit Tomatensauce|Pasta mit Pesto"],
   ["Thunfisch-Tatar", "gericht", 142, 12.7, 2.03, "1 Portion=280", "FGSX", "fischtatar fisch tatar tartar tartare tuna thunfischtatar roh", ""],
   ["Rinder-Tatar", "gericht", 148.3, 12.5, 28.87, "1 Portion=270", "GET", "rindertatar rinder tartar tartare beef tartare steak tartar tatar roh", "Thunfisch-Tatar"],
