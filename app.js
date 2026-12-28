@@ -5200,7 +5200,13 @@ let photoSave = true;      // „Als eigenes Gericht merken“
 let photoNote = "";
 let photoUrl = null;
 let photoUsedPhoto = false; // wurde für das Ergebnis ein Foto geschickt?
+let photoRezept = {name: "", portionen: 0}; // erkennt die KI ein Rezept, kommen hier Name und Portionen
+let photoDone = false;      // Ergebnis schon eingetragen oder als Gericht übernommen?
 const PHOTO_NOTE_MAX = 1000;
+// Das letzte Ergebnis bleibt auf diesem Gerät gespeichert, damit es nach dem Schließen nicht verloren ist
+// (jede Erkennung kostet KI-Guthaben). Nur lokal, nicht im Abgleich.
+const PHOTO_LAST_KEY = "planet-photo-last";
+const PHOTO_LAST_DAYS = 7;
 // Farben der Wochengruppen für den Aufteilungsbalken
 const GROUP_COLOR = {getreide: "#e2b95b", fleisch: "#c4503c", gemuese: "#5aa469", nuesse: "#9b7b52", obst: "#e8875b",
   huelsen: "#8a6bb0", milch: "#7fb4d6", ei: "#efc94c", fisch: "#4a90a4"};
@@ -5222,6 +5228,8 @@ function resetPhoto() {
   photoEdit = false;
   photoSave = true;
   photoUsedPhoto = false;
+  photoRezept = {name: "", portionen: 0};
+  photoDone = false;
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoUrl = null;
   document.getElementById("photoInput").value = "";
@@ -5242,7 +5250,58 @@ function setPhotoTitle(text) {
 function startPhoto() {
   if (photoBusy) { openSheet("photoSheet"); return; }
   closeSheets();
+  // Gibt es ein letztes Ergebnis, erst das Blatt zeigen – dort lässt es sich wieder öffnen.
+  if (loadLastPhoto()) {
+    resetPhoto();
+    openSheet("photoSheet");
+    renderPhotoCompose();
+    return;
+  }
   pickPhoto();
+}
+
+// ---------- Letztes Ergebnis merken und wieder öffnen ----------
+function saveLastPhoto() {
+  if (!photoSuggestions.length) return;
+  const plain = item => ({...item, food: item.food ? item.food.n : null,
+    parts: item.parts ? item.parts.map(part => ({...part, food: part.food ? part.food.n : null})) : null});
+  try {
+    localStorage.setItem(PHOTO_LAST_KEY, JSON.stringify({t: Date.now(), usedPhoto: photoUsedPhoto, rezept: photoRezept,
+      note: photoNote, done: photoDone, items: photoSuggestions.map(plain)}));
+  } catch (e) { /* ohne Speicher geht es auch */ }
+}
+
+function loadLastPhoto() {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(PHOTO_LAST_KEY) || "null"); } catch (e) { last = null; }
+  if (!last || !Array.isArray(last.items) || !last.items.length) return null;
+  if (Date.now() - num(last.t) > PHOTO_LAST_DAYS * 86400000) return null;
+  return last;
+}
+
+function restoreLastPhoto() {
+  const last = loadLastPhoto();
+  if (!last) { renderPhotoCompose(); return; }
+  const food = name => (name ? foodByName(name) : null);
+  photoSuggestions = last.items.map(item => ({...item, food: food(item.food),
+    parts: Array.isArray(item.parts) ? item.parts.map(part => ({...part, food: food(part.food)})) : null}));
+  photoUsedPhoto = !!last.usedPhoto;
+  photoRezept = last.rezept && typeof last.rezept === "object" ? {name: String(last.rezept.name || ""), portionen: num(last.rezept.portionen)} : {name: "", portionen: 0};
+  photoNote = String(last.note || "");
+  photoDone = !!last.done;
+  photoEdit = false;
+  renderPhotoSuggestions();
+}
+
+function lastPhotoLinkHtml() {
+  const last = loadLastPhoto();
+  if (!last) return "";
+  const when = new Date(num(last.t));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = when >= today ? "heute" : when.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "numeric"});
+  const time = when.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+  const names = last.rezept && last.rezept.name ? last.rezept.name : last.items.map(item => item.name).slice(0, 3).join(", ") + (last.items.length > 3 ? " …" : "");
+  return `<button type="button" class="photo-last" data-photo="last"><span class="pl-ic" aria-hidden="true">↩︎</span><span><b>Letztes Ergebnis öffnen</b><small>${escapeHtml(names)} · ${day} ${time}${last.done ? " · schon übernommen" : ""}</small></span></button>`;
 }
 
 function pickPhoto() {
@@ -5305,7 +5364,8 @@ function renderPhotoCompose() {
     </div>
     <div class="photo-hint">${withPhoto ? "Freiwillig. Was du schreibst, gilt mehr als das Foto." : "Mit Mengen wird es genauer, z. B. 70 g, ⅔ Schale, 2 Stück."}</div>
     <button type="button" class="btn go" id="photoGo" data-photo="go">✨ Ausrechnen</button>
-    ${withPhoto && photoUrl ? `<button type="button" class="link-btn center" data-photo="quick">Ohne Text gleich erkennen</button>` : ""}`;
+    ${withPhoto && photoUrl ? `<button type="button" class="link-btn center" data-photo="quick">Ohne Text gleich erkennen</button>` : ""}
+    ${lastPhotoLinkHtml()}`;
   updatePhotoGo();
 }
 
@@ -5402,8 +5462,11 @@ async function recognizePhoto(withText) {
       throw new Error(message);
     }
     photoUsedPhoto = usePhoto;
+    photoDone = false;
+    photoRezept = {name: String(data.rezept_name || "").trim(), portionen: Math.max(0, Math.round(num(data.portionen)))};
     photoSuggestions = (data.lebensmittel || []).map(photoItemFromAi);
     renderPhotoSuggestions();
+    saveLastPhoto();
   } catch (err) {
     renderPhotoError(err.message || String(err));
   } finally {
@@ -5477,7 +5540,11 @@ function renderPhotoSuggestions() {
   photoStep = "result";
   setPhotoTitle("Dein Essen");
   const newOnes = photoSuggestions.some(item => !item.food);
+  // Rezept (z. B. Screenshot eines Rezepts): Zutaten einzeln prüfen, dann als ein Gericht speichern
+  const asDish = !!photoRezept.name;
+  const dishOffer = photoSuggestions.length >= 2 || photoSuggestions.some(item => item.parts);
   box.innerHTML = `
+    ${asDish ? `<div class="photo-recipe">📖 Rezept erkannt: <b>${escapeHtml(photoRezept.name)}</b>${photoRezept.portionen ? ` · ${photoRezept.portionen} Portionen` : ""}<small>Prüfe die Zutaten und speichere es dann als Gericht – die App rechnet alles pro 100 g und pro Portion.</small></div>` : ""}
     <div class="pr-sum" id="photoSum"></div>
     <div class="pr-cards${photoEdit ? " editing" : ""}">
       ${photoSuggestions.map((item, i) => {
@@ -5503,8 +5570,13 @@ function renderPhotoSuggestions() {
         </div>`;
       }).join("")}
     </div>
-    ${newOnes ? `<label class="pr-save"><input type="checkbox" id="photoSave" ${photoSave ? "checked" : ""}><span class="tog" aria-hidden="true"></span>Als eigenes Gericht merken</label>` : ""}
-    <button type="button" class="btn go" id="photoAddAll">Eintragen</button>
+    ${photoDone ? `<div class="photo-done">✓ Schon übernommen – erneut eintragen zählt doppelt.</div>` : ""}
+    ${newOnes && !asDish ? `<label class="pr-save"><input type="checkbox" id="photoSave" ${photoSave ? "checked" : ""}><span class="tog" aria-hidden="true"></span>Als eigenes Gericht merken</label>` : ""}
+    ${asDish
+      ? `<button type="button" class="btn go" data-photo="dish">📖 Als Gericht speichern</button>
+         <button type="button" class="btn ghost wide" id="photoAddAll">Einzeln eintragen</button>`
+      : `<button type="button" class="btn go" id="photoAddAll">Eintragen</button>
+         ${dishOffer ? `<button type="button" class="btn ghost wide" data-photo="dish">📖 Alles als ein Gericht speichern</button>` : ""}`}
     ${photoEdit
       ? `<button type="button" class="link-btn center" data-photo="edit">✓ Fertig</button>
          <button type="button" class="link-btn center soft" data-photo="back">Text ändern und neu ausrechnen</button>`
@@ -5533,15 +5605,13 @@ function updatePhotoTotals() {
       sum.k += v.k; sum.p += v.p; sum.c += v.c;
     }
   });
+  saveLastPhoto();
   const total = document.getElementById("photoSum");
   if (total) {
     total.innerHTML = `<div><b>${Math.round(sum.k).toLocaleString("de-DE")}</b>kcal</div><div><b>${Math.round(sum.p)} g</b>Protein</div><div><b>${co2Amount(sum.c)}</b>CO₂</div>`;
   }
   const button = document.getElementById("photoAddAll");
-  if (button) {
-    button.textContent = "Eintragen";
-    button.disabled = !count;
-  }
+  if (button) button.disabled = !count;
 }
 
 // Ein Eintrag aus einem Vorschlag; Neues wird auf Wunsch unter „Meine“ gemerkt.
@@ -5590,9 +5660,50 @@ async function addPhotoSuggestions() {
     renderFoodList(document.getElementById("search").value);
   }
   render();
+  photoDone = true;
+  saveLastPhoto();
   closeSheets();
   resetPhoto();
   showToast(`✓ ${chosen.length} eingetragen` + (learned.length ? ` · gemerkt unter „Meine“: ${learned.join(", ")}` : ""));
+}
+
+// Alles Erkannte als ein Gericht in „Gericht“ übernehmen: Zutaten aus der Liste, Neues wird gemerkt.
+// Dort stehen Name, Portionen und „Fertig gewogen“ – die App rechnet pro 100 g und pro Portion.
+function adoptPhotoAsDish() {
+  const chosen = photoSuggestions.filter(item => item.on && item.grams > 0);
+  if (!chosen.length) return;
+  const rows = chosen.flatMap(item => item.parts ? item.parts : [item]).filter(row => row.grams > 0);
+  const items = [];
+  rows.forEach(row => {
+    let food = row.food || foodByName(row.name);
+    if (!food) {
+      food = makeCustomFood({n: row.name, group: inferGroup(row.name), k100: row.k100, p100: row.p100, co2: row.co2,
+        co2est: true, g: Math.round(row.grams), src: "eigen"});
+      rememberFood(food);
+      food = foodByName(row.name) || food;
+    }
+    const same = items.find(x => x.food.nameNorm === food.nameNorm);
+    if (same) same.grams += Math.round(row.grams);
+    else items.push({food, grams: Math.round(row.grams)});
+  });
+  const name = photoRezept.name || (chosen.length === 1 ? chosen[0].name : "");
+  const portions = photoRezept.portionen || kochPortionen();
+  photoDone = true;
+  saveLastPhoto();
+  closeSheets();
+  resetPhoto();
+  showTab("dish");
+  dishItems = items;
+  dishEditing = null;
+  document.getElementById("dishName").value = name;
+  document.getElementById("dishPortions").value = portions;
+  document.getElementById("dishCooked").value = "";
+  renderCategoryChips();
+  renderDishBuilder();
+  document.getElementById("dishStatus").textContent = name
+    ? "Aus dem Foto übernommen. Prüfe Portionen und Mengen und tippe auf „Nur speichern“ – oder gleich 1 Portion eintragen."
+    : "Aus dem Foto übernommen. Gib dem Gericht noch einen Namen und speichere es.";
+  if (!name) setTimeout(() => document.getElementById("dishName").focus(), 300);
 }
 
 function setupPhoto() {
@@ -5667,6 +5778,8 @@ function setupPhoto() {
     }
     if (what === "back") { photoEdit = false; renderPhotoCompose(); }
     if (what === "manual") { resetPhoto(); showTab("search"); }
+    if (what === "last") restoreLastPhoto();
+    if (what === "dish") adoptPhotoAsDish();
     if (what === "login") { closeSheets(); resetPhoto(); openSyncSettings(); }
   });
   const describe = document.getElementById("freeDescribe");

@@ -37,6 +37,8 @@ function antwort(status: number, body: unknown): Response {
 
 // Was Claude zurückgeben soll – erzwungen über strukturierte Ausgabe.
 const Ergebnis = z.object({
+  rezept_name: z.string().describe("Ist es ein Rezept oder ein selbst gekochtes Gericht mit Zutatenliste (z. B. Screenshot, Kochbuch, Zettel): kurzer Name des Gerichts, z. B. „Schoko-Walnuss-Kuchen“. Sonst leer."),
+  portionen: z.number().describe("Bei einem Rezept: für wie viele Portionen/Stücke es gedacht ist (aus dem Rezept oder geschätzt). Sonst 0."),
   beschreibung: z.string().describe("Ein kurzer Satz auf Deutsch, was auf dem Foto zu sehen ist."),
   lebensmittel: z.array(z.object({
     name: z.string().describe("Exakter Name aus der Liste, wenn etwas passt – sonst ein kurzer deutscher Name."),
@@ -87,7 +89,12 @@ Regeln:
   Angebissenes oder halb Gegessenes entsprechend weniger.
 - Was nicht gegessen wird (Teller, Deko, Verpackung), nicht aufnehmen.
 - Bist du unsicher, sag es über sicherheit und hinweis – erfinde nichts.
-- Getrennt Gegessenes (z. B. Pommes neben dem Brot) als eigenes Lebensmittel aufnehmen, nicht als Zutat.`;
+- Getrennt Gegessenes (z. B. Pommes neben dem Brot) als eigenes Lebensmittel aufnehmen, nicht als Zutat.
+- Rezepte: Zeigt das Foto oder die Beschreibung ein Rezept oder ein selbst gekochtes Gericht mit Zutatenliste
+  (Kochbuch, Screenshot, Zettel, „ich habe gekocht: …“), setze rezept_name und portionen und nimm jede Zutat als
+  eigenes Lebensmittel auf – mit der Menge für das ganze Rezept (nicht pro Portion), möglichst mit exakten Listennamen.
+  Rechne Angaben wie „1 Päckchen“, „2 EL“, „1 Tasse“ in Gramm um. Wasser, Salz und Backpulver darfst du weglassen.
+  Ist es kein Rezept, rezept_name leer lassen und portionen 0.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
