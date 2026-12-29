@@ -4558,67 +4558,116 @@ function setupKochen() {
 // wandelt aber der Browser-Anbieter (Google, Apple) die Sprache um.
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const DICTATE_HELP = "Diktieren klappt hier gerade nicht. Tipp: Nimm das Mikrofon auf der Tastatur.";
-let dictation = null; // {rec, field, button, timer}
+// Das iPhone beendet die Erkennung nach jeder kurzen Pause von selbst und verträgt keinen Neustart,
+// solange die alte Aufnahme noch läuft. Darum besteht ein Diktat aus mehreren kurzen Runden: je Runde ein
+// neues Erkennungs-Objekt, und die nächste beginnt erst, wenn die vorige ihr Ende gemeldet hat.
+const DICTATE_SILENT_ROUNDS = 2; // so viele Runden ohne ein Wort, dann ist Schluss
+let dictation = null;   // laufendes Diktat {field, button, rec, timer, heard, silent, stopping}
+let speechOpen = null;  // Erkennung, die ihr Ende noch nicht gemeldet hat (das Mikrofon kann noch an sein)
+let speechFreed = null; // wird aufgerufen, sobald sie zu Ende ist
 
-// Beendet das Diktat sofort; was schon im Feld steht, bleibt stehen.
-function stopDictation() {
-  if (!dictation) return;
-  const {rec, button, timer} = dictation;
-  dictation = null;
-  clearTimeout(timer);
-  button.classList.remove("listening");
-  button.setAttribute("aria-pressed", "false");
-  try { rec.abort(); } catch (e) { /* war schon beendet */ }
+function releaseSpeech(rec) {
+  if (speechOpen !== rec) return;
+  speechOpen = null;
+  const next = speechFreed;
+  speechFreed = null;
+  if (next) next();
 }
 
-function toggleDictation(field, button) {
-  if (dictation && dictation.button === button) {
-    // Zweites Tippen: letzte Wörter noch abwarten, aber nicht ewig (manche iPhones melden kein Ende)
-    const running = dictation;
-    try { running.rec.stop(); } catch (e) { /* war schon beendet */ }
-    clearTimeout(running.timer);
-    running.timer = setTimeout(() => { if (dictation === running) stopDictation(); }, 1500);
-    return;
-  }
-  stopDictation();
+// Ruft next auf, wenn das Mikrofon frei ist. Meldet das Gerät kein Ende, geht es nach 1 Sekunde trotzdem weiter.
+function whenSpeechFree(next) {
+  if (!speechOpen) { next(); return; }
+  const rec = speechOpen;
+  speechFreed = next;
+  try { rec.abort(); } catch (e) { /* war schon beendet */ }
+  setTimeout(() => releaseSpeech(rec), 1000);
+}
+
+function micOff(session) {
+  clearTimeout(session.timer);
+  session.button.classList.remove("listening");
+  session.button.setAttribute("aria-pressed", "false");
+}
+
+// Beendet das Diktat sofort; was schon im Feld steht, bleibt stehen.
+function stopDictation(message) {
+  const session = dictation;
+  if (!session) return;
+  dictation = null;
+  micOff(session);
+  // Nur abbrechen, was noch läuft: Ein Abbruch nach dem Ende kann das Mikrofon auf dem iPhone blockieren.
+  if (speechOpen && speechOpen === session.rec) whenSpeechFree(() => {});
+  if (message) showToast(message, null);
+}
+
+function dictationRound(session) {
+  if (dictation !== session) return;
   const rec = new SpeechRec();
+  const {field} = session;
+  const before = field.value.trim();
+  let heardNow = false;
+  let done = false;
+  session.rec = rec;
   rec.lang = "de-DE";
   rec.interimResults = true;
-  const before = field.value.trim();
-  const session = {rec, field, button, timer: 0};
-  let heard = false;
-  const active = () => dictation === session;
-  rec.onstart = () => { if (active()) clearTimeout(session.timer); };
+  const active = () => dictation === session && !done;
+  const wait = (ms, then) => { clearTimeout(session.timer); session.timer = setTimeout(() => { if (active()) then(); }, ms); };
+  const finish = () => {
+    if (!active()) return;
+    done = true;
+    clearTimeout(session.timer);
+    session.silent = heardNow ? 0 : session.silent + 1;
+    if (session.stopping || session.silent >= DICTATE_SILENT_ROUNDS) {
+      stopDictation(session.heard ? "" : "Ich habe nichts verstanden. Tippe nochmal auf 🎤.");
+      return;
+    }
+    // Kurze Pause, damit das Gerät das Mikrofon freigeben kann
+    session.timer = setTimeout(() => whenSpeechFree(() => dictationRound(session)), 250);
+  };
+  rec.onstart = () => { if (active() && !session.stopping) wait(8000, finish); };
   rec.onresult = e => {
     if (!active()) return;
     const spoken = Array.from(e.results).map(res => res[0].transcript.trim()).filter(Boolean).join(" ");
     if (!spoken) return;
-    heard = true;
+    heardNow = session.heard = true;
     const text = before ? before + " " + spoken : spoken;
     field.value = field.maxLength > 0 ? text.slice(0, field.maxLength) : text;
     field.scrollLeft = field.scrollWidth;
     field.scrollTop = field.scrollHeight;
     field.dispatchEvent(new Event("input", {bubbles: true}));
+    // Manche iPhones liefern nach dem ersten Satz nichts mehr, ohne ein Ende zu melden: dann neue Runde
+    if (!session.stopping) wait(4000, finish);
   };
   rec.onerror = e => {
     if (!active()) return;
-    stopDictation();
-    if (e.error === "aborted") return;
-    showToast(e.error === "no-speech" ? "Ich habe nichts gehört. Tippe nochmal auf 🎤."
-      : e.error === "not-allowed" ? "Das Mikrofon ist nicht erlaubt. Bitte in den Einstellungen freigeben."
-      : e.error === "network" ? "Zum Diktieren brauchst du Internet." : DICTATE_HELP, null);
+    if (e.error === "no-speech" || e.error === "aborted") { finish(); return; }
+    stopDictation(e.error === "not-allowed" ? "Das Mikrofon ist nicht erlaubt. Bitte in den Einstellungen freigeben."
+      : e.error === "network" ? "Zum Diktieren brauchst du Internet." : DICTATE_HELP);
   };
-  rec.onend = () => {
-    if (!active()) return;
-    stopDictation();
-    if (!heard) showToast("Ich habe nichts verstanden. Tippe nochmal auf 🎤.", null);
-  };
+  rec.onend = () => { releaseSpeech(rec); finish(); };
+  // Startet gar nichts, nicht stumm hängen bleiben. Lang genug für die Mikrofon-Frage.
+  wait(15000, () => stopDictation(DICTATE_HELP));
+  speechOpen = rec;
+  try { rec.start(); } catch (e) { releaseSpeech(rec); stopDictation(DICTATE_HELP); }
+}
+
+function toggleDictation(field, button) {
+  const running = dictation;
+  if (running && running.button === button && !running.stopping) {
+    // Zweites Tippen: Knopf gleich aus, die letzten Wörter dürfen noch ankommen
+    micOff(running);
+    running.stopping = true;
+    if (!speechOpen || speechOpen !== running.rec) { stopDictation(); return; }
+    running.timer = setTimeout(() => { if (dictation === running) stopDictation(); }, 1500);
+    try { running.rec.stop(); } catch (e) { stopDictation(); }
+    return;
+  }
+  stopDictation();
+  const session = {field, button, rec: null, timer: 0, heard: false, silent: 0, stopping: false};
   dictation = session;
   button.classList.add("listening");
   button.setAttribute("aria-pressed", "true");
-  // Startet nichts (bekannt bei manchen iPhones), nicht stumm hängen bleiben. Lang genug für die Mikrofon-Frage.
-  session.timer = setTimeout(() => { if (active()) { stopDictation(); showToast(DICTATE_HELP, null); } }, 15000);
-  try { rec.start(); } catch (e) { stopDictation(); showToast(DICTATE_HELP, null); }
+  whenSpeechFree(() => dictationRound(session));
 }
 
 function setupDictation() {
