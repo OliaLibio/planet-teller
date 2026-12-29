@@ -401,6 +401,9 @@
   .chat-input input { flex: 1; min-width: 0; border: none; outline: none; font: 16px 'Inter', sans-serif; background: none; color: var(--ink); }
   .chat-input button { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--leaf); color: #fff; font-size: 18px; cursor: pointer; flex: none; }
   .chat-input button:disabled { opacity: 0.5; }
+  .chat-input .chat-mic { background: #dff1e8; color: var(--leaf); font-size: 17px; }
+  .mic-on { background: #e0533d !important; color: #fff !important; animation: micPulse 1.2s ease-in-out infinite; }
+  @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,83,61,0.45); } 50% { box-shadow: 0 0 0 8px rgba(224,83,61,0); } }
   .typing { display: inline-flex; gap: 4px; }
   .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: 0.2s; } .typing i:nth-child(3) { animation-delay: 0.4s; }
@@ -1417,6 +1420,7 @@
   <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
   <form class="chat-input" id="chatForm" autocomplete="off">
     <input type="text" id="chatIn" maxlength="500" placeholder="Frag mich etwas …" aria-label="Deine Frage">
+    <button type="button" class="chat-mic" id="chatMic" aria-label="Sprechen statt tippen" hidden>🎤</button>
     <button type="submit" aria-label="Senden">↑</button>
   </form>
 </div>
@@ -1431,7 +1435,7 @@
 
 <script src="./foods.js?v=61"></script>
 <script src="./recipes.js?v=23"></script>
-<script src="./app.js?v=82"></script>
+<script src="./app.js?v=83"></script>
 <script src="./sync.js?v=14"></script>
 </body>
 </html>

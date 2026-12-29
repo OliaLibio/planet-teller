@@ -4622,8 +4622,54 @@ function openChat() {
   renderChat(chatBusy);
 }
 function closeChat() {
+  stopDictation();
   document.getElementById("chatSheet").hidden = true;
   document.body.style.overflow = "";
+}
+
+// ---------- Sprechen statt tippen ----------
+// Nutzt die Spracherkennung des Browsers (Web Speech API, Deutsch). Gibt es sie nicht,
+// bleibt der Knopf weg (Chat) bzw. öffnet nur die Tastatur mit ihrem eigenen Mikrofon (Foto).
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let dictation = null; // {rec, field, button}
+
+function dictationSupported() { return !!SpeechRec; }
+
+function stopDictation() {
+  if (!dictation) return;
+  const {rec, button} = dictation;
+  dictation = null;
+  if (button) { button.classList.remove("mic-on"); button.setAttribute("aria-pressed", "false"); }
+  try { rec.stop(); } catch (e) { /* schon beendet */ }
+}
+
+// Text wird an das Feld angehängt; Zwischenergebnisse erscheinen live und werden ersetzt.
+function toggleDictation(field, button, onChange) {
+  if (dictation) { const same = dictation.field === field; stopDictation(); if (same) return; }
+  if (!SpeechRec || !field) { if (field) field.focus(); return; }
+  const rec = new SpeechRec();
+  rec.lang = "de-DE";
+  rec.interimResults = true;
+  rec.continuous = true;
+  const max = parseInt(field.getAttribute("maxlength")) || 1000;
+  const before = field.value.replace(/\s+$/, "");
+  const start = before ? before + " " : "";
+  rec.onresult = e => {
+    let text = "";
+    for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+    field.value = (start + text.trim()).slice(0, max);
+    if (onChange) onChange();
+  };
+  rec.onerror = e => {
+    const blocked = e.error === "not-allowed" || e.error === "service-not-allowed";
+    if (blocked) showToast("Mikrofon nicht erlaubt – bitte in den Einstellungen freigeben oder das 🎤 der Tastatur nutzen.");
+    else if (e.error !== "no-speech" && e.error !== "aborted") showToast("Spracheingabe klappt gerade nicht – bitte das 🎤 der Tastatur nutzen.");
+  };
+  rec.onend = () => { if (dictation && dictation.rec === rec) stopDictation(); };
+  dictation = {rec, field, button};
+  button.classList.add("mic-on");
+  button.setAttribute("aria-pressed", "true");
+  try { rec.start(); } catch (e) { stopDictation(); field.focus(); }
 }
 
 function setupChat() {
@@ -4631,8 +4677,14 @@ function setupChat() {
   document.getElementById("fabChat").addEventListener("click", openChat);
   document.getElementById("chatClose").addEventListener("click", closeChat);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("chatSheet").hidden) closeChat(); });
+  const chatMic = document.getElementById("chatMic");
+  if (dictationSupported()) {
+    chatMic.hidden = false;
+    chatMic.addEventListener("click", () => toggleDictation(document.getElementById("chatIn"), chatMic));
+  }
   document.getElementById("chatForm").addEventListener("submit", e => {
     e.preventDefault();
+    stopDictation();
     const input = document.getElementById("chatIn");
     const text = input.value;
     input.value = "";
@@ -5389,7 +5441,7 @@ function renderPhotoCompose() {
     <label class="photo-label" for="photoNoteIn">Erzähl kurz, was und wie viel</label>
     <div class="photo-ta">
       <textarea id="photoNoteIn" maxlength="${PHOTO_NOTE_MAX}" rows="4" placeholder="z. B. Brot mit ca. 70 g Lammfleisch, Gurken und Mayo. Dazu ⅔ Schale Pommes.">${escapeHtml(photoNote)}</textarea>
-      <button type="button" class="photo-mic" data-photo="mic" aria-label="Diktieren: Mikrofon der Tastatur nutzen">🎤</button>
+      <button type="button" class="photo-mic" data-photo="mic" aria-label="${dictationSupported() ? "Sprechen statt tippen" : "Diktieren: Mikrofon der Tastatur nutzen"}">🎤</button>
     </div>
     <div class="photo-hint">${withPhoto ? "Freiwillig. Was du schreibst, gilt mehr als das Foto." : "Mit Mengen wird es genauer, z. B. 70 g, ⅔ Schale, 2 Stück."}</div>
     <button type="button" class="btn go" id="photoGo" data-photo="go">✨ Ausrechnen</button>
@@ -5468,6 +5520,7 @@ function photoItemFromAi(item) {
 }
 
 async function recognizePhoto(withText) {
+  stopDictation();
   const box = document.getElementById("photoResult");
   if (photoBusy) return;
   const area = document.getElementById("photoNoteIn");
@@ -5795,7 +5848,10 @@ function setupPhoto() {
       if (area) photoNote = area.value;
       pickPhoto();
     }
-    if (what === "mic") { const area = document.getElementById("photoNoteIn"); if (area) area.focus(); }
+    if (what === "mic") toggleDictation(document.getElementById("photoNoteIn"), action, () => {
+      const area = document.getElementById("photoNoteIn");
+      if (area) { photoNote = area.value; updatePhotoGo(); }
+    });
     if (what === "go") recognizePhoto(true);
     if (what === "quick") recognizePhoto(false);
     if (what === "retry") recognizePhoto(true);
@@ -6030,6 +6086,7 @@ function openSheet(id) {
   document.body.classList.add("sheet-open");
 }
 function closeSheets() {
+  stopDictation();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = true; el.style.transform = ""; el.classList.remove("dragging", "snap"); });
   document.getElementById("sheetShade").hidden = true;
