@@ -137,7 +137,7 @@ const FOOD_ROWS = [
   ["Frischkäse light", "milch", 140, 8, 6, "30;1 EL=20", "", "kaese philadelphia leicht balance streichkaese aufstrichkaese", "kaese"],
   ["Feta", "milch", 260, 14, 8, "50", "", "kaese schafskaese hirtenkaese", "kaese"],
   ["Mozzarella", "milch", 250, 18, 8, "50;1 Kugel=125", "", "kaese", "kaese"],
-  ["Butter", "milch", 750, 0, 12, "10", "", "", "butter"],
+  ["Butter", "milch", 750, 0.7, 12, "10", "", "", "butter"],
   ["Naturjoghurt 1,5 %", "milch", 47, 3.5, 3.15, "150;1 Becher=150;1 EL=15", "", "joghurt natur naturjoghurt fettarm yoghurt", "joghurt"],
   ["Griechischer Joghurt", "milch", 130, 5, 3.5, "150", "", "joghurt sahnejoghurt", "joghurt"],
   ["Fruchtjoghurt", "milch", 95, 3.5, 3.15, "1 Becher=150", "", "joghurt", "joghurt"],
@@ -312,7 +312,7 @@ const FOOD_ROWS = [
   ["Chili / Peperoni", "gemuese", 40, 2, 0.9, "1 Stück=10", "", "chilischote peperoni scharf"],
 
   // ---------------- Obst ----------------
-  ["Apfel", "obst", 52.8, 0, 0.43, "1 Stück=180", "", "aepfel"],
+  ["Apfel", "obst", 52.8, 0.3, 0.43, "1 Stück=180", "", "aepfel"],
   ["Banane", "obst", 87.5, 0.83, 0.86, "1 Stück=120", "", "bananen"],
   ["Beeren (gemischt)", "obst", 50, 1, 1.53, "100", "", "beerenmix tk waldbeeren beerenmischung gefroren tiefgekuehlt tiefkuehl frozen"],
   ["Erdbeeren", "obst", 32, 1, 1.53, "100;1 Schale=250", "", "beeren"],
@@ -577,7 +577,7 @@ const FOOD_ROWS = [
   // Meze mit Fleisch: 60 % Grillfleisch (Schwein/Hähnchen), 20 % Gemüse/Salat, 20 % Pita.
   // Werte je 100 g aus diesen Anteilen: 0,6 × (220 kcal, 25 g P, 11 kg CO₂) + 0,2 × Gemüse (60 kcal, 1,5 g P, 0,6)
   // + 0,2 × Pita (275 kcal, 9 g P, 1,3) ≈ 200 kcal, 17 g Protein, 7 kg CO₂ je kg.
-  ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze", "Meze vegetarisch"],
+  ["Meze mit Fleisch", "gericht", 200, 17, 7, "1 Portion=400;200", "GMT", "meze mezze mese metze mezedes zypern griechisch souvlaki sheftalia loukaniko grillfleisch tzatziki pita fleischmeze", "Meze vegetarisch"],
   // Meze vegetarisch nach der Speisekarte einer Taverne (Probierportion von allem, ~400 g je Person):
   // kalt: Agora-Salat, Kichererbsensalat mit Tahin, Tzatziki, Bulgur mit Roter Bete und Apfel, Tirokafteri mit Pastelaki;
   // warm: vegetarische Moussaka, Ofenkartoffeln, gefüllte Paprika, Pilze mit Kräutern, Spinat-Cannelloni; dazu etwas Halloumi.
@@ -585,7 +585,7 @@ const FOOD_ROWS = [
   ["Meze vegetarisch", "gericht", 135, 4.7, 2.1, "1 Portion=400;200", "GMENPX", "meze mezze mese metze mezedes vegetarisch veggie zypern griechisch halloumi tzatziki kichererbsen tahini bulgur rote bete gefuellte paprika pilze tirokafteri ofenkartoffeln moussaka cannelloni spinat"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 172, 6.1, 1.26, "1 Stück=320", "GX", "falafel wrap duerum vegan"],
-  ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GXT", "hamburger cheeseburger", "Veggie-Burger"],
+  ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GMXT", "hamburger cheeseburger", "Veggie-Burger"],
   ["Veggie-Burger", "gericht", 220, 10, 2.3, "1 Stück=220", "GSX", "vegetarisch vegan burger"],
   // Imbiss vom Weihnachtsmarkt (23.12.2026), aus den Zutaten der Liste geschätzt:
   // Pommes rot-weiß ≈ 200 g Pommes, 20 g Ketchup, 20 g Mayonnaise = 240 g → 740 kcal, 7,4 g Eiweiß, 340 g CO₂.
@@ -630,11 +630,11 @@ const FOOD_ROWS = [
   ["Kartoffeln mit Kräuterquark", "gericht", 70, 4.3, 1.32, "1 Portion=565;1 Teller=400", "M", "pellkartoffeln quark"],
   ["Kartoffelpuffer", "gericht", 200, 3, 1, "1 Stück=60", "GE", "reibekuchen roesti"],
   ["Lachs mit Kartoffeln und Gemüse", "gericht", 120, 8.5, 1.8, "1 Teller=400", "F", "fisch"],
-  ["Sushi (gemischt)", "gericht", 150, 6, 2.2, "1 Portion=240;1 Stück=30", "FS", "fisch reis maki nigiri", "Sushi vegetarisch"],
+  ["Sushi (gemischt)", "gericht", 150, 6, 2.2, "1 Portion=240;1 Stück=30", "GFS", "fisch reis maki nigiri", "Sushi vegetarisch"],
   ["Sushi vegetarisch", "gericht", 104, 2.6, 1.42, "1 Portion=365;1 Stück=30", "GS", "gurke avocado maki vegan"],
   ["Bowl mit Tofu, Reis und Gemüse", "gericht", 130, 6, 1.6, "1 Schale=400", "SX", "buddha bowl vegan"],
-  ["Bowl mit Lachs (Poké)", "gericht", 150, 8, 2.2, "1 Schale=400", "FSX", "poke fisch reis", "Bowl mit Tofu, Reis und Gemüse"],
-  ["Wrap mit Hähnchen", "gericht", 200, 11, 3.5, "1 Stück=250", "GT", "huhn chicken"],
+  ["Bowl mit Lachs (Poké)", "gericht", 150, 8, 2.2, "1 Schale=400", "GFSX", "poke fisch reis", "Bowl mit Tofu, Reis und Gemüse"],
+  ["Wrap mit Hähnchen", "gericht", 200, 11, 3.5, "1 Stück=250", "GMT", "huhn chicken"],
   ["Wrap mit Gemüse und Hummus", "gericht", 107, 3.2, 0.81, "1 Stück=285", "GX", "vegan"],
   ["Caesar Salad mit Hähnchen", "gericht", 150, 10, 3.5, "1 Portion=300", "GMEFT", "salat huhn"],
   ["Griechischer Salat (mit Feta)", "gericht", 110, 4, 2.4, "1 Portion=300", "M", "bauernsalat"],
@@ -841,17 +841,17 @@ const DISH_ALIASES = [
 const CO2_INFO_MIN = 5;
 const CO2_REASONS = [
   [/garnele|shrimp|krabbe|scampi|prawn/, "Für Zuchtteiche in Asien und Südamerika wurden viele Mangrovenwälder gerodet. Mangroven speichern besonders viel Kohlenstoff im Boden."],
+  [/kollagen|collagen/, "Kollagen wird aus Haut und Knochen von Rindern, Schweinen oder Fischen gewonnen und trägt den Fußabdruck der Tierhaltung mit."],
+  [/haehn|huhn|huehn|pute|\bente\b|chicken|gefluegel|nugget/, "Hühner und Puten fressen viel Soja und Getreide. Für Futter-Soja werden in Südamerika Wälder und Savannen gerodet."],
   [/ueberraschung/, "Knapp die Hälfte ist Milchschokolade – für Kakaoplantagen wird oft Regenwald gerodet. Dazu kommen Milchpulver (Futterflächen für Kühe) und Palmfett, für dessen Plantagen ebenfalls Regenwald weicht."],
   [/proteinriegel/, "Proteinriegel enthalten meist Milcheiweiß und Schokolade – beides braucht viel Fläche: Futter für Kühe und Kakaoplantagen, für die oft Regenwald weicht."],
   [/handgemacht/, "Handgemachte Schokolade aus guter Herkunft: Der Kakao kommt öfter von Plantagen ohne frische Rodung. Etwas CO₂ bleibt, weil Kakao in den Tropen wächst."],
   [/schoko|kakao|praline|rocher|dominostein|brownie|nougat/, "Kakao wächst in den Tropen. Für neue Kakaoplantagen wird oft Regenwald abgeholzt, vor allem in Westafrika."],
   [/lamm|schaf(?!s?kaese)/, "Schafe und Lämmer brauchen viel Weidefläche und stoßen beim Verdauen Methan aus, ein starkes Treibhausgas."],
   [/rind|beef|steak|roastbeef|kalb|chili con carne|gulasch|bolognese|frikadelle|hackfleisch|burger/, "Rinder brauchen sehr viel Fläche für Weiden und Futter – dafür wird oft Wald gerodet, z. B. Regenwald in Südamerika. Außerdem stoßen sie beim Verdauen Methan aus, ein starkes Treibhausgas."],
-  [/kaese|butter|sahne|smetana|schmand|creme|mascarpone|ricotta|halloumi|feta|mozzarella|parmesan|camembert|brie|whey|molke/, "Für Käse, Butter und Sahne braucht man viel Milch (für 1 kg Käse etwa 10 Liter, für 1 kg Butter über 20 Liter). Kühe brauchen Weiden und Futterflächen und stoßen Methan aus."],
   [/schwein|salami|schinken|wurst|bacon|speck|leberkaese|lyoner|schnitzel/, "Schweine fressen viel Getreide und Soja. Für das Futter braucht es große Ackerflächen, und für Soja wird in Südamerika oft Wald gerodet."],
-  [/haehn|huhn|huehn|pute|ente|chicken|gefluegel|nugget/, "Hühner und Puten fressen viel Soja und Getreide. Für Futter-Soja werden in Südamerika Wälder und Savannen gerodet."],
-  [/kollagen|collagen/, "Kollagen wird aus Haut und Knochen von Rindern, Schweinen oder Fischen gewonnen und trägt den Fußabdruck der Tierhaltung mit."],
-  [/olivenoel/, "Für 1 Liter Olivenöl braucht man rund 5 kg Oliven, die Haine brauchen viel Fläche, Wasser und Dünger. Pro Löffel ist es aber nur wenig."],
+  [/kaese|butter|sahne|smetana|schmand|creme|mascarpone|ricotta|halloumi|feta|mozzarella|parmesan|camembert|brie|whey|molke/, "Für Käse, Butter und Sahne braucht man viel Milch (für 1 kg Käse etwa 10 Liter, für 1 kg Butter über 20 Liter). Kühe brauchen Weiden und Futterflächen und stoßen Methan aus."],
+  [/olivenoel|knoblauchoel/, "Für 1 Liter Olivenöl braucht man rund 5 kg Oliven, die Haine brauchen viel Fläche, Wasser und Dünger. Pro Löffel ist es aber nur wenig."],
   [/fleisch|grill|souvlaki|doener|kebab/, "Fleisch braucht viel Futter und damit viel Ackerfläche – dafür werden weltweit Wälder gerodet."]
 ];
 

@@ -486,7 +486,7 @@ const RECIPES = {
     tipp: "Morgens nach Wunsch mit frischem Obst oder einem Schluck Mandeldrink lockern."
   },
   "Overnight Oats mit Himbeeren, Banane und Mandeln": {
-    portionen: 2, zeit: "10 Min.", kalt: true,
+    portionen: 2, zeit: "10 Min. + über Nacht", kalt: true,
     zutaten: [
       ["Haferflocken", 100, "Haferflocken (kernig)"], ["Banane", 120, "1 Banane"], ["Mandeldrink", 100, "100 ml Mandeldrink (ungesüßt) oder Haferdrink"],
       ["Griechischer Joghurt", 250, "250 g griechischer Joghurt"], ["Zimt", 2, "1 TL Zimt"], ["Honig", 10, "2 TL Honig oder Ahornsirup"],
@@ -713,18 +713,18 @@ const RECIPES = {
     tipp: "Dazu passen Buchweizen, Bulgur oder Reis."
   },
   "Warmer Quinoa-Brei mit Apfel, Walnuss und Zimt": {
-    portionen: 2, zeit: "10 Min.", kalt: false,
+    portionen: 2, zeit: "20 Min.", kalt: false,
     zutaten: [
       ["Quinoa (trocken)", 80, "Quinoa (oder Reste vom Vortag)"], ["Apfel", 300, "2 Äpfel"], ["Walnüsse", 30, "1 Handvoll Walnüsse"],
       ["Griechischer Joghurt", 150, "150 g griechischer Joghurt"], ["Chia-Samen", 10, "1 EL Chiasamen"], ["Zimt", 2, "1 TL Zimt"],
       ["Honig", 10, "2 TL Honig"]
     ],
     schritte: [
-      "Gekochte Quinoa mit einem Schluck Wasser im Topf erwärmen.",
+      "Quinoa waschen und in der doppelten Menge Wasser 15 Minuten köcheln. Gekochte Quinoa vom Vortag nur mit einem Schluck Wasser erwärmen.",
       "Äpfel würfeln oder raspeln, Walnüsse hacken, beides mit dem Zimt unterrühren.",
       "Joghurt mit Chia und Honig verrühren und daraufgeben."
     ],
-    tipp: "Am besten schmeckt es mit Quinoa vom Vortag – einfach mehr kochen."
+    tipp: "Mit Quinoa vom Vortag geht es in 10 Minuten – einfach mehr kochen."
   },
   "Vollkornpasta mit Tintenfisch und Garnelen": {
     portionen: 2, zeit: "25 Min.", kalt: false,
@@ -1003,13 +1003,14 @@ const RECIPES = {
     ]
   },
   "Quinoa-Kichererbsen-Salat mit Koriander": {
-    portionen: 2, zeit: "15 Min.", kalt: true,
+    portionen: 2, zeit: "25 Min.", kalt: true,
     zutaten: [
       ["Quinoa (trocken)", 80, "Quinoa"], ["Kichererbsen, gekocht", 180, "180 g Kichererbsen (Dose)"], ["Paprika", 300, "2 Paprika"],
       ["Kräuter, frisch", 15, "½ Bund Koriander"], ["Knoblauch", 3, "½ Zehe"], ["Olivenöl", 10, "2 TL Sesam- oder Olivenöl"],
       ["Zitronensaft", 10, "2 TL Zitronensaft"], ["Gewürze, getrocknet", 2, "⅓ TL Kreuzkümmel, Salz, Pfeffer"]
     ],
     schritte: [
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln, abkühlen lassen.",
       "Knoblauch zerdrücken, mit gehacktem Koriander, Kreuzkümmel, Zitronensaft und Öl verrühren.",
       "Paprika würfeln, Kichererbsen abspülen.",
       "Mit der Quinoa mischen und mit dem Dressing anmachen."
@@ -1052,6 +1053,7 @@ const RECIPES = {
       ["Gewürze, getrocknet", 2, "Salz, Pfeffer"]
     ],
     schritte: [
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln.",
       "Hähnchen saftig garen: fest in Alufolie wickeln, in einem Topf mit Wasser aufkochen, Herd ausschalten und im Wasser abkühlen lassen.",
       "Hähnchen, Walnüsse und Koriander hacken, Tomaten grob schneiden, Kichererbsen abspülen.",
       "Alles mit der Quinoa mischen, mit Öl, Salz und Pfeffer anmachen."
@@ -1085,12 +1087,13 @@ const RECIPES = {
     ]
   },
   "Quinoa-Taboulé mit Minze": {
-    portionen: 2, zeit: "15 Min.", kalt: true,
+    portionen: 2, zeit: "25 Min.", kalt: true,
     zutaten: [
       ["Quinoa (trocken)", 60, "Quinoa"], ["Tomaten", 300, "3 Tomaten"], ["Gurke", 300, "2 kleine Gurken"], ["Zitronensaft", 15, "1 EL Zitronensaft"],
       ["Kräuter, frisch", 30, "je 1 Bund Minze und Petersilie"], ["Olivenöl", 10, "2 TL Sesam- oder Olivenöl"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
     ],
     schritte: [
+      "Quinoa waschen und in der doppelten Menge Salzwasser 15 Minuten köcheln, abkühlen lassen.",
       "Tomaten und Gurken in kleine Würfel schneiden, Kräuter fein hacken.",
       "Mit der Quinoa mischen, salzen, pfeffern.",
       "Mit Zitronensaft und Öl anmachen."
@@ -1098,7 +1101,7 @@ const RECIPES = {
     tipp: "Als Beilage zu Fisch, Hähnchen oder Falafel."
   },
   "Erdbeer-Galette mit Ricotta": {
-    portionen: 4, zeit: "40 Min.", kalt: false,
+    portionen: 4, zeit: "40 Min. + über Nacht", kalt: false,
     zutaten: [
       ["Weizenvollkornmehl", 200, "200 g Vollkornmehl"], ["Rapsöl", 50, "50 ml Öl"], ["Backpulver", 2, "½ TL Backpulver"],
       ["Erdbeeren", 120, "6–8 Erdbeeren"], ["Ricotta", 60, "3 EL Ricotta"], ["Honig", 20, "1 EL Honig oder Ahornsirup"],
