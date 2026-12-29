@@ -1191,7 +1191,7 @@ function weeklyTotals() {
 const FOOD_EMOJI = [
   // Zuerst die genauen Fälle, damit z. B. „Cappuccino mit Hafermilch“ nicht als Müsli oder „Schwein“ nicht als Wein gilt.
   [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/bratling/, "🧆"], [/^(?!quark).*auflauf|ragout/, "🥘"], [/porridge|quinoa-brei|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
-  [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
+  [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze|gyros-(pita|teller)/, "🥙"],
   [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
   [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks|florentin/, "🍪"],
   [/kaesekuchen|obstkuchen|apfelkuchen|ruehrkuchen|streuselkuchen|bienenstich/, "🍰"],
