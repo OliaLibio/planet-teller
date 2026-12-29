@@ -423,8 +423,8 @@
   .mehr-list .mi { font-size: 24px; width: 32px; text-align: center; }
   .mehr-list strong { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
   .mehr-list small { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
-  .mehr-list > button::after, .mehr-info summary::after { content: '›'; margin-left: auto; font-size: 22px; color: var(--ink-faint); }
-  .mehr-info[open] summary::after { content: '⌄'; }
+  .mehr-list > button:active, .mehr-info summary:active, .grp .row:active, .grp > .row-more > summary.row:active { background: #eef5f1; }
+  .mehr-info[open] { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(20,60,50,.08); }
   .mehr-info p { margin: 4px 12px 10px 58px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
   .lead-info { margin-left: 8px; vertical-align: 4px; }
   .section .lead.folded { display: none; }
@@ -931,13 +931,12 @@
   .grp .row, .grp > .row-more > summary.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; padding: 6px 0; border-top: 1px solid #eef3f1; font-size: 15px; color: var(--ink); cursor: pointer; }
   .grp > :first-child.row, .grp > .row-more:first-child > summary.row { border-top: 0; }
   .grp .row > span { display: inline-flex; align-items: center; gap: 4px; color: #4b6660; text-align: right; min-width: 0; }
-  .grp .row > span::after { content: "›"; font-size: 20px; color: #9bb5ad; margin-left: 4px; line-height: 1; }
   .grp .row input { width: 64px; border: none; background: none; text-align: right; font: 600 15px 'Inter', sans-serif; color: var(--ink); padding: 4px 0; -moz-appearance: textfield; }
   .grp .row input::-webkit-inner-spin-button, .grp .row input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .grp .row select { -webkit-appearance: none; appearance: none; border: none; background: none; text-align: right; text-align-last: right; font: 400 15px 'Inter', sans-serif; color: #4b6660; padding: 4px 0; max-width: 190px; cursor: pointer; }
   .row-more > summary { list-style: none; }
   .row-more > summary::-webkit-details-marker { display: none; }
-  .row-more[open] > summary.row > span::after { transform: rotate(90deg); }
+  .row-more[open] > summary.row > span { color: var(--leaf); font-weight: 600; }
   .row-more > .chip-row, .row-more > textarea, .row-more > .note-parsed, .row-more > .grp-note { margin: 4px 0 12px; }
   .row-more textarea { width: 100%; min-height: 84px; border: 1px solid #d3e3de; border-radius: 12px; padding: 10px 12px; font: 400 14px 'Inter', sans-serif; resize: vertical; }
   #avoidSummary, #noteSummary { max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block !important; }
@@ -1306,7 +1305,7 @@
       </select></span></label>
     </div>
     <button type="button" class="mv-card" id="meidenCard">
-      <span class="mv-card-h">🍽️ Was ich meide &amp; mag <span aria-hidden="true">›</span></span>
+      <span class="mv-card-h">🍽️ Was ich meide &amp; mag</span>
       <span class="mv-chips" id="meidenPills"></span>
     </button>
     <p class="grp-note">Gilt für alle Rezepte, Vorschläge, die Liste und die KI.</p>
@@ -1468,7 +1467,7 @@
 
 <script src="./foods.js?v=61"></script>
 <script src="./recipes.js?v=23"></script>
-<script src="./app.js?v=84"></script>
+<script src="./app.js?v=85"></script>
 <script src="./sync.js?v=14"></script>
 </body>
 </html>

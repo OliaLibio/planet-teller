@@ -2429,10 +2429,10 @@ function meidenAuswahlHtml(items) {
     <div class="mv-results" id="mvResults">${meidenSearchHtml(items)}</div>
     <div class="mv-start"><div><b>🌿 FODMAP-Start</b><p>Markiert die typischen Gruppen. Danach stellst du jede nach deiner FODMAP-App ein – auch mit Menge.</p></div><button type="button" class="link-btn" data-mv-fodmap>Starten</button></div>
     <div class="mv-grid">${AVOID_CATALOG.filter(f => !f.hidden).map(f => meidenTileHtml(f, items)).join("")}</div>
-    <button type="button" class="mv-link" data-mv-view="detail:huelsen">🫘 <span><b>Hülsenfrüchte:</b> ${legumes} Sorten · mit Mengen einstellen</span> ›</button>
+    <button type="button" class="mv-link" data-mv-view="detail:huelsen">🫘 <span><b>Hülsenfrüchte:</b> ${legumes} Sorten · mit Mengen einstellen</span></button>
     <div id="mvOwn">${meidenOwnHtml(items)}</div>
     <p class="mv-foot">Noch einmal antippen hebt es auf.</p>
-    <button type="button" class="mv-link green" data-mv-view="essen">✅ <span><b>Was ich essen kann</b> · und Fleisch reduzieren</span> ›</button>
+    <button type="button" class="mv-link green" data-mv-view="essen">✅ <span><b>Was ich essen kann</b> · und Fleisch reduzieren</span></button>
     <button type="button" class="btn mv-done" data-mv-close>Fertig</button>`;
 }
 
