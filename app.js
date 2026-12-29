@@ -633,7 +633,7 @@ function scaleFood(food, grams) {
 
 function formatFoodValues(food, grams) {
   const scaled = scaleFood(food, grams);
-  return `${Math.round(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${gCO2(scaled.c)} g CO₂`;
+  return `${gCO2(scaled.k)} kcal · ${dec1(scaled.p)} g Protein · ${food.co2est ? "≈ " : ""}${gCO2(scaled.c)} g CO₂`;
 }
 
 // ---------- Korrigierte Gerichte: alte Einträge nachrechnen ----------
@@ -641,6 +641,8 @@ function formatFoodValues(food, grams) {
 // Ein Eintrag, der noch genau diese alten Werte trägt, kam aus der Liste und wurde nicht von Hand geändert –
 // er bekommt beim Laden die heutigen Werte. Von Hand geänderte Einträge bleiben, wie sie sind.
 const OLD_FOOD_VALUES = {
+  "Apfel": [52.8, 0, 0.43],
+  "Butter": [750, 0, 12],
   "Linsen-Kotelett (rote Linsen)": [155, 7.7, 0.6],
   "Spaghetti mit Linsen-Bolognese": [130, 6, 0.9],
   "Spaghetti mit Tomatensauce": [130, 4.5, 0.9],
@@ -853,7 +855,10 @@ async function loadProfile() {
   if (stored.kpStand !== 2) { merged.kochPortionen = 2; merged.kpStand = 2; }
   return merged;
 }
-async function saveProfile(p) { writeStoredValue(PROFILE_KEY, JSON.stringify(p)); }
+async function saveProfile(p) {
+  writeStoredValue(PROFILE_KEY, JSON.stringify(p));
+  avoidFoodCache = new WeakMap(); // Tausch-Vorschläge hängen auch von Allergien und Ernährungsweise ab
+}
 async function loadPrefs() {
   const stored = readJson(PREFS_KEY, null);
   return Array.isArray(stored) ? stored : [...DEFAULT_PREFS];
@@ -1067,6 +1072,14 @@ function dryFactor(name) {
   return /\(trocken\)/.test(String(name)) ? 2.5 : 1;
 }
 
+// Zutaten eines Gerichts (eigenes Gericht oder Rezept aus der Liste): [{name, grams}], sonst leer
+function dishIngredients(food) {
+  if (!food || food.group !== "gericht") return [];
+  if (Array.isArray(food.zutaten) && food.zutaten.length) return food.zutaten.map(z => ({name: z.n, grams: num(z.g)}));
+  const recipe = typeof RECIPES !== "undefined" ? RECIPES[food.n] : null;
+  return recipe ? recipe.zutaten.map(z => ({name: z[0], grams: num(z[1])})) : [];
+}
+
 function dishGroupShares(food) {
   if (!food || food.group !== "gericht") return null;
   if (food.anteile) return food.anteile;
@@ -1122,7 +1135,7 @@ function entryGroupGrams(e) {
   // Frei eingetragene Mahlzeiten landen oft bei „sonst“ – ab einer Mahlzeiten-Menge wie ein Gericht behandeln
   const savory = e.group === "suess" && savoryBatterName(normalizeSearchText(e.n)); // früher als Süßes gespeichert
   const meal = savory || e.group === "gericht" || (e.group === "sonst" && e.grams >= MEAL_MIN_GRAMS);
-  if (!meal) return {[e.group]: e.grams * edibleShare(e.n)};
+  if (!meal) return {[e.group]: e.grams * edibleShare(e.n) * dryFactor(e.n)};
   const similar = similarDishShares(e.n) || nameGroupShares(e.n);
   if (!similar) return {gericht: e.grams};
   return sharesToGrams(similar, e.grams);
@@ -1177,7 +1190,7 @@ function weeklyTotals() {
 // ---------- Bildchen für Lebensmittel ----------
 const FOOD_EMOJI = [
   // Zuerst die genauen Fälle, damit z. B. „Cappuccino mit Hafermilch“ nicht als Müsli oder „Schwein“ nicht als Wein gilt.
-  [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/porridge|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
+  [/kaffee|cappuccino|espresso|latte macchiato/, "☕"], [/crumble/, "🥧"], [/bratling/, "🧆"], [/^(?!quark).*auflauf|ragout/, "🥘"], [/porridge|quinoa-brei|muesli|granola|cornflakes|overnight oats|haferflocken/, "🥣"],
   [/hafermilch|haferdrink|reisdrink/, "🥛"], [/pelmeni|wareniki|vareniki|varenyky|pierogi|maultasch|tortellini|ravioli/, "🥟"], [/meze/, "🥙"],
   [/veganes hack|sojaschnetzel/, "🫘"], [/currywurst|bratwurst|wuerstchen/, "🌭"], [/brezel|salzstange/, "🥨"],
   [/donut|berliner|krapfen/, "🍩"], [/lebkuchen|spekulatius|zimtstern|kipferl|keks|florentin/, "🍪"],
@@ -1187,7 +1200,7 @@ const FOOD_EMOJI = [
   [/leberkaes/, "🥩"], [/bacon/, "🥓"], [/whey|proteinpulver/, "🥤"], [/peperoni/, "🌶️"], [/ingwer/, "🫚"],
   [/^oliven/, "🫒"], [/mayo/, "🫙"], [/margarine/, "🧈"], [/sirup/, "🍯"],
   [/granatapfel/, "🧃"], [/pfirsich|nektarine|aprikose/, "🍑"], [/kirsche/, "🍒"], [/melone/, "🍉"],
-  [/tintenfisch|kalmar/, "🦑"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
+  [/tintenfisch|kalmar/, "🦑"], [/^lachs (mit|auf|in)/, "🐟"], [/syrniki|pfannkuchen/, "🥞"], [/quiche|galette|crumble/, "🥧"], [/lobio/, "🫘"], [/plov/, "🍚"],
   [/baellchen|frikadell/, "🧆"], [/croissant/, "🥐"],
   [/hafer|muesli|porridge|cornflakes|granola/, "🥣"], [/salat|taboul|bowl/, "🥗"], [/suppe|eintopf|chili/, "🍲"],
   [/curry|dal\b|masala/, "🍛"], [/pasta|spaghetti|nudel|lasagne|pesto|bolognese/, "🍝"], [/sushi|poke/, "🍣"],
@@ -1195,7 +1208,7 @@ const FOOD_EMOJI = [
   [/reis|risotto/, "🍚"], [/pommes|fritten/, "🍟"], [/kartoffel|puffer/, "🥔"], [/baguette/, "🥖"], [/brot|broetchen|toast|sandwich/, "🍞"],
   [/kaffee|cappuccino|espresso|latte/, "☕"], [/\btee\b/, "🍵"], [/bier/, "🍺"], [/sekt|prosecco/, "🥂"], [/^(?!.*schwein).*wein/, "🍷"],
   [/banane/, "🍌"], [/apfel/, "🍎"], [/birne/, "🍐"], [/erdbeer/, "🍓"], [/beere|himbeer|heidelbeer/, "🫐"], [/orange|mandarine|clementine/, "🍊"],
-  [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/mango|ananas/, "🥭"], [/tomate|passata/, "🍅"], [/gurke|zucchini/, "🥒"],
+  [/traube/, "🍇"], [/zitrone/, "🍋"], [/kiwi/, "🥝"], [/ananas/, "🍍"], [/mango(?!ld)/, "🥭"], [/tomate|passata/, "🍅"], [/gurke|zucchini/, "🥒"],
   [/karotte|moehre/, "🥕"], [/brokkoli|kohl/, "🥦"], [/paprika/, "🫑"], [/spinat|rucola|mangold/, "🥬"], [/pilz|champignon/, "🍄"],
   [/zwiebel|knoblauch/, "🧅"], [/mais/, "🌽"], [/aubergine|ratatouille/, "🍆"], [/kuerbis/, "🎃"], [/avocado/, "🥑"],
   [/garnele|shrimp|olivier/, "🍤"], [/lachs|fisch|forelle|hering|thun|seelachs|makrele|sardine/, "🐟"],
@@ -1209,8 +1222,28 @@ const FOOD_EMOJI = [
 const GROUP_EMOJI = {gemuese: "🥦", obst: "🍎", huelsen: "🫘", getreide: "🌾", milch: "🧀", ei: "🥚", fleisch: "🥩", fisch: "🐟",
   nuesse: "🥜", gericht: "🍲", getraenk: "🥤", suess: "🍫", sonst: "🍽️"};
 const HIMBEERE_SVG = '<svg class="em-svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="19" r="6.6" fill="#a8103c"/><circle cx="21.3" cy="18.2" r="5.6" fill="#e2275f"/><circle cx="19.7" cy="16.5" r="1.7" fill="#ffc2d3"/><circle cx="32" cy="19" r="6.6" fill="#a8103c"/><circle cx="31.3" cy="18.2" r="5.6" fill="#e2275f"/><circle cx="29.7" cy="16.5" r="1.7" fill="#ffc2d3"/><circle cx="42" cy="19" r="6.6" fill="#a8103c"/><circle cx="41.3" cy="18.2" r="5.6" fill="#e2275f"/><circle cx="39.7" cy="16.5" r="1.7" fill="#ffc2d3"/><circle cx="17" cy="27" r="6.6" fill="#a8103c"/><circle cx="16.3" cy="26.2" r="5.6" fill="#e2275f"/><circle cx="14.7" cy="24.5" r="1.7" fill="#ffc2d3"/><circle cx="27" cy="27" r="6.6" fill="#a8103c"/><circle cx="26.3" cy="26.2" r="5.6" fill="#e2275f"/><circle cx="24.7" cy="24.5" r="1.7" fill="#ffc2d3"/><circle cx="37" cy="27" r="6.6" fill="#a8103c"/><circle cx="36.3" cy="26.2" r="5.6" fill="#e2275f"/><circle cx="34.7" cy="24.5" r="1.7" fill="#ffc2d3"/><circle cx="47" cy="27" r="6.6" fill="#a8103c"/><circle cx="46.3" cy="26.2" r="5.6" fill="#e2275f"/><circle cx="44.7" cy="24.5" r="1.7" fill="#ffc2d3"/><circle cx="14" cy="35" r="6.6" fill="#a8103c"/><circle cx="13.3" cy="34.2" r="5.6" fill="#e2275f"/><circle cx="11.7" cy="32.5" r="1.7" fill="#ffc2d3"/><circle cx="24" cy="35" r="6.6" fill="#a8103c"/><circle cx="23.3" cy="34.2" r="5.6" fill="#e2275f"/><circle cx="21.7" cy="32.5" r="1.7" fill="#ffc2d3"/><circle cx="34" cy="35" r="6.6" fill="#a8103c"/><circle cx="33.3" cy="34.2" r="5.6" fill="#e2275f"/><circle cx="31.7" cy="32.5" r="1.7" fill="#ffc2d3"/><circle cx="44" cy="35" r="6.6" fill="#a8103c"/><circle cx="43.3" cy="34.2" r="5.6" fill="#e2275f"/><circle cx="41.7" cy="32.5" r="1.7" fill="#ffc2d3"/><circle cx="50" cy="35" r="6.6" fill="#a8103c"/><circle cx="49.3" cy="34.2" r="5.6" fill="#e2275f"/><circle cx="47.7" cy="32.5" r="1.7" fill="#ffc2d3"/><circle cx="18" cy="43" r="6.6" fill="#a8103c"/><circle cx="17.3" cy="42.2" r="5.6" fill="#e2275f"/><circle cx="15.7" cy="40.5" r="1.7" fill="#ffc2d3"/><circle cx="28" cy="43" r="6.6" fill="#a8103c"/><circle cx="27.3" cy="42.2" r="5.6" fill="#e2275f"/><circle cx="25.7" cy="40.5" r="1.7" fill="#ffc2d3"/><circle cx="38" cy="43" r="6.6" fill="#a8103c"/><circle cx="37.3" cy="42.2" r="5.6" fill="#e2275f"/><circle cx="35.7" cy="40.5" r="1.7" fill="#ffc2d3"/><circle cx="47" cy="43" r="6.6" fill="#a8103c"/><circle cx="46.3" cy="42.2" r="5.6" fill="#e2275f"/><circle cx="44.7" cy="40.5" r="1.7" fill="#ffc2d3"/><circle cx="23" cy="51" r="6.6" fill="#a8103c"/><circle cx="22.3" cy="50.2" r="5.6" fill="#e2275f"/><circle cx="20.7" cy="48.5" r="1.7" fill="#ffc2d3"/><circle cx="33" cy="51" r="6.6" fill="#a8103c"/><circle cx="32.3" cy="50.2" r="5.6" fill="#e2275f"/><circle cx="30.7" cy="48.5" r="1.7" fill="#ffc2d3"/><circle cx="42" cy="51" r="6.6" fill="#a8103c"/><circle cx="41.3" cy="50.2" r="5.6" fill="#e2275f"/><circle cx="39.7" cy="48.5" r="1.7" fill="#ffc2d3"/><circle cx="32" cy="57" r="6.6" fill="#a8103c"/><circle cx="31.3" cy="56.2" r="5.6" fill="#e2275f"/><circle cx="29.7" cy="54.5" r="1.7" fill="#ffc2d3"/><path d="M32 15 C26 15 19 17 13 14 C19 11 25 10 30 12 Z" fill="#3a9b40"/><path d="M32 15 C38 15 45 17 51 14 C45 11 39 10 34 12 Z" fill="#3a9b40"/><path d="M32 14 C29 10 25 7 22 5 C27 5 31 8 32 11 C33 8 37 5 42 5 C39 7 35 10 32 14 Z" fill="#4fbf55"/><path d="M31 12 L32 2 L33 12 Z" fill="#2e7d32"/></svg>';
+// Auch für Rote Bete, Radieschen, Spargel, Pflaumen und Datteln gibt es kein (überall lesbares) Emoji
+const emSvg = inner => `<svg class="em-svg" viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
+const ROTE_BETE_SVG = emSvg('<path d="M30 24 C27 14 20 8 13 7 C15 16 21 22 30 26 Z" fill="#4c9a3f"/><path d="M34 24 C37 14 44 8 51 7 C49 16 43 22 34 26 Z" fill="#4c9a3f"/><path d="M32 25 C29 16 29 9 32 3 C35 9 35 16 32 25 Z" fill="#62b552"/><path d="M32 22 C46 22 54 30 52 40 C50 50 38 54 33 62 L31 62 C26 54 14 50 12 40 C10 30 18 22 32 22 Z" fill="#8e1f4f"/><path d="M20 32 C22 28 26 27 29 27" stroke="#c4588a" stroke-width="3.5" stroke-linecap="round" fill="none"/>');
+const RADIESCHEN_SVG = emSvg('<path d="M30 26 C26 16 18 11 11 11 C13 20 21 26 30 28 Z" fill="#4fa84a"/><path d="M34 26 C38 16 46 11 53 11 C51 20 43 26 34 28 Z" fill="#4fa84a"/><path d="M32 27 C28 18 28 10 32 3 C36 10 36 18 32 27 Z" fill="#66bf5b"/><path d="M32 25 C44 25 50 32 49 40 C48 48 38 52 32 53 C26 52 16 48 15 40 C14 32 20 25 32 25 Z" fill="#e0315f"/><path d="M22 47 C25 51 29 52 30 54 L32 63 L34 54 C35 52 39 51 42 47 C36 50 28 50 22 47 Z" fill="#fbeef2"/><path d="M22 35 C23 31 26 30 29 30" stroke="#f79ab4" stroke-width="3.5" stroke-linecap="round" fill="none"/>');
+const SPARGEL_SVG = emSvg('<g transform="rotate(-14 32 60)"><path d="M27 60 L27 20 C27 11 30 6 32 3 C34 6 37 11 37 20 L37 60 Z" fill="#6fae4a"/><path d="M27 21 C27 11 30 6 32 3 C34 6 37 11 37 21 C34 17 30 17 27 21 Z" fill="#43803a"/><path d="M28 34 L33 29 M36 43 L31 38 M28 52 L33 47" stroke="#43803a" stroke-width="2.6" stroke-linecap="round"/></g><g transform="rotate(14 32 60)"><path d="M29 60 L29 24 C29 15 32 10 34 7 C36 10 39 15 39 24 L39 60 Z" fill="#83c25a"/><path d="M29 25 C29 15 32 10 34 7 C36 10 39 15 39 25 C36 21 32 21 29 25 Z" fill="#4f9143"/><path d="M30 38 L35 33 M38 47 L33 42" stroke="#4f9143" stroke-width="2.6" stroke-linecap="round"/></g>');
+const PFLAUME_SVG = emSvg('<path d="M33 16 C33 10 36 6 40 3" stroke="#7a5230" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M36 13 C42 6 51 6 56 10 C51 17 42 18 36 13 Z" fill="#58a84c"/><ellipse cx="31" cy="38" rx="19" ry="23" fill="#5b2f86"/><path d="M34 16 C40 27 40 48 33 61" stroke="#41205f" stroke-width="2.6" fill="none"/><path d="M18 34 C19 27 22 23 26 21" stroke="#a682cc" stroke-width="4" stroke-linecap="round" fill="none"/>');
+const DATTEL_SVG = emSvg('<g transform="rotate(38 32 32)"><ellipse cx="32" cy="34" rx="14" ry="25" fill="#7b4320"/><path d="M27 14 C23 26 23 44 28 54 M34 13 C38 26 38 43 34 55" stroke="#57290f" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M22 26 C23 21 25 18 27 16" stroke="#c08455" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M28 9 L36 9 L34 13 L30 13 Z" fill="#c9a26a"/></g>');
+// Einzelne Lebensmittel (keine Gerichte), am Anfang des Namens geprüft – vor den allgemeinen Regeln
+const FOOD_EMOJI_EXACT = [
+  [/^rote[ -]bete(?!.*saft)/, ROTE_BETE_SVG], [/^radieschen/, RADIESCHEN_SVG], [/^spargel/, SPARGEL_SVG],
+  [/^(pflaume|zwetsch)/, PFLAUME_SVG], [/^dattel/, DATTEL_SVG], [/^(rosinen|trockenobst)/, "🍇"], [/^ananas/, "🍍"],
+  [/^knoblauch/, "🧄"], [/^(rosenkohl|gruenkohl|weisskohl|rotkohl|sauerkraut|kohlrabi|pak choi|chinakohl|lauch|fenchel)/, "🥬"],
+  [/^(erbsen|gruene bohnen|zuckerschoten|edamame)/, "🫛"], [/^obstsalat/, "🍓"], [/^kapern/, "🫒"], [/^kraeuter/, "🌿"], [/^(lila )?suesskartoffel/, "🍠"],
+  [/^haselnuss-schoko|^nuss-nougat|^dominostein|^proteinriegel/, "🍫"], [/^nussecke/, "🍪"], [/^muffin/, "🧁"], [/^franzbroetchen/, "🥐"], [/^christstollen|^mohnstollen/, "🍰"],
+  [/^erdnussbutter/, "🥜"], [/^haseln|^pinienkern/, "🌰"], [/^sonnenblumenkern/, "🌻"], [/^(chia|leinsamen|sesam)/, "🌱"], [/^(tahin|mandelmus)/, "🫙"],
+  [/^seitan/, "🌾"], [/^(gnocchi|spaetzle)/, "🍝"], [/^(cola|limonade)/, "🥤"], [/^gemuesesaft/, "🧃"], [/^gemuesebruehe/, "🍲"],
+  [/^gewuerze|^salz$/, "🧂"], [/^ketchup/, "🍅"], [/^(senf|essig|sojasauce|pesto)/, "🫙"], [/^(backpulver|hefe|trockenhefe|zimt$|kollagen|kreatin)/, "🥄"], [/^nori/, "🍙"]
+];
 function foodEmoji(name, group) {
-  const t = normalizeSearchText(String(name || "").replace(/\(.*?\)/g, ""));
+  const t = normalizeSearchText(String(name || "").replace(/\(.*?\)/g, "")).trim();
+  const exact = group === "gericht" ? null : FOOD_EMOJI_EXACT.find(([re]) => re.test(t));
+  if (exact && !/ (mit|und) .*(salat|suppe|auflauf|pfanne)/.test(t)) return exact[1];
   const hit = FOOD_EMOJI.find(([re]) => re.test(t));
   // Für Himbeeren gibt es kein Emoji: eigenes Bild (Kügelchen mit grünem Kelch), so groß wie ein Emoji
   if (hit && hit[1] === "🫐" && /himbeer/.test(t) && !/heidelbeer|blaubeer/.test(t)) return HIMBEERE_SVG;
@@ -1252,7 +1285,7 @@ function render() {
         <div class="e-emoji" aria-hidden="true">${foodEmoji(e.n, e.group)}</div>
         <div class="e-main">
           <div class="e-name">${escapeHtml(e.n)}${co2InfoButton(foodForEntryName(e.n))}</div>
-          <div class="e-meta">${escapeHtml(e.u || "")} · ${Math.round(e.k)} kcal · ${dec1(e.p)} g Protein${e.m ? " · geändert" : ""}</div>
+          <div class="e-meta">${escapeHtml(e.u || "")} · ${gCO2(e.k)} kcal · ${dec1(e.p)} g Protein${e.m ? " · geändert" : ""}</div>
         </div>
         <div class="e-vals">
           ${co2PillHtml(e.c, e.grams > 0 ? e.c / e.grams : (e.c > 400 ? 6 : 1), e.est)}
@@ -1579,7 +1612,7 @@ function renderTrend() {
   const maxV = Math.max(target * 1.3, ...trendItems.map(it => it[m])) || 1;
   const y = v => top + chartH - (v / maxV) * chartH;
   const x = i => left + i * (barW + gap);
-  const fmtV = v => m === "p" ? Math.round(v) : v >= 10000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(v);
+  const fmtV = v => m === "p" ? Math.round(v) : v >= 10000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : gCO2(v);
   let bars = "";
   trendItems.forEach((it, i) => {
     const bx = x(i);
@@ -1610,7 +1643,7 @@ function renderTrend() {
   const trendLine = pts.length >= 3 ? `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="1 5" stroke-linejoin="round" stroke-linecap="round" opacity="0.6"/>` : "";
   const ty = y(target);
   const targetLine = `<line x1="0" x2="${width}" y1="${ty}" y2="${ty}" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 4"/>`;
-  const targetLabel = `<text x="${width - 4}" y="${ty - 4}" text-anchor="end" font-size="9" fill="var(--ink-soft)" stroke="#fff" stroke-width="3" paint-order="stroke">Ziel ${target}</text>`;
+  const targetLabel = `<text x="${width - 4}" y="${ty - 4}" text-anchor="end" font-size="9" fill="var(--ink-soft)" stroke="#fff" stroke-width="3" paint-order="stroke">Ziel ${gCO2(target)}</text>`;
   box.innerHTML = `<svg width="${width}" height="${top + chartH + bottomH}" viewBox="0 0 ${width} ${top + chartH + bottomH}" font-family="Inter, sans-serif">${targetLine}${trendLine}${bars}${targetLabel}</svg>`;
   box.scrollLeft = box.scrollWidth; // neueste Werte rechts sichtbar
   detail.hidden = true;
@@ -1623,7 +1656,7 @@ function showTrendDetail(i) {
   document.querySelectorAll("#trendScroll .bar-group").forEach(g => g.style.opacity = g.dataset.trendI === String(i) ? "1" : "0.45");
   const chip = m => {
     const rate = rateValue(m, it[m], it.running);
-    return `<span class="chip">${METRIC_INFO[m].label}: <b>${m === "p" ? dec1(it[m]) : Math.round(it[m])} ${METRIC_INFO[m].unit}</b> · <span class="rate-${rate}">${RATE_LABEL[rate]}</span></span>`;
+    return `<span class="chip">${METRIC_INFO[m].label}: <b>${m === "p" ? dec1(it[m]) : gCO2(it[m])} ${METRIC_INFO[m].unit}</b> · <span class="rate-${rate}">${RATE_LABEL[rate]}</span></span>`;
   };
   const sub = trendPeriod === "tag" ? (it.running ? "Heute (läuft noch)" : "") : `Ø pro Tag aus ${it.days} ${it.days === 1 ? "Tag" : "Tagen"} mit Einträgen`;
   detail.innerHTML = `<strong>${escapeHtml(it.title)}</strong>${sub ? `<br>${escapeHtml(sub)}` : ""}
@@ -1769,7 +1802,7 @@ function explainProfileCalculation(p, nextTargets) {
   note.push(`Berechnet aus ${p.weight} kg, ${p.height} cm, ${p.age} Jahren und Aktivität.`);
   note.push(`Protein: ${p.proteinFactor.toString().replace(".", ",")} g pro kg Körpergewicht.`);
   if (Object.keys(avoidState().items).length) note.push("Was du meidest, tauscht oder kürzt die App in Rezepten und Vorschlägen.");
-  note.push(`Gespeichert: ${nextTargets.kcal} kcal, ${nextTargets.prot} g Protein, ${gCO2(nextTargets.co2)} g CO₂ pro Tag.`);
+  note.push(`Gespeichert: ${gCO2(nextTargets.kcal)} kcal, ${nextTargets.prot} g Protein, ${gCO2(nextTargets.co2)} g CO₂ pro Tag.`);
   return note.join(" ");
 }
 
@@ -1823,7 +1856,7 @@ function conflictText(reasons) {
 // meiden/vorsichtig sind die alte Form (Wörter) – damit ältere App-Versionen auf dem anderen Gerät weiter funktionieren.
 // Schlüssel: Gruppe („zwiebeln“), Sorte einer Gruppe („huelsen.linsen“), einzelnes Lebensmittel („f:mango“)
 // oder ein freies Wort aus der alten Notiz („w:mango“).
-// Geprüft wird mit Mustern auf dem Namen (ä→ae usw.); bei fertigen Gerichten auch auf ihren Suchwörtern.
+// Geprüft wird mit Mustern auf dem Namen (ä→ae usw.); bei fertigen Gerichten ohne Rezept auch auf ihren Suchwörtern.
 const AVOID_CATALOG = [
   {id: "huelsen", label: "Hülsenfrüchte", emoji: "🫘", subs: [
     {id: "bohnen", label: "Bohnen", hint: "Kidney, weiße, schwarze, Mung …", re: /bohne|kidney|borlotti|cannellini|azuki/,
@@ -1845,10 +1878,10 @@ const AVOID_CATALOG = [
   {id: "knoblauch", label: "Knoblauch", emoji: "🧄", re: /knoblauch/, skip: /knoblauchoel/,
     swap: {to: "Knoblauchöl", label: "Knoblauchöl", from: "Knoblauch", short: "Knoblauchöl", factor: 1}},
   {id: "weizen", label: "Weizen", emoji: "🌾", re: /weizen|nudel|spaghetti|pasta|penne|fusilli|lasagne|couscous|bulgur|griess|pelmeni|wareniki|vareniki|maultasche/,
-    not: /buchweizen/g, flag: "G", skip: /hafer|porridge|glutenfrei|sojasauce|sojasosse|tamari/,
+    not: /buchweizen|(zucchini|glas|reis|konjak)[ -]?(nudel|spaghetti|lasagne|pasta)/g, flag: "G", skip: /hafer|porridge|glutenfrei|sojasauce|sojasosse|tamari/,
     swaps: [{when: /(pasta|nudel|spaghetti|penne|fusilli).*trocken|trocken.*(pasta|nudel)/, to: "Glutenfreie Nudeln (trocken)", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1},
             {when: /pasta|nudel|spaghetti|penne|fusilli/, to: "Glutenfreie Nudeln, gekocht", label: "glutenfreie Nudeln", from: "Nudeln", short: "glutenfreie Nudeln", factor: 1}]},
-  {id: "brot", label: "Brot", emoji: "🍞", re: /brot|broetchen|toast|baguette|ciabatta|semmel|pita|wrap|tortilla|bagel|knaecke|croissant|brezel/,
+  {id: "brot", label: "Brot", emoji: "🍞", re: /brot|broetchen|toast|baguette|ciabatta|semmel|pita|wrap|tortilla|bagel|knaecke|croissant|brezel|fladen|doener|sandwich|burger(?![ -]?patty)/,
     not: /brotaufstrich|brotzeit/g},
   {id: "milch", label: "Milch & Laktose", emoji: "🥛",
     re: /milch|joghurt|quark|sahne|frischkaese|skyr|kefir|schmand|creme fraiche|mascarpone|ricotta|huettenkaese|pudding|kakao|latte macchiato|chai latte|caffe latte|milchkaffee|cappuccino|milchreis|eiscreme|speiseeis/,
@@ -1865,14 +1898,14 @@ const AVOID_CATALOG = [
     swap: {to: "Frühlingszwiebel, nur das Grüne", label: "Frühlingszwiebel (nur Grün)", from: "Lauch", short: "Frühlingszwiebel (nur Grün)", factor: 0.5}},
   {id: "honig", label: "Honig & Sirup", emoji: "🍯", re: /honig|agave|dicksaft|sirup/, not: /honigmelone|ahornsirup|reissirup/g,
     swap: {to: "Ahornsirup", label: "Ahornsirup", from: "Honig", short: "Ahornsirup", factor: 1}},
-  {id: "nuesse", label: "Nüsse", emoji: "🥜", re: /nuss|nuesse|mandel|cashew|pistazie|pekan|macadamia/, not: /erdnuss|erdnuesse|muskatnuss|kokosnuss/g, flag: "N", skip: /erdnuss|erdnuesse/},
+  {id: "nuesse", label: "Nüsse", emoji: "🥜", re: /nuss|nuesse|mandel|cashew|pistazie|pekann|macadamia/, not: /erdnuss|erdnuesse|muskatnuss|kokosnuss/g, flag: "N", skip: /erdnuss|erdnuesse/},
   {id: "scharf", label: "Scharfes", emoji: "🌶️", re: /chili|peperoni|sriracha|harissa|jalapeno|sambal|scharf|cayenne|tabasco/},
-  {id: "beeren", label: "Beeren", emoji: "🫐", re: /beere|cranberr/, not: /weinbeere/g},
+  {id: "beeren", label: "Beeren", emoji: "🫐", re: /beere|(erd|him|heidel|blau|johannis|brom|stachel|preisel)beer|cranberr|holunder|aronia/, not: /weinbeere/g},
   {id: "kaffee", label: "Kaffee", emoji: "☕", re: /kaffee|espresso|cappuccino|latte macchiato|flat white/},
   // Ohne eigene Kachel – über die Suche oder aus der alten Notiz
   {id: "eier", label: "Eier", emoji: "🥚", hidden: true, re: /(^| )eier?( |$|,)|eiweiss|omelett|ruehrei|spiegelei/, group: "ei", flag: "E"},
   {id: "fleisch", label: "Fleisch", emoji: "🥩", hidden: true, group: "fleisch", flag: "T"},
-  {id: "fisch", label: "Fisch", emoji: "🐟", hidden: true, group: "fisch", flag: "F"},
+  {id: "fisch", label: "Fisch", emoji: "🐟", hidden: true, group: "fisch", flag: "FK"},
   {id: "alkohol", label: "Alkohol", emoji: "🍷", hidden: true, re: /wein|bier|(^| )sekt( |$|\/)|likoer|schnaps|prosecco/, not: /weinbeere|weintraube|weinessig|weinstein|schwein/g, skip: /alkoholfrei/}
 ];
 const AVOID_FAM = Object.fromEntries(AVOID_CATALOG.map(f => [f.id, f]));
@@ -1900,7 +1933,7 @@ const AVOID_MATCHERS = AVOID_CATALOG.flatMap(fam => fam.subs
 
 function avoidTextOf(food, label) {
   const parts = [];
-  if (food) parts.push(food.group === "gericht" ? (food.hay || food.nameNorm || normalizeSearchText(food.n)) : (food.nameNorm || normalizeSearchText(food.n)));
+  if (food) parts.push(food.group === "gericht" && !(typeof RECIPES !== "undefined" && RECIPES[food.n]) ? (food.hay || food.nameNorm || normalizeSearchText(food.n)) : (food.nameNorm || normalizeSearchText(food.n)));
   if (label) parts.push(normalizeSearchText(label));
   return parts.join(" ");
 }
@@ -1912,12 +1945,16 @@ function matcherHitsText(m, text, ignoreSkip) {
   return m.re.test(t);
 }
 
+function hasFlag(food, flags) {
+  return [...flags].some(f => String(food.flags || "").includes(f));
+}
+
 function matcherHitsFood(m, food, text) {
   const name = food ? (food.nameNorm || normalizeSearchText(food.n)) : text;
   if (m.skip && m.skip.test(name)) return false;
   if (food && m.group && food.group === m.group) return true;
-  if (food && m.flag && food.group !== "gericht" && String(food.flags || "").includes(m.flag)) return true;
-  if (food && m.flag && food.group === "gericht" && ["T", "F"].includes(m.flag) && String(food.flags || "").includes(m.flag)) return true;
+  // Bei Gerichten zählen nur Fleisch und Fisch sicher; Mehl, Milch, Ei und Nüsse prüft hiddenAvoidLabels
+  if (food && m.flag && (food.group !== "gericht" || /[TF]/.test(m.flag)) && hasFlag(food, m.flag)) return true;
   return matcherHitsText(m, text, true);
 }
 
@@ -2058,6 +2095,38 @@ function anyLegumeState(items) {
   return states.includes("meiden") || states.includes("wenig") ? {s: "wenig"} : null;
 }
 
+// Fertige Gerichte und Süßes aus der Liste: auch das finden, was nicht im Namen steht (Zwiebeln in der Suppe,
+// Milch im Kuchen). Mit Rezept zählt jede Zutat, sonst die Kennzeichen des Lebensmittels.
+// Kleine Mengen sind nur eine Vorsicht (🟡); passt das ganze Rezept nicht, gilt es als gemieden (🚫).
+const HIDDEN_FLAGS = [
+  {id: "weizen", flag: "G", group: "getreide", min: .15}, {id: "milch", flag: "M"},
+  {id: "nuesse", flag: "N", strong: true}, {id: "eier", flag: "E", group: "ei", min: .1}
+];
+function hiddenAvoidLabels(food, items) {
+  const out = {meiden: [], wenig: []};
+  if (!food || Array.isArray(food.zutaten) || food.src !== "liste") return out;
+  const recipe = food.group === "gericht" && typeof RECIPES !== "undefined" ? RECIPES[food.n] : null;
+  if (recipe) {
+    const unfit = recipeAdapt(recipe, food.n).unfit;
+    recipeItems(recipe).forEach(item => {
+      const hits = avoidHits(item.food);
+      hits.meiden.forEach(l => (unfit ? out.meiden : out.wenig).push(l));
+      hits.wenig.forEach(w => out.wenig.push(w.label));
+    });
+    return out;
+  }
+  if (["milch", "fleisch", "fisch", "ei"].includes(food.group)) return out;
+  const shares = (food.group === "gericht" && typeof DISH_SHARES !== "undefined" && DISH_SHARES[food.n]) || {};
+  HIDDEN_FLAGS.forEach(h => {
+    const entry = items[h.id];
+    if (!entry || !["meiden", "wenig"].includes(entry.s) || !hasFlag(food, h.flag)) return;
+    if (AVOID_FAM[h.id].skip && AVOID_FAM[h.id].skip.test(food.nameNorm)) return;
+    const strong = entry.s === "meiden" && (h.strong || (h.group && num(shares[h.group]) >= h.min));
+    out[strong ? "meiden" : "wenig"].push(AVOID_FAM[h.id].label);
+  });
+  return out;
+}
+
 // Was gilt für ein Lebensmittel? {meiden: [Namen], wenig: [{label, g}], vorsichtig: [Text], gerne: [Namen], matchers}
 let avoidFoodCache = new WeakMap();
 function avoidHits(food, label) {
@@ -2090,6 +2159,13 @@ function avoidHits(food, label) {
       if (!key.startsWith("w:")) return;
       const stem = key.slice(2);
       if (texts.some(t => t.includes(stem))) add(e, e.label || stem, {key, label: e.label || stem, re: new RegExp(stem), fam: {}});
+    });
+  }
+  if (food && !own && !label && Object.keys(items).length) {
+    const hidden = hiddenAvoidLabels(food, items);
+    out.meiden.push(...hidden.meiden);
+    [...new Set(hidden.wenig)].forEach(l => {
+      if (!out.meiden.includes(l) && !out.wenig.some(w => w.label === l)) out.wenig.push({label: l, g: null});
     });
   }
   out.meiden = [...new Set(out.meiden)];
@@ -2617,7 +2693,7 @@ function weeklySourcesHtml(groupId) {
   return `<div class="r-src">${rows.map(r => `
     <div class="r-src-row"><span class="r-src-em" aria-hidden="true">${foodEmoji(r.name, r.group)}</span>
       <span class="r-src-name">${escapeHtml(r.name)}${r.times > 1 ? ` <small>${r.times}×</small>` : ""}${r.dish ? ' <small class="r-src-dish">Anteil aus Gericht</small>' : ""}</span>
-      <b>${Math.round(r.grams)} g</b></div>`).join("")}</div>`;
+      <b>${gCO2(r.grams)} g</b></div>`).join("")}</div>`;
 }
 
 // Einträge der Woche, die (ganz oder teilweise) keiner Gruppe zugeordnet sind, z. B. „Abendessen 800 g“
@@ -2643,7 +2719,7 @@ function weeklyUnassignedHtml() {
     <p>Zählt oben noch nicht mit. Antippen und eintragen, wie viel Gemüse, Fleisch usw. dabei war.</p>
     ${list.map(({e, rest, d}) => `<button type="button" class="r-src-row" data-split-day="${dateKey(d).slice(KEY_PREFIX.length)}" data-split-id="${escapeHtml(String(e.id))}">
       <span class="r-src-em" aria-hidden="true">${foodEmoji(e.n, e.group)}</span>
-      <span class="r-src-name">${escapeHtml(baseEntryName(e.n))} <small>${day(d)}</small></span><b>${Math.round(rest)} g ›</b></button>`).join("")}
+      <span class="r-src-name">${escapeHtml(baseEntryName(e.n))} <small>${day(d)}</small></span><b>${gCO2(rest)} g</b></button>`).join("")}
   </div>`;
 }
 
@@ -2670,8 +2746,8 @@ function renderWeeklyPlan() {
       <div class="ration-card ${eaten > 0 ? "high" : ""}${weeklyOpen === g.id ? " open" : ""}" role="button" tabindex="0" data-ration="${g.id}" aria-expanded="${weeklyOpen === g.id}">
         <div class="r-top"><div class="r-name">${escapeHtml(g.label)}</div><div class="r-amount">–</div></div>
         <div class="bar"><span style="width:${eaten > 0 ? 100 : 0}%"></span></div>
-        <div class="r-note">${Math.round(eaten)} g diese Woche · passt nicht zu deiner Ernährungsweise</div>
-        <div class="r-more">${weeklyOpen === g.id ? "Weniger ▴" : "Woher? ▾"}</div>
+        <div class="r-note">${gCO2(eaten)} g diese Woche · passt nicht zu deiner Ernährungsweise</div>
+        <div class="r-more">${weeklyOpen === g.id ? "Weniger" : "Woher?"}</div>
         ${weeklyOpen === g.id ? weeklySourcesHtml(g.id) : ""}
       </div>`;
     }
@@ -2682,11 +2758,11 @@ function renderWeeklyPlan() {
       <div class="ration-card ${high ? "high" : ""}${weeklyOpen === g.id ? " open" : ""}" role="button" tabindex="0" data-ration="${g.id}" aria-expanded="${weeklyOpen === g.id}">
         <div class="r-top">
           <div class="r-name">${escapeHtml(g.label)}</div>
-          <div class="r-amount">${target} g</div>
+          <div class="r-amount">${gCO2(target)} g</div>
         </div>
         <div class="bar"><span style="width:${pct}%"></span></div>
-        <div class="r-note">${Math.round(eaten)} g diese Woche · ca. ${Math.round(target / 7)} g/Tag · ${escapeHtml(g.note)}</div>
-        <div class="r-more">${weeklyOpen === g.id ? "Weniger ▴" : "Woher? ▾"}</div>
+        <div class="r-note">${gCO2(eaten)} g diese Woche · ca. ${gCO2(target / 7)} g/Tag · ${escapeHtml(g.note)}</div>
+        <div class="r-more">${weeklyOpen === g.id ? "Weniger" : "Woher?"}</div>
         ${weeklyOpen === g.id ? weeklySourcesHtml(g.id) : ""}
       </div>`;
   }).join("");
@@ -2716,18 +2792,35 @@ function allowedIdeas(ideas) {
   });
 }
 
+// Welche „Farben“ und Quellen in einem Eintrag stecken. Bei Gerichten mit bekannten Zutaten zählen die Zutaten
+// (ab etwa 15 g pro Portion, Nüsse ab 5 g), sonst der Name.
+const SIGNAL_NOT = /kichererbse\w*|sojabohne\w*|kakaobohne\w*|(nudel|kartoffel|linsen|obst|reis|thunfisch|couscous)[ -]?salat|muskatnuss|kokosnuss|erdapfel|kokosmilch|hafermilch|sojamilch|kohlenhydrat\w*|kohlensaeure|gemuesebruehe\S*|kirschtomate|orangensaft|seitan/g;
+const SIGNALS = [
+  ["greens", /spinat|brokkoli|salat|zucchini|gurke|kohl|rucola|mangold|erbsen|gruene bohne|zuckerschote|spargel|lauch(?!zwiebel)|pak choi|fenchel|gemuese/, /knoblauch|schnittlauch|proteinpulver|gewuerzgurke|gemuese(bruehe|saft)/],
+  ["orange", /karotte|moehre|suesskartoffel|paprika|tomate|kuerbis|rote[ -]bete|gemuese/, /kuerbiskern|paprikapulver|ketchup|gemuese(bruehe|saft)/],
+  ["fruit", /apfel|banane|beere|(erd|him|heidel)beer|orange|mandarine|birne|traube|kiwi|mango(?!ld)|ananas|pfirsich|pflaume|aprikose|kirsche|melone|obst/, /saft|schorle|nektar|marmelade|wein|bananenbluete|kartoffel|kuchen|sirup/],
+  ["legumes", /linse|kicher|bohne|tofu|hummus|tempeh|falafel|sojaschnetzel|veganes hack|veggie-burger|edamame|chili (sin|con)|lobio|\bdal\b/, /gruene bohne|kaffeebohne/],
+  ["nuts", /mandel|walnuss|walnuesse|nuss|nuesse|cashew|pistazie|kerne|samen|tahin/, /drink|schoko|nougat|marzipan/],
+  ["fish", /lachs|forelle|hering|thunfisch|fisch|makrele|sardine|kabeljau/, /tintenfisch/],
+  ["dairy", /joghurt|quark|skyr|milch|kaese|feta|mozzarella|ricotta/, /soja|kokos|mandel|hafer|vegan|leberkaes|schoko/],
+  ["redMeat", /rind|steak|hackfleisch|frikadelle|lamm|gulasch|burger|bolognese|roastbeef|pulled beef|chili con carne/, /veg|veggie|soja|linse|tofu|haehn|pute|huhn/]
+];
+function signalsOfText(name) {
+  const t = normalizeSearchText(name);
+  const clean = t.replace(SIGNAL_NOT, " ");
+  return SIGNALS.filter(([id, re, not]) => re.test(["legumes", "fish", "fruit"].includes(id) ? t : clean) && !not.test(t)).map(([id]) => id);
+}
 function nutrientSignalsFor(name) {
-  const lower = foodWordsOf(name); // „Kichererbsen“ zählen als Hülsenfrüchte, nicht als grünes Gemüse
-  const signals = [];
-  if (/spinat|brokkoli|salat|zucchini|gurke|kohl|rucola|erbse|gruene bohnen/.test(lower)) signals.push("greens");
-  if (/karotte|suesskartoffel|paprika|tomate|kuerbis|rote bete/.test(lower)) signals.push("orange");
-  if (/apfel|banane|beere|orange|birne|traube|kiwi|mango|pfirsich|pflaume|kirsche|melone|obst/.test(lower)) signals.push("fruit");
-  if (/linse|kicher|bohne|tofu|hummus|tempeh|falafel|chili sin/.test(lower)) signals.push("legumes");
-  if (/mandel|walnuss|walnuesse|nuss|nuesse|cashew|pistaz|kerne|samen/.test(lower)) signals.push("nuts");
-  if (/lachs|forelle|hering|thun|fisch|makrele|sardine/.test(lower)) signals.push("fish");
-  if (/joghurt|quark|skyr|milch|kaese|feta|mozzarella/.test(lower)) signals.push("dairy");
-  if (/rind|steak|hack|lamm|burger \(rind\)|bolognese \(rind\)/.test(lower)) signals.push("redMeat");
-  return signals;
+  const food = foodForEntryName(name);
+  const parts = dishIngredients(food);
+  if (!parts.length) return signalsOfText(food ? food.n : name);
+  const recipe = food.zutaten ? null : RECIPES[food.n];
+  const portions = Math.max(1, num(food.port) || num(recipe && recipe.portionen) || 1);
+  const found = new Set();
+  parts.forEach(({name: n, grams}) => signalsOfText(n).forEach(id => {
+    if (grams / portions * dryFactor(n) >= (id === "nuts" ? 5 : 15)) found.add(id);
+  }));
+  return [...found];
 }
 
 function buildNutritionAnalysis(days) {
@@ -2770,7 +2863,7 @@ function buildNutritionAnalysis(days) {
   const avgK = totals.k / activeDays.length;
   const avgP = totals.p / activeDays.length;
   const avgC = totals.c / activeDays.length;
-  const topGroup = Object.entries(groups).sort((a, b) => b[1] - a[1])[0];
+  const topGroup = Object.entries(groups).filter(([g]) => FOOD_GROUPS.some(x => x.id === g)).sort((a, b) => b[1] - a[1])[0];
   const topFoods = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
   const topDrivers = Object.entries(co2ByName).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const distinct = Object.keys(names).length;
@@ -2778,7 +2871,7 @@ function buildNutritionAnalysis(days) {
 
   cards.push({
     title: "Dein Muster",
-    text: `In ${activeDays.length} gespeicherten Tagen liegst du im Schnitt bei ${Math.round(avgK)} kcal, ${Math.round(avgP)} g Protein und ${gCO2(avgC)} g CO₂ pro Tag. Am stärksten vertreten ist ${groupLabel(topGroup ? topGroup[0] : "gemuese")}; insgesamt waren es ${distinct} verschiedene Lebensmittel.`,
+    text: `In ${activeDays.length} gespeicherten Tagen liegst du im Schnitt bei ${gCO2(avgK)} kcal, ${Math.round(avgP)} g Protein und ${gCO2(avgC)} g CO₂ pro Tag. Am stärksten vertreten ist ${groupLabel(topGroup ? topGroup[0] : "gemuese")}; insgesamt waren es ${distinct} verschiedene Lebensmittel.`,
     ideas: topFoods.length ? topFoods : ["mehr Tage sammeln"],
     tone: avgC <= targets.co2 && avgP >= targets.prot * 0.8 ? "good" : ""
   });
@@ -2824,7 +2917,7 @@ function buildNutritionAnalysis(days) {
       .filter(Boolean);
     cards.push({
       title: "CO₂-Treiber austauschen",
-      text: `Am meisten CO₂ kam in diesem Zeitraum von: ${topDrivers.map(([name, c]) => `${name} (${Math.round(c)} g)`).join(", ")}. Du musst nichts streichen — kleine Austauschschritte reichen.`,
+      text: `Am meisten CO₂ kam in diesem Zeitraum von: ${topDrivers.map(([name, c]) => `${name} (${gCO2(c)} g)`).join(", ")}. Du musst nichts streichen — kleine Austauschschritte reichen.`,
       ideas: swapIdeas.length ? swapIdeas : allowedIdeas(["Rind → Linsen", "Käse → Hummus", "Butter → Olivenöl"]),
       tone: "warning"
     });
@@ -2840,21 +2933,35 @@ function buildNutritionAnalysis(days) {
   cards.push({
     title: "Nächste Ration-Idee",
     text: "Zwei bis drei kleine Ergänzungen, die zu deinem Muster passen — statt eines komplett neuen Plans.",
-    ideas: nextRationIdeas(groups, nutrientSignals),
+    ideas: nextRationIdeas(groups, nutrientSignals, activeDays.length),
     tone: ""
   });
 
   return {rangeText: `${activeDays.length} ${activeDays.length === 1 ? "gespeicherter Tag" : "gespeicherte Tage"} in den letzten ${days} Tagen ausgewertet.`, cards};
 }
 
-function nextRationIdeas(groups, signals) {
-  const groupById = id => FOOD_GROUPS.find(g => g.id === id);
+// Ideen für die nächste Woche: Die Mengen der gespeicherten Tage werden auf 7 Tage umgerechnet,
+// damit sie zum Wochenziel passen. Vorgeschlagen wird nur, was zu Ernährungsweise, Allergien und „Meiden“ passt.
+function nextRationIdeas(groups, signals, dayCount) {
+  const perWeek = value => (value || 0) * 7 / Math.max(1, dayCount);
+  const target = id => weeklyTargetFor(FOOD_GROUPS.find(g => g.id === id));
+  const ok = name => { const f = foodByName(name); return !!f && foodConflicts(f).length === 0; };
+  const firstOk = list => list.find(([name]) => ok(name));
   const ideas = [];
-  if ((groups.huelsen || 0) < weeklyTargetFor(groupById("huelsen")) * 0.5) ideas.push("2 Linsen-Mahlzeiten");
-  if (signals.greens < 3) ideas.push("3 Portionen grünes Gemüse");
-  if (signals.fruit < 4) ideas.push("Beeren oder Orange");
-  if (signals.nuts < 2 && !profile.avoid.includes("nuss")) ideas.push("kleine Nuss-Portionen");
-  if ((groups.fleisch || 0) > weeklyTargetFor(groupById("fleisch"))) ideas.push("1 Fleischgericht tauschen");
+  if (perWeek(groups.huelsen) < target("huelsen") * 0.5) {
+    const hit = firstOk([["Linsen, gekocht", "2 Linsen-Mahlzeiten"], ["Kichererbsen, gekocht", "2 Kichererbsen-Mahlzeiten"], ["Tofu, natur", "2 Tofu-Mahlzeiten"], ["Tempeh", "2 Tempeh-Mahlzeiten"]]);
+    if (hit) ideas.push(hit[1]);
+  }
+  if (perWeek(signals.greens) < 3) ideas.push("3 Portionen grünes Gemüse");
+  if (perWeek(signals.fruit) < 4) {
+    const fruit = [["Beeren (gemischt)", "Beeren"], ["Orange", "Orange"], ["Banane", "Banane"], ["Kiwi", "Kiwi"]].filter(([name]) => ok(name)).slice(0, 2).map(x => x[1]);
+    if (fruit.length) ideas.push(fruit.join(" oder "));
+  }
+  if (perWeek(signals.nuts) < 2) {
+    if (ok("Walnüsse")) ideas.push("kleine Nuss-Portionen");
+    else if (ok("Kürbiskerne")) ideas.push("ein paar Kürbiskerne");
+  }
+  if (perWeek(groups.fleisch) > target("fleisch")) ideas.push("1 Fleischgericht tauschen");
   return ideas.length ? ideas.slice(0, 4) : ["Gemüse variieren", "Hülsenfrüchte halten", "Vollkorn ergänzen"];
 }
 
@@ -3009,7 +3116,7 @@ function renderFoodList(query) {
       <span class="fi-em" aria-hidden="true">${foodEmoji(f.n, f.group)}</span>
       <div class="fi-text">
         <div class="name">${escapeHtml(f.n)}${badges.join("")}</div>
-        <div class="meta">${escapeHtml(f.u)} · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P${co2InfoButton(f)}</div>
+        <div class="meta">${escapeHtml(f.u)} · ${gCO2(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P${co2InfoButton(f)}</div>
         ${co2InfoText(f)}
       </div>
       <span class="co2-pill ${heavy ? "bad" : co2Class(f.co2)}"${f.co2est ? ' title="CO₂ geschätzt"' : ""}>${f.co2est ? "≈" : ""}${co2Amount(grams)}</span>
@@ -3234,7 +3341,9 @@ function selectFood(food) {
   if (!conflicts.length && limit && food.g > limit) document.getElementById("portionGrams").value = limit;
   warn.textContent = conflicts.length ? `Achtung: ${conflictText(conflicts)}. Bitte prüfe im Zweifel die Packung.`
     : limit ? `🟡 Für dich bis ${limit} g pro Mahlzeit (${hits.wenig.map(w => w.label).join(", ")}).`
-    : hits.wenig.length ? `🟡 Für dich nur wenig: ${hits.vorsichtig.join(", ")}. Lieber eine kleine Menge.` : "";
+    : hits.wenig.length ? (food.group === "gericht" || food.group === "suess"
+      ? `🟡 Enthält ${hits.vorsichtig.join(", ")} – für dich nur wenig.`
+      : `🟡 Für dich nur wenig: ${hits.vorsichtig.join(", ")}. Lieber eine kleine Menge.`) : "";
   warn.style.display = conflicts.length || hits.wenig.length ? "" : "none";
 
   const chips = food.portions.map(p => `<button type="button" class="pref-chip" data-grams="${p.g}">${escapeHtml(p.short)}</button>`);
@@ -3461,6 +3570,9 @@ function showView(view, scroll) {
 function applyThema() {
   document.querySelectorAll("[data-thema]").forEach(el => { el.style.display = el.dataset.thema === currentThema ? "" : "none"; });
   document.querySelectorAll("#topicChips [data-thema-go]").forEach(b => b.classList.toggle("on", b.dataset.themaGo === currentThema));
+  const chips = document.getElementById("topicChips");
+  const on = chips.querySelector(".on");
+  if (on) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2; // gewähltes Thema ganz sichtbar
   renderFortschrittCards();
 }
 
@@ -3534,6 +3646,20 @@ function groupAvgCO2() {
 }
 
 function entryCO2ByGroup(e) {
+  // Gericht mit bekannten Zutaten: genau nach dem CO₂ der Zutaten aufteilen (außer es wurde von Hand aufgeteilt)
+  const known = e.m ? null : foodForEntryName(e.n);
+  if (known && known.group === "gericht") {
+    const sums = {};
+    let all = 0;
+    dishIngredients(known).forEach(({name, grams}) => {
+      const f = foodByName(name);
+      const co2 = (f ? f.co2 : estimateCO2PerKg(name)) * grams;
+      const group = f ? f.group : inferGroup(name);
+      sums[group] = (sums[group] || 0) + co2;
+      all += co2;
+    });
+    if (all > 0) return Object.fromEntries(Object.entries(sums).map(([g, c]) => [g, e.c * c / all]));
+  }
   const grams = entryGroupGrams(e);
   const avg = groupAvgCO2();
   const weights = Object.entries(grams).map(([g, amount]) => [g, amount * (avg[g] || 1)]);
@@ -3573,7 +3699,7 @@ function renderCO2Groups() {
   box.innerHTML = rows.map(([g, c]) => `<div class="hbar"><span class="hb-name">${GROUP_EMOJI[g] || "🍽️"} ${escapeHtml(groupLabel(g))}</span><span class="hb-val">${co2Amount(c)}</span>
     <span class="hb-track"><i style="width:${(c / max * 100).toFixed(1)}%;background:${ANIMAL_GROUPS.includes(g) ? "var(--bad)" : g === "gericht" || g === "suess" || g === "getraenk" ? "var(--ok)" : "var(--good)"}"></i></span></div>`).join("");
   const top = Object.entries(byFood).sort((a, b) => b[1].c - a[1].c).slice(0, 5);
-  document.getElementById("co2Top").innerHTML = top.map(([name, f]) => `<div class="top-row"><span class="tr-e" aria-hidden="true">${foodEmoji(name, f.group)}</span><span class="tr-n">${escapeHtml(name)}<small>${Math.round(f.grams)} g in 7 Tagen</small></span>${co2PillHtml(f.c, f.grams ? f.c / f.grams : 6, false)}</div>`).join("");
+  document.getElementById("co2Top").innerHTML = top.map(([name, f]) => `<div class="top-row"><span class="tr-e" aria-hidden="true">${foodEmoji(name, f.group)}</span><span class="tr-n">${escapeHtml(name)}<small>${gCO2(f.grams)} g in 7 Tagen</small></span>${co2PillHtml(f.c, f.grams ? f.c / f.grams : 6, false)}</div>`).join("");
 }
 
 function showThema(thema) {
@@ -3779,7 +3905,7 @@ function saveFreeFoodOnly() {
   renderFoodList(document.getElementById("search").value);
   ["fName", "fGrams", "fKcal", "fProt", "fCO2"].forEach(id => { document.getElementById(id).value = ""; });
   updateFreePreview();
-  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g Protein · ${gCO2(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
+  status.textContent = `✓ „${name}“ gespeichert (je 100 g: ${gCO2(food.k100)} kcal · ${dec1(food.p100)} g Protein · ${gCO2(food.co2 * 100)} g CO₂). Du findest es unter „Aus Liste“ und bei „Meine“.`;
   showToast(`✓ ${name} in deiner Liste gespeichert`);
 }
 
@@ -3847,7 +3973,7 @@ function dishFlags(items) {
   if (items.some(({food}) => food.group === "milch")) set.add("M");
   if (items.some(({food}) => food.group === "ei")) set.add("E");
   if (items.some(({food}) => food.group === "fleisch")) set.add("T");
-  if (items.some(({food}) => food.group === "fisch")) set.add("F");
+  if (items.some(({food}) => food.group === "fisch" && !/K/.test(food.flags || ""))) set.add("F"); // Garnelen und Tintenfisch zählen als „K“
   return [...set].join("");
 }
 
@@ -3885,7 +4011,7 @@ function renderDishBuilder() {
     <div class="dish-item">
       <div>
         <div class="d-name">${escapeHtml(food.n)}</div>
-        <div class="d-meta">${Math.round(food.k100 * grams / 100)} kcal · ${dec1((food.p100 * grams / 100))} g P · ${gCO2(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
+        <div class="d-meta">${gCO2(food.k100 * grams / 100)} kcal · ${dec1((food.p100 * grams / 100))} g P · ${gCO2(food.co2 * grams)} g CO₂${pieceHint(food)}</div>
       </div>
       <input type="number" min="1" step="1" value="${Math.round(grams)}" data-dish-grams="${i}" aria-label="Menge ${escapeHtml(food.n)}">
       <span class="d-unit">${food.liquid ? "ml" : "g"}</span>
@@ -3908,9 +4034,9 @@ function updateDishPreview() {
   const cooked = dishCookedWeight();
   const weight = cooked || t.g;
   const est = t.est ? "≈ " : "";
-  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${Math.round(t.k)} kcal · ${dec1(t.p)} g Protein · ${est}${gCO2(t.c)} g CO₂. ` +
-    `1 Portion (${Math.round(weight / n)} g): ${Math.round(t.k / n)} kcal · ${dec1((t.p / n))} g Protein · ${est}${gCO2(t.c / n)} g CO₂. ` +
-    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${Math.round(t.k / weight * 100)} kcal · ${dec1((t.p / weight * 100))} g Protein · ${est}${gCO2(t.c / weight * 100)} g CO₂.`;
+  preview.textContent = `Ganzes Gericht: ${Math.round(t.g)} g Zutaten${cooked ? `, fertig ${cooked} g` : ""} · ${gCO2(t.k)} kcal · ${dec1(t.p)} g Protein · ${est}${gCO2(t.c)} g CO₂. ` +
+    `1 Portion (${Math.round(weight / n)} g): ${gCO2(t.k / n)} kcal · ${dec1((t.p / n))} g Protein · ${est}${gCO2(t.c / n)} g CO₂. ` +
+    `Je 100 g${cooked ? " fertiges Gericht" : ""}: ${gCO2(t.k / weight * 100)} kcal · ${dec1((t.p / weight * 100))} g Protein · ${est}${gCO2(t.c / weight * 100)} g CO₂.`;
   const conflicts = foodConflicts({group: "gericht", flags: dishFlags(dishItems)});
   warn.textContent = conflicts.length ? `Hinweis: ${conflictText(conflicts)}.` : "";
   warn.style.display = conflicts.length ? "" : "none";
@@ -3928,7 +4054,7 @@ function renderDishResults(query) {
       <div class="food-item" data-dish-add="${escapeHtml(f.n)}">
         <div>
           <div class="name">${escapeHtml(f.n)}</div>
-          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${gCO2(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
+          <div class="meta">je 100 ${f.liquid ? "ml" : "g"}: ${gCO2(f.k100)} kcal · ${dec1(f.p100)} g P · ${gCO2(f.co2 * 100)} g CO₂${pieceHint(f)}</div>
         </div>
         <div class="add">+</div>
       </div>`).join("")
@@ -3952,7 +4078,7 @@ function renderDishList() {
       <summary>
         <span class="dc-text">
           <span class="e-name">${escapeHtml(f.n)}</span>
-          <span class="e-meta">1 Portion ${f.g} g · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂</span>
+          <span class="e-meta">1 Portion ${f.g} g · ${gCO2(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂</span>
           <span class="dc-tags"><span>${f.zutaten.length} Zutaten</span><span>${n} ${n === 1 ? "Portion" : "Portionen"}</span></span>
         </span>
         <button type="button" class="del" data-dish-delete="${escapeHtml(f.n)}" title="Gericht löschen" aria-label="${escapeHtml(f.n)} löschen">×</button>
@@ -4042,7 +4168,7 @@ function recipeUsing(foodName) {
   return hit ? hit[0] : null;
 }
 
-// Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 4).
+// Für wie viele Portionen gekocht wird (Einstellung im Profil, Standard 2).
 // Rezepte für genau 1 Portion (Frühstück im Glas usw.) bleiben, wie sie sind; alle anderen auf „Ich koche für“.
 function recipePortionen(recipe) {
   return recipe && recipe.portionen === 1 ? 1 : kochPortionen();
@@ -4054,9 +4180,16 @@ function kochPortionen() {
 // „1 rote Paprika“ × 2 → „2 rote Paprika“, „½ Gurke“ × 2 → „1 Gurke“, „1 Dose Tomaten“ × 2 → „2 Dosen Tomaten“.
 const PLURALS = {Zwiebel: "Zwiebeln", Zehe: "Zehen", Karotte: "Karotten", Dose: "Dosen", Gurke: "Gurken",
   Kartoffel: "Kartoffeln", Aubergine: "Auberginen", Ei: "Eier", Apfel: "Äpfel", Avocado: "Avocados",
-  Zitrone: "Zitronen", Tomate: "Tomaten", Scheibe: "Scheiben", Packung: "Packungen", Banane: "Bananen"};
+  Zitrone: "Zitronen", Tomate: "Tomaten", Scheibe: "Scheiben", Packung: "Packungen", Banane: "Bananen",
+  Süßkartoffel: "Süßkartoffeln", Stange: "Stangen", Kugel: "Kugeln", Champignon: "Champignons", Croissant: "Croissants",
+  Wrap: "Wraps", Tortilla: "Tortillas", Fladenbrot: "Fladenbrote", Lachsfilet: "Lachsfilets", Kirschtomate: "Kirschtomaten"};
 function scaleLabel(label, factor) {
   if (!label || factor === 1) return label;
+  const range = label.match(/^(\d+)–(\d+)(?=\s)/); // „6–8 Erdbeeren“
+  if (range) {
+    const [from, to] = [range[1], range[2]].map(v => Math.max(1, Math.round(v * factor)));
+    return (from === to ? from : `${from}–${to}`) + label.slice(range[0].length);
+  }
   const match = label.match(/^(Saft\s+)?(\d+)?\s*([½¼¾])?(?=\s|$)/);
   if (!match || (!match[2] && !match[3])) return label;
   const fractions = {"½": 0.5, "¼": 0.25, "¾": 0.75};
@@ -4071,13 +4204,19 @@ function scaleLabel(label, factor) {
   if (scaled > 1 && value <= 1) {
     // erstes Hauptwort (nach z. B. „kleine“, „rote“) in die Mehrzahl setzen
     tail = tail.replace(/^(\s+(?:kleine|große|rote|gelbe|mittlere)?\s*)([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, pre, word) => pre + (PLURALS[word] || word));
+  } else if (scaled <= 1 && value > 1) {
+    // umgekehrt: „2 Zwiebeln“ halbiert → „1 Zwiebel“
+    tail = tail.replace(/^(\s+)(kleine\s+|große\s+|rote\s+|gelbe\s+|mittlere\s+)?([A-ZÄÖÜ][a-zäöüß]+)\b/, (all, gap, adj, word) => {
+      const single = Object.keys(PLURALS).find(k => PLURALS[k] === word);
+      return single ? gap + (adj || "") + single : all;
+    });
   }
   return (match[1] || "") + text + tail;
 }
 // Werte je 100 g (für den gewogenen Teller)
 function per100Text(k, p, c, grams) {
   if (!grams) return "";
-  return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${gCO2(c / grams * 100)} g CO₂`;
+  return `je 100 g: ${gCO2(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${gCO2(c / grams * 100)} g CO₂`;
 }
 
 // Eigenes Gericht: Zutaten mit Mengen, so wie du es gekocht hast – zum Nachkochen, mit „Bearbeiten“.
@@ -4105,7 +4244,7 @@ function myDishBody(food, withUse) {
   }).join("");
   return `
       <ul class="recipe-ing my-dish-ing">${rows}</ul>
-      <p class="recipe-values">${food.gekocht > 0 ? `Fertig gewogen ${Math.round(food.gekocht)} g` : `Zusammen ${Math.round(sum)} g`} · 1 Portion ≈ ${Math.round(total / n)} g<br>je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g P · ${gCO2(food.co2 * 100)} g CO₂</p>
+      <p class="recipe-values">${food.gekocht > 0 ? `Fertig gewogen ${Math.round(food.gekocht)} g` : `Zusammen ${Math.round(sum)} g`} · 1 Portion ≈ ${Math.round(total / n)} g<br>je 100 g: ${gCO2(food.k100)} kcal · ${dec1(food.p100)} g P · ${gCO2(food.co2 * 100)} g CO₂</p>
       <div class="recipe-actions">
         ${withUse ? `<button type="button" class="btn" data-dish-use="${escapeHtml(food.n)}">Eintragen</button>` : ""}
         <button type="button" class="btn ghost" data-my-dish-edit="${escapeHtml(food.n)}">✏️ Bearbeiten</button>
@@ -4157,7 +4296,7 @@ function recipeHtml(name) {
       <div class="recipe-head">So geht's</div>
       <ol class="recipe-steps">${recipe.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), adapt)}</li>`).join("")}</ol>
       ${recipe.tipp ? `<p class="recipe-note">Tipp: ${escapeHtml(recipe.tipp)}</p>` : ""}
-      <p class="recipe-values">1 Portion (ca. ${Math.round(cooked / n)} g): ${Math.round(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, cooked)}</p>
+      <p class="recipe-values">1 Portion (ca. ${Math.round(cooked / n)} g): ${gCO2(t.k / n)} kcal · ${(t.p / n).toFixed(0)} g Protein · ${gCO2(t.c / n)} g CO₂<br>${per100Text(t.k, t.p, t.c, cooked)}</p>
       ${conflicts.length ? `<p class="recipe-warn">Hinweis: ${escapeHtml(conflictText(conflicts))}.</p>` : ""}
       <div class="recipe-actions">
         <button type="button" class="btn ghost ${saved ? "saved-on" : ""}" data-recipe-save="${escapeHtml(name)}">${saved ? "★ Gemerkt" : "☆ Für später merken"}</button>
@@ -4280,8 +4419,24 @@ const THUMB_COLORS = [["#fde2c4", "#f6b44b"], ["#fbd3d0", "#ec7d6b"], ["#d6e6fb"
 let kochMood = null;
 let openRecipeCard = null;
 
+// Text an Komma, Strichpunkt oder Zeilenumbruch teilen – das Komma in „3,5 %“ trennt nicht
+function splitItems(text) {
+  return String(text || "").replace(/(\d),(?=\d)/g, "$1\u0001").split(/[,;\n]+/).map(x => x.replace(/\u0001/g, ",").trim()).filter(Boolean);
+}
+// Reine Mengen („35 ml“, „½ Zehe“) sind kein Vorrat – sie blieben früher beim Übernehmen aus der Einkaufsliste übrig
+const ONLY_AMOUNT_RE = /^[\d.,\s½¼¾⅓⅔]+(g|kg|ml|l|EL|TL|Zehen?|Stück|Stk\.?|Prisen?|Bund|Dosen?)?$/i;
 function pantryList() {
-  return String(readJson(PANTRY_KEY, "") || "").split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+  return splitItems(readJson(PANTRY_KEY, "")).filter(x => !ONLY_AMOUNT_RE.test(x));
+}
+// Vorratswörter zum Vergleichen, ohne Menge („3 Tomaten“ → „tomaten“)
+function pantryWords() {
+  return pantryList().map(x => normalizeSearchText(x.replace(SHOP_AMOUNT_RE, ""))).filter(w => w.length >= 3);
+}
+// Was aus der Einkaufsliste in den Vorrat kommt: der Name ohne Menge
+function shopItemName(item) {
+  const food = item.k && foodByName(item.k);
+  if (food) return shortFoodName(food);
+  return item.n.replace(SHOP_AMOUNT_RE, "").replace(/,\s.*$/, "").trim() || item.n;
 }
 
 function savePantryList(list) {
@@ -4315,17 +4470,22 @@ function recipeStats(name) {
           minutes, k: t.k / n, p: t.p / n, c: t.c / n, perKg: t.g ? t.c / recipeCooked(recipe, items) : 0, est: t.est};
 }
 
-function pantryHits(stats, pantry) {
-  const words = pantry.map(normalizeSearchText).filter(w => w.length >= 3);
+// Klingt ähnlich, ist aber etwas anderes: Milch im Vorrat ersetzt keine Kokosmilch, Reis keinen Reisessig
+const PANTRY_OTHER_RE = /(kokos|butter|hafer|mandel|soja|reis)milch|milchreis|erdnussbutter|(frisch|schmelz)kaese|suesskartoffeln?|reis(essig|waffeln?|drink)|paprikapulver|fruehlingszwiebeln?|tomatenmark/g;
+function inPantry(word, text) {
+  return (word.match(PANTRY_OTHER_RE) ? text : text.replace(PANTRY_OTHER_RE, " ")).includes(word);
+}
+
+function pantryHits(stats) {
+  const words = pantryWords();
   return stats.items.filter(({food, label}) => {
     const text = normalizeSearchText(`${food.n} ${label || ""}`);
-    return words.some(w => text.includes(w) || w.includes(normalizeSearchText(food.n.replace(/\s*\(.*\)$/, "").replace(/,\s.*$/, ""))));
+    return words.some(w => inPantry(w, text) || inPantry(normalizeSearchText(shortFoodName(food)), w));
   }).length;
 }
 
 function moodRecipes(mood) {
   if (typeof RECIPES === "undefined") return [];
-  const pantry = pantryList();
   const names = Object.keys(RECIPES).filter(name => !isHidden(name));
   let all = names.filter(name => recipeFits(RECIPES[name])).map(recipeStats).filter(Boolean);
   // Sicherheitsnetz: passen nur noch wenige, die am wenigsten veränderten angepasst dazunehmen
@@ -4334,7 +4494,7 @@ function moodRecipes(mood) {
       .filter(r => r && r.items.length).sort((a, b) => a.adapt.removedShare - b.adapt.removedShare).slice(0, 8 - all.length);
     all = all.concat(extra.map(r => ({...r, safety: true})));
   }
-  const sorted = moodSort(mood, all, pantry);
+  const sorted = moodSort(mood, all);
   // Fleisch reduzieren: Fleischrezepte nach hinten; bei „Alle“ kommt zuerst, was du gerne isst
   const liked = mood === "alle" || !MOODS[mood] ? sorted.filter(r => r.adapt.gerne.length) : [];
   const rest = sorted.filter(r => !liked.includes(r));
@@ -4342,7 +4502,7 @@ function moodRecipes(mood) {
   return fleischWeniger() ? [...ordered.filter(r => !r.meat), ...ordered.filter(r => r.meat)] : ordered;
 }
 
-function moodSort(mood, all, pantry) {
+function moodSort(mood, all) {
   const byCO2 = (a, b) => a.c - b.c;
   switch (mood) {
     case "schnell": return all.filter(r => r.minutes <= 20).sort((a, b) => a.minutes - b.minutes || byCO2(a, b));
@@ -4350,7 +4510,7 @@ function moodSort(mood, all, pantry) {
     case "protein": return all.filter(r => r.p >= 18).sort((a, b) => b.p - a.p);
     case "leicht": return all.filter(r => r.k <= 450).sort((a, b) => a.k - b.k);
     case "gaeste": return all.filter(r => GUEST_RECIPES.includes(r.name)).sort(byCO2);
-    case "reste": return all.map(r => ({...r, hits: pantryHits(r, pantry)})).filter(r => r.hits > 0).sort((a, b) => b.hits - a.hits || byCO2(a, b));
+    case "reste": return all.map(r => ({...r, hits: pantryHits(r)})).filter(r => r.hits > 0).sort((a, b) => b.hits - a.hits || byCO2(a, b));
     default: return all.sort((a, b) => a.name.localeCompare(b.name, "de"));
   }
 }
@@ -4409,7 +4569,7 @@ function recipeCardHtml(name, stats) {
   return `<div class="rcard${heavy ? " heavy" : ""}" data-rcard="${escapeHtml(name)}">
     <button type="button" class="rcard-head" data-rcard-open="${escapeHtml(name)}" aria-expanded="${open}">
       <span class="thumb" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${foodEmoji(name, "gericht")}</span>
-      <span class="rc-text"><b>${escapeHtml(name)}</b><small>⏱ ${r.minutes} Min · ${Math.round(r.k)} kcal · ${Math.round(r.p)} g P${r.hits ? ` · ${r.hits} aus dem Vorrat` : ""}</small><span class="rc-tags">${pill}${tags}${hint}</span></span>
+      <span class="rc-text"><b>${escapeHtml(name)}</b><small>⏱ ${r.minutes} Min${/über Nacht/.test(RECIPES[name].zeit) ? " + Nacht" : ""} · ${gCO2(r.k)} kcal · ${Math.round(r.p)} g P${r.hits ? ` · ${r.hits} aus dem Vorrat` : ""}</small><span class="rc-tags">${pill}${tags}${hint}</span></span>
     </button>
     ${open ? `<div class="rcard-body">
       ${twinSwitchHtml(name)}
@@ -4473,10 +4633,10 @@ function recipeToShop(name) {
   const r = recipeStats(name);
   if (!r) return;
   const factor = recipePortionen(r.recipe) / (r.recipe.portionen || 1);
-  const pantry = pantryList().map(normalizeSearchText).filter(w => w.length >= 3);
+  const pantry = pantryWords();
   const texts = r.items.filter(({food}) => !/gewuerze|wasser|salz|pfeffer/.test(normalizeSearchText(food.n))).filter(({food, label}) => {
     const t = normalizeSearchText(`${food.n} ${label || ""}`);
-    return !pantry.some(w => t.includes(w));
+    return !pantry.some(w => inPantry(w, t));
   }).map(({food, grams, label, reduced, swapped}) => {
     const shortName = shortFoodName(food);
     const g = Math.round(grams * factor);
@@ -4484,11 +4644,18 @@ function recipeToShop(name) {
     if (label && !reduced && !swapped) {
       const scaled = scaleLabel(label, factor);
       n = /^[\d½¼¾\s]+(EL|TL|Zehen?|Stück)?$/.test(label.trim()) ? `${shortName}, ${scaled}` : scaled;
+      if (!/[\d½¼¾⅓⅔]|handvoll|bund|prise|dose|glas/i.test(label)) {
+        // Beschreibung ohne Menge („Tellerlinsen“, „zum Dippen“): Menge ergänzen, notfalls den Namen nehmen
+        const plain = label.replace(/\s*\(.*\)/, "").replace(/,\s.*$/, "").replace(/^(viel|einige|etwas|ein paar)\s+/i, "").trim();
+        n = `${/^[A-ZÄÖÜ]/.test(plain) ? plain : shortName}, ${g} ${food.liquid ? "ml" : "g"}`;
+      }
     }
     return {n, k: food.n, g};
   });
-  const short = name.replace(/\s*\(.*\)$/, "").replace(/ mit .*$/, "");
-  showShopToast(addShopEntries(texts, short));
+  // Kurzer Name nur, wenn er eindeutig ist – sonst gälten zwei verschiedene „Quinoa-Salate“ als derselbe
+  const shortOf = n => n.replace(/\s*\(.*\)$/, "").replace(/ mit .*$/, "");
+  const unique = Object.keys(RECIPES).filter(n => shortOf(n) === shortOf(name)).length <= 1;
+  showShopToast(addShopEntries(texts, unique ? shortOf(name) : name));
 }
 
 function setupKochen() {
@@ -4546,7 +4713,7 @@ function setupKochen() {
     const input = document.getElementById("pantryAddIn");
     const list = pantryList();
     const have = new Set(list.map(normalizeSearchText));
-    input.value.split(/[,;\n]+/).map(x => x.trim()).filter(x => x && !have.has(normalizeSearchText(x))).forEach(x => list.push(x));
+    splitItems(input.value).filter(x => !have.has(normalizeSearchText(x))).forEach(x => list.push(x));
     input.value = "";
     savePantryList(list);
   });
@@ -4884,12 +5051,26 @@ function saveShop(list) { writeStoredValue(SHOP_KEY, JSON.stringify(list)); }
 
 // Menge vorne weglassen („2 Paprika“, „500 g Mehl“), dann die Gruppe raten
 const SHOP_AMOUNT_RE = /^\s*[\d.,½¼¾\/-]+\s*(kg|g|gramm|ml|l|liter|stk\.?|stück|pck\.?|packung(en)?|dose(n)?|glas|gläser|bund|el|tl|becher|flasche(n)?)?\.?\s+/i;
+// Wo etwas im Laden steht, wenn die Lebensmittelgruppe dafür nicht reicht (Kartoffeln liegen beim Gemüse,
+// Dosentomaten im Vorrat, Tofu im Kühlregal). Der erste Treffer gilt.
+const SHOP_AREA_RULES = [
+  [/zahnpasta|zahncreme|zahnbuerste/, "sonst"],
+  [/chips|knoedel|pueree|kartoffelsalat|kartoffelmehl/, null],
+  [/^hefe, frisch|frische hefe|tofu|tempeh|seitan|hummus|veganes hack|veggie-burger|vegane (brat)?wurst|sojajoghurt|margarine|veganer kaese/, "kuehl"],
+  [/kartoffel|zwiebel|knoblauch(?!oel)|ingwer(?!-shot)|kraeuter|zitrone|limette/, "frisch"],
+  [/\(dose\)|\bdosen?\b|\(glas\)|passata|apfelmus|getrocknet|rosinen|trockenobst|essig|\bsenf|gewuerze|sojasauce|currypaste|gemuesebruehe|nori|\bzimt$|backpulver|hefe\b|ketchup|pesto|kapern|^oliven|kochcreme|proteinpulver|kollagen|kreatin/, "vorrat"]
+];
+function shopAreaRule(norm) {
+  const hit = SHOP_AREA_RULES.find(([re]) => re.test(norm));
+  return hit ? hit[1] : null;
+}
 function shopArea(text, key) {
   const exact = key && foodByName(key);
-  if (exact) return areaOfGroup(exact.group);
+  if (exact) return shopAreaRule(exact.nameNorm) || areaOfGroup(exact.group);
   const name = text.replace(SHOP_AMOUNT_RE, "").replace(/,\s.*$/, "");
   const norm = normalizeSearchText(name);
-  if (/kartoffel|zwiebel|knoblauch|ingwer|kraeuter/.test(norm)) return "frisch";
+  const special = shopAreaRule(normalizeSearchText(text));
+  if (special) return special;
   const known = foodByName(name);
   if (known) return areaOfGroup(known.group);
   // Erst das Hauptwort in der Liste suchen („Thunfisch im eigenen Saft“ ist Fisch, kein Saft)
@@ -5079,7 +5260,7 @@ function setupShop() {
   document.getElementById("shopAdd").addEventListener("submit", e => {
     e.preventDefault();
     // Mehrere Sachen auf einmal: mit Komma oder Zeilenumbruch trennen
-    const added = addShopItems(input.value.split(/[,;\n]+/));
+    const added = addShopItems(splitItems(input.value));
     input.value = "";
     if (added) renderShop();
   });
@@ -5126,16 +5307,16 @@ function setupShop() {
   // Gekauftes wandert in den Vorrat (Feld bei „Kochen“)
   document.getElementById("shopToPantry").addEventListener("click", () => {
     const list = loadShop();
-    const bought = list.filter(i => i.d).map(i => i.n);
+    const bought = list.filter(i => i.d).map(shopItemName);
     if (!bought.length) return;
-    const pantry = document.getElementById("pantryIn");
-    const current = (readJson(PANTRY_KEY, "") || "").trim();
-    const have = new Set(current.split(/[,;\n]+/).map(x => normalizeSearchText(x.trim())).filter(Boolean));
-    const fresh = bought.filter(n => !have.has(normalizeSearchText(n)));
-    const value = [current, fresh.join(", ")].filter(Boolean).join(current ? ", " : "");
-    writeStoredValue(PANTRY_KEY, JSON.stringify(value));
-    if (pantry) pantry.value = value;
-    renderPantryChips();
+    const pantry = pantryList();
+    const have = new Set(pantry.map(normalizeSearchText));
+    bought.forEach(n => {
+      if (have.has(normalizeSearchText(n))) return;
+      have.add(normalizeSearchText(n));
+      pantry.push(n);
+    });
+    savePantryList(pantry);
     saveShop(list.filter(i => !i.d));
     renderShop();
     showToast(`✓ ${bought.length} ${bought.length === 1 ? "Sache" : "Sachen"} im Vorrat`, null);
@@ -5286,7 +5467,7 @@ function cookCardHtml(r, withDelete) {
       <ul>${r.items.map(item => `<li>${escapeHtml(item.anzeige || item.food.n)} <span class="recipe-amount">(${item.grams} ${item.food.liquid ? "ml" : "g"})</span>${item.vorhanden ? "" : ' <span class="buy">– einkaufen</span>'}${item.avoid ? ' <span class="avoid-tag">🔴 nur wenig</span>' : item.vorsichtig && item.vorsichtig.length ? ' <span class="caution-tag">🟡 wenig</span>' : ""}</li>`).join("")}</ul>
       <div class="recipe-head">So geht's</div>
       <ol>${r.schritte.map(step => `<li>${strikeAvoided(escapeHtml(step), r.adapt)}</li>`).join("")}</ol>
-      <div class="cook-values">1 Portion (${d.g} g): ${Math.round(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * d.g)} g CO₂<br>je 100 g: ${Math.round(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * 100)} g CO₂</div>
+      <div class="cook-values">1 Portion (${d.g} g): ${gCO2(d.k100 * d.g / 100)} kcal · ${(d.p100 * d.g / 100).toFixed(0)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * d.g)} g CO₂<br>je 100 g: ${gCO2(d.k100)} kcal · ${dec1(d.p100)} g Protein · ${d.co2est ? "≈ " : ""}${gCO2(d.co2 * 100)} g CO₂</div>
       ${conflicts.length ? `<div class="cook-warn">Achtung: ${escapeHtml(conflictText(conflicts))} – bitte prüfen.</div>` : ""}
       <div class="gram-entry" style="margin-top:10px;">Auf meinem Teller:
         <input type="number" class="cook-grams" min="1" step="5" value="${d.g}" data-cook-grams="${escapeHtml(r.id)}" aria-label="Gramm auf dem Teller"> g
@@ -5676,7 +5857,7 @@ function photoPartGroups(item) {
 
 function photoItemShares(item) {
   if (!item.parts) return item.anteile;
-  const total = item.parts.reduce((sum, part) => sum + part.grams, 0);
+  const total = item.parts.reduce((sum, part) => sum + part.grams * dryFactor(part.name), 0);
   if (!total) return null;
   const groups = photoPartGroups(item);
   const shares = {};
@@ -5702,7 +5883,7 @@ function photoMetaText(item) {
   const v = photoItemValues(item);
   const unit = item.food && item.food.liquid ? "ml" : "g";
   const source = item.parts ? "" : item.food ? " · aus der Liste" : " · geschätzt";
-  return `${Math.round(item.grams)} ${unit} · ${Math.round(v.k)} kcal${source}`;
+  return `${Math.round(item.grams)} ${unit} · ${gCO2(v.k)} kcal${source}`;
 }
 
 // Schritt ②: prüfen und eintragen
@@ -6069,7 +6250,7 @@ function renderBalanceSuggestions() {
       <div class="tp" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${BALANCE_EMOJI[meal.title] || "🍽️"}</div>
       <div class="tb">
         <b>${escapeHtml(meal.title)}</b>
-        <small>${Math.round(meal.k)} kcal · ${Math.round(meal.p)} g P</small>
+        <small>${gCO2(meal.k)} kcal · ${Math.round(meal.p)} g P</small>
         <span class="co2-pill ${meal.fits ? co2Class(meal.c / meal.items.reduce((g, x) => g + x.grams, 0)) : "bad"}">${co2Amount(meal.c)}</span>${meal.gerne ? '<span class="like-tag">💚 magst du</span>' : ""}
         <button type="button" class="tile-add add-suggestion" data-i="${i}">+ Eintragen</button>
       </div>
@@ -6262,7 +6443,10 @@ function backupSummary(data) {
     days: days.length, entryCount,
     first: sorted[0] || null, last: sorted[sorted.length - 1] || null,
     hasProfile: keys.includes(PROFILE_KEY), hasSettings: keys.includes(SETTINGS_KEY),
-    customFoods: Array.isArray(data[CUSTOM_KEY]) ? data[CUSTOM_KEY].length : 0
+    customFoods: Array.isArray(data[CUSTOM_KEY]) ? data[CUSTOM_KEY].length : 0,
+    hasShop: Array.isArray(data[SHOP_KEY]) && data[SHOP_KEY].length > 0,
+    hasPantry: Boolean(data[PANTRY_KEY]),
+    aiRecipes: ((data[RECIPE_STORE_KEY] || {}).rezepte || []).length
   };
 }
 
@@ -6272,12 +6456,15 @@ function formatDay(iso) {
 }
 
 function summaryText(s) {
-  if (!s.days && !s.hasProfile && !s.hasSettings && !s.customFoods) return "keine Daten";
+  if (!s.days && !s.hasProfile && !s.hasSettings && !s.customFoods && !s.hasShop && !s.hasPantry && !s.aiRecipes) return "keine Daten";
   const parts = [];
   parts.push(s.days ? `${s.days} ${s.days === 1 ? "Tag" : "Tage"} mit ${s.entryCount} Einträgen (${formatDay(s.first)} bis ${formatDay(s.last)})` : "keine Tage");
   if (s.hasProfile) parts.push("Profil");
   if (s.hasSettings) parts.push("Tagesziele");
   if (s.customFoods) parts.push(`${s.customFoods} gemerkte Lebensmittel`);
+  if (s.hasShop) parts.push("Einkaufsliste");
+  if (s.hasPantry) parts.push("Vorrat");
+  if (s.aiRecipes) parts.push(`${s.aiRecipes} KI-${s.aiRecipes === 1 ? "Rezept" : "Rezepte"}`);
   return parts.join(", ");
 }
 
@@ -6315,8 +6502,8 @@ function parseBackup(text) {
     const value = data[key];
     if (key.startsWith(KEY_PREFIX)) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(key.slice(KEY_PREFIX.length)) && Array.isArray(value)) clean[key] = value;
-    } else if (value && typeof value === "object") {
-      clean[key] = value;
+    } else if (value && (typeof value === "object" || (key === PANTRY_KEY && typeof value === "string"))) {
+      clean[key] = value; // der Vorrat ist als Text gespeichert
     }
   });
   if (!Object.keys(clean).length) throw new Error("In der Datei sind keine Planet-Plate-Daten.");
