@@ -77,6 +77,9 @@ const FOOD_ROWS = [
   ["Schinken (gekocht)", "fleisch", 117, 20, 12.3, "1 Scheibe=30", "", "kochschinken wurst aufschnitt", "aufschnitt"],
   ["Hähnchenschenkel, gebraten", "fleisch", 215, 25, 9.9, "100;1 Stück=150", "", "huhn haehnchen keule gefluegel"],
   ["Hähnchen-Nuggets", "fleisch", 250, 15, 9.9, "100;1 Stück=20", "G", "huhn chicken nuggets"],
+  // Hähnchengyros, gebraten: mariniertes Gyros aus dem Kühlregal hat roh ~150 kcal und 16,5 g Eiweiß je 100 g
+  // (Lidl, Culinea, REWE); beim Braten verliert es ~¼ Wasser → ~195 kcal, 22 g Eiweiß. CO₂ wie gebratenes Hähnchen.
+  ["Hähnchengyros, gebraten", "fleisch", 195, 22, 9.9, "1 Portion=150;100", "", "gyros haehnchengyros haehnchen-gyros huhn chicken gefluegel griechisch geschnetzeltes gyros art", "protein"],
   ["Putenschnitzel, gebraten", "fleisch", 150, 28, 9.9, "1 Stück=150", "", "pute gefluegel"],
   ["Putenaufschnitt", "fleisch", 105, 20, 9.9, "2 Scheiben=30", "", "pute wurst aufschnitt gefluegelwurst", "aufschnitt"],
   ["Hackfleisch (gemischt)", "fleisch", 260, 19, 36, "100;1 Portion=125", "", "gehacktes rind schwein"],
@@ -140,6 +143,8 @@ const FOOD_ROWS = [
   ["Butter", "milch", 750, 0.7, 12, "10", "", "", "butter"],
   ["Naturjoghurt 1,5 %", "milch", 47, 3.5, 3.15, "150;1 Becher=150;1 EL=15", "", "joghurt natur naturjoghurt fettarm yoghurt", "joghurt"],
   ["Griechischer Joghurt", "milch", 130, 5, 3.5, "150", "", "joghurt sahnejoghurt", "joghurt"],
+  // Tzatziki: ~70 % griechischer Joghurt, 25 % Gurke, 5 % Olivenöl und Knoblauch.
+  ["Tzatziki", "milch", 120, 4, 2.8, "1 Portion=50;1 EL=20;100", "", "zaziki tsatsiki tzaziki joghurt gurke knoblauch dip griechisch", "Hummus"],
   ["Fruchtjoghurt", "milch", 95, 3.5, 3.15, "1 Becher=150", "", "joghurt", "joghurt"],
   ["Speisequark 20 %", "milch", 110, 12, 3.15, "150", "", "quark topfen", "joghurt"],
   ["Buttermilch", "milch", 37, 3.3, 3.15, "1 Glas=200", "l", "", "milchdrink"],
@@ -585,6 +590,12 @@ const FOOD_ROWS = [
   ["Meze vegetarisch", "gericht", 135, 4.7, 2.1, "1 Portion=400;200", "GMENPX", "meze mezze mese metze mezedes vegetarisch veggie zypern griechisch halloumi tzatziki kichererbsen tahini bulgur rote bete gefuellte paprika pilze tirokafteri ofenkartoffeln moussaka cannelloni spinat"],
   ["Döner Kebab", "gericht", 215, 12, 7, "1 Stück=350", "GMT", "kebap doener fleisch", "Falafel im Brot"],
   ["Falafel im Brot", "gericht", 172, 6.1, 1.26, "1 Stück=320", "GX", "falafel wrap duerum vegan"],
+  // Gyros-Pita mit Hähnchen ≈ 100 g Pita, 100 g Hähnchengyros gebraten, 50 g Tzatziki, 50 g Salat/Tomate/Zwiebel = 300 g
+  // → 527 kcal, 33 g Eiweiß, 1.317 g CO₂ (REWE-Rezept: 616 kcal, 27 g Eiweiß).
+  ["Gyros-Pita mit Hähnchen", "gericht", 176, 11, 4.4, "1 Stück=300", "GMT", "gyros pita pitta haehnchengyros haehnchen huhn chicken griechisch imbiss tzatziki zaziki gyrospita", "Falafel im Brot"],
+  // Gyros-Teller mit Hähnchen ≈ 200 g Hähnchengyros, 150 g Pommes, 80 g Tzatziki, 100 g Krautsalat = 530 g
+  // → 971 kcal, 53,5 g Eiweiß, 2.434 g CO₂.
+  ["Gyros-Teller mit Hähnchen", "gericht", 183, 10.1, 4.6, "1 Teller=530;½ Teller=265", "MT", "gyros teller gyrosteller haehnchengyros haehnchen huhn chicken griechisch pommes tzatziki zaziki krautsalat restaurant", "Meze vegetarisch|Falafel im Brot"],
   ["Burger (Rind)", "gericht", 250, 13, 30, "1 Stück=220", "GMXT", "hamburger cheeseburger", "Veggie-Burger"],
   ["Veggie-Burger", "gericht", 220, 10, 2.3, "1 Stück=220", "GSX", "vegetarisch vegan burger"],
   // Imbiss vom Weihnachtsmarkt (23.12.2026), aus den Zutaten der Liste geschätzt:
@@ -695,6 +706,8 @@ const FOOD_ROWS = [
   ["Hähnchenbrust, roh", "fleisch", 120, 22.5, 9.9, "100;1 Filet=150", "", "huhn haehnchen brustfilet huehnerbrust gefluegel roh"],
   ["Hähnchenschenkel ohne Haut, roh", "fleisch", 121, 19.7, 9.9, "100;1 Stück=120", "", "huhn haehnchen oberschenkel keule ohne knochen pute gefluegel roh"],
   ["Hähnchenhack, roh", "fleisch", 143, 17.4, 9.9, "100", "", "hackfleisch huhn haehnchen pute putenhack gefluegel hack"],
+  // Mariniert aus dem Kühlregal (Mittel aus Lidl 147/16,5, Culinea 155/16,3, REWE 178/17,8); ~8 % Marinade mit Öl.
+  ["Hähnchengyros, roh (mariniert)", "fleisch", 150, 16.5, 9.5, "100;1 Packung=400;1 Portion=150", "", "gyros haehnchengyros haehnchen-gyros huhn chicken gefluegel roh mariniert geschnetzeltes gyros art kuehlregal"],
   ["Lachsfilet, roh", "fisch", 208, 20.4, 4, "125;1 Filet=125", "", "lachs lachsfilet roh forelle"],
   ["Kabeljau, roh", "fisch", 82, 17.8, 2, "150;1 Filet=150", "", "kabeljau dorsch weissfisch fischfilet roh"],
   ["Tintenfisch (Kalmar), roh", "fisch", 92, 15.6, 2.5, "100", "K", "kalmar calamari tintenfisch squid tube"],
@@ -796,6 +809,8 @@ const DISH_SHARES = {
   "Meze mit Fleisch": {fleisch: .6, gemuese: .2, getreide: .2},
   "Meze vegetarisch": {gemuese: .42, getreide: .24, milch: .19, huelsen: .07, nuesse: .06, obst: .01},
   "Döner Kebab": {getreide: .35, fleisch: .3, gemuese: .25, milch: .05},
+  "Gyros-Pita mit Hähnchen": {getreide: .33, fleisch: .33, gemuese: .17, milch: .17},
+  "Gyros-Teller mit Hähnchen": {fleisch: .38, getreide: .28, gemuese: .19, milch: .15},
   "Burger (Rind)": {getreide: .35, fleisch: .4, gemuese: .15, milch: .05},
   "Veggie-Burger": {getreide: .35, huelsen: .35, gemuese: .2},
   "Pommes rot-weiß (mit Ketchup und Mayo)": {getreide: .83, nuesse: .08},
