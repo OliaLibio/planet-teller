@@ -302,6 +302,15 @@
   .recipe-values { margin-top: 8px; font-size: 11px; color: var(--ink-faint); }
   .recipe-warn { margin-top: 4px; font-size: 12px; color: var(--rose); }
   details.recipe .btn { margin-top: 8px; padding: 8px 12px; }
+  .dish-entry { flex-direction: column; align-items: stretch; gap: 4px; cursor: default; }
+  .dish-entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  details.my-dish { margin-top: 2px; font-size: 14px; color: var(--ink); }
+  details.my-dish summary { font-size: 14px; }
+  .my-dish-ing { padding-left: 0; list-style: none; gap: 5px; margin-top: 6px; }
+  .my-dish-ing li { padding: 6px 10px; background: #fff; border-radius: 10px; border: 1px solid var(--line-soft); }
+  .my-dish-ing b { display: inline-block; min-width: 62px; color: var(--leaf); font-weight: 600; }
+  details.my-dish .recipe-values { font-size: 12.5px; }
+  details.my-dish .recipe-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   #portionRecipe details.recipe { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
   /* Schnellleiste: bleibt beim Scrollen oben stehen */
   .section, details.settings { scroll-margin-top: 76px; }
@@ -565,7 +574,7 @@
     .alt-item { flex-direction: column; gap: 2px; }
     .dish-item { grid-template-columns: 1fr 72px auto; }
     .dish-item .d-unit { display: none; }
-    .dish-entry { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .dish-entry { flex-direction: column; align-items: stretch; gap: 4px; }
     .alt-meta { white-space: normal; }
     h1 { font-size: 28px; }
     .ring-card { padding: 14px 8px; }
@@ -1422,7 +1431,7 @@
 
 <script src="./foods.js?v=61"></script>
 <script src="./recipes.js?v=23"></script>
-<script src="./app.js?v=81"></script>
+<script src="./app.js?v=82"></script>
 <script src="./sync.js?v=14"></script>
 </body>
 </html>

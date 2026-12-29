@@ -3258,7 +3258,7 @@ function selectFood(food) {
     altBox.innerHTML = "";
   }
   document.getElementById("forgetFood").style.display = food.saved ? "" : "none";
-  document.getElementById("portionRecipe").innerHTML = recipeHtml(food.n);
+  document.getElementById("portionRecipe").innerHTML = recipeHtml(food.n) || myDishHtml(food, true);
   updatePortionPreview();
 }
 
@@ -3269,7 +3269,7 @@ function updatePortionPreview() {
   const source = selectedFood.src === "online"
     ? (selectedFood.co2est ? " · Nährwerte laut Open Food Facts, CO₂ geschätzt" : " · Werte laut Open Food Facts")
     : selectedFood.src === "rezept"
-      ? ` · mein Gericht aus ${selectedFood.zutaten.map(z => z.n).join(", ")}`
+      ? " · mein Gericht"
       : "";
   document.getElementById("portionPreview").textContent = `${Math.round(grams)} ${unit}: ${formatFoodValues(selectedFood, grams)}${source}`;
 }
@@ -3946,15 +3946,14 @@ function renderDishList() {
   box.className = "entries";
   box.innerHTML = dishes.map(f => `
     <div class="entry dish-entry">
-      <div>
-        <div class="e-name">${escapeHtml(f.n)}</div>
-        <div class="e-meta">${f.zutaten.length} Zutaten · 1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂<br>je 100 g${f.gekocht ? " fertig" : ""}: ${Math.round(f.k100)} kcal · ${dec1(f.p100)} g P · ${gCO2(f.co2 * 100)} g CO₂</div>
+      <div class="dish-entry-top">
+        <div>
+          <div class="e-name">${escapeHtml(f.n)}</div>
+          <div class="e-meta">1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂</div>
+        </div>
+        <button type="button" class="del" data-dish-delete="${escapeHtml(f.n)}" title="Gericht löschen" aria-label="${escapeHtml(f.n)} löschen">×</button>
       </div>
-      <div class="e-vals">
-        <button type="button" class="btn" data-dish-use="${escapeHtml(f.n)}">Eintragen</button>
-        <button type="button" class="btn ghost" data-dish-edit="${escapeHtml(f.n)}">Bearbeiten</button>
-        <button type="button" class="del" data-dish-delete="${escapeHtml(f.n)}" title="Gericht löschen">×</button>
-      </div>
+      ${myDishHtml(f, false, true).replace("📖 Zutaten ·", `📖 ${f.zutaten.length} Zutaten ansehen ·`)}
     </div>`).join("");
 }
 
@@ -4074,6 +4073,36 @@ function scaleLabel(label, factor) {
 function per100Text(k, p, c, grams) {
   if (!grams) return "";
   return `je 100 g: ${Math.round(k / grams * 100)} kcal · ${dec1((p / grams * 100))} g Protein · ${gCO2(c / grams * 100)} g CO₂`;
+}
+
+// Eigenes Gericht: Zutaten mit Mengen, so wie du es gekocht hast – zum Nachkochen, mit „Bearbeiten“.
+function myDishHtml(food, open, withUse) {
+  if (!food || food.src !== "rezept" || !Array.isArray(food.zutaten) || !food.zutaten.length) return "";
+  const n = Math.max(1, food.port || 1);
+  const sum = food.zutaten.reduce((total, z) => total + num(z.g), 0);
+  const total = food.gekocht > 0 ? food.gekocht : sum;
+  const rows = food.zutaten.map(z => {
+    const ingredient = foodByName(z.n);
+    const unit = ingredient && ingredient.liquid ? "ml" : "g";
+    return `<li><b>${Math.round(num(z.g))} ${unit}</b> ${escapeHtml(z.n)}${ingredient ? "" : ' <span class="recipe-amount">(nicht mehr in der Liste)</span>'}</li>`;
+  }).join("");
+  return `
+    <details class="recipe my-dish"${open ? " open" : ""}>
+      <summary>📖 Zutaten · für ${n} ${n === 1 ? "Portion" : "Portionen"}</summary>
+      <ul class="recipe-ing my-dish-ing">${rows}</ul>
+      <p class="recipe-values">${food.gekocht > 0 ? `Fertig gewogen ${Math.round(food.gekocht)} g` : `Zusammen ${Math.round(sum)} g`} · 1 Portion ≈ ${Math.round(total / n)} g<br>je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g P · ${gCO2(food.co2 * 100)} g CO₂</p>
+      <div class="recipe-actions">
+        ${withUse ? `<button type="button" class="btn" data-dish-use="${escapeHtml(food.n)}">Eintragen</button>` : ""}
+        <button type="button" class="btn ghost" data-my-dish-edit="${escapeHtml(food.n)}">✏️ Bearbeiten</button>
+      </div>
+    </details>`;
+}
+
+function openMyDishEditor(name) {
+  const food = foodByName(name);
+  if (!food || food.src !== "rezept") return;
+  showTab("dish");
+  editDish(food);
 }
 
 function recipeHtml(name) {
@@ -6378,7 +6407,13 @@ function setupListeners() {
   document.getElementById("mehrSection").addEventListener("click", e => {
     const item = e.target.closest("[data-mehr-go]");
     if (!item) return;
-    if (item.dataset.mehrGo === "gerichte") { showTab("dish"); return; }
+    if (item.dataset.mehrGo === "gerichte") {
+      showTab("dish");
+      // Gleich zur Liste „Meine Gerichte“, solange nichts zusammengestellt wird
+      const title = document.querySelector("#tabDish .dish-list-title");
+      if (title && !dishItems.length) setTimeout(() => title.scrollIntoView({behavior: "smooth", block: "start"}), 250);
+      return;
+    }
     showView("einstellungen");
     const target = document.getElementById(item.dataset.mehrGo);
     if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
@@ -6442,6 +6477,8 @@ function setupListeners() {
     if (button) adoptRecipe(button.dataset.recipeAdopt);
     const save = e.target.closest("[data-recipe-save]");
     if (save) toggleRecipeSaved(save.dataset.recipeSave);
+    const myEdit = e.target.closest("[data-my-dish-edit]");
+    if (myEdit) openMyDishEditor(myEdit.dataset.myDishEdit);
   });
 
   // Eigenes Gericht
