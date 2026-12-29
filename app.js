@@ -3944,17 +3944,22 @@ function renderDishList() {
     return;
   }
   box.className = "entries";
-  box.innerHTML = dishes.map(f => `
-    <div class="entry dish-entry">
-      <div class="dish-entry-top">
-        <div>
-          <div class="e-name">${escapeHtml(f.n)}</div>
-          <div class="e-meta">1 Portion ${f.g} g: ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂</div>
-        </div>
+  // Ganze Karte antippen = auf- und zuklappen (ohne Pfeile)
+  box.innerHTML = dishes.map(f => {
+    const n = Math.max(1, f.port || 1);
+    return `
+    <details class="dish-card">
+      <summary>
+        <span class="dc-text">
+          <span class="e-name">${escapeHtml(f.n)}</span>
+          <span class="e-meta">1 Portion ${f.g} g · ${Math.round(f.k100 * f.g / 100)} kcal · ${dec1((f.p100 * f.g / 100))} g P · ${gCO2(f.co2 * f.g)} g CO₂</span>
+          <span class="dc-tags"><span>${f.zutaten.length} Zutaten</span><span>${n} ${n === 1 ? "Portion" : "Portionen"}</span></span>
+        </span>
         <button type="button" class="del" data-dish-delete="${escapeHtml(f.n)}" title="Gericht löschen" aria-label="${escapeHtml(f.n)} löschen">×</button>
-      </div>
-      ${myDishHtml(f, false, true).replace("📖 Zutaten ·", `📖 ${f.zutaten.length} Zutaten ansehen ·`)}
-    </div>`).join("");
+      </summary>
+      <div class="dc-body">${myDishBody(f, true)}</div>
+    </details>`;
+  }).join("");
 }
 
 function resetDish(message) {
@@ -4076,7 +4081,19 @@ function per100Text(k, p, c, grams) {
 }
 
 // Eigenes Gericht: Zutaten mit Mengen, so wie du es gekocht hast – zum Nachkochen, mit „Bearbeiten“.
-function myDishHtml(food, open, withUse) {
+function myDishHtml(food, open) {
+  const body = myDishBody(food, false);
+  if (!body) return "";
+  const n = Math.max(1, food.port || 1);
+  return `
+    <details class="recipe my-dish"${open ? " open" : ""}>
+      <summary>📖 ${food.zutaten.length} Zutaten · ${n} ${n === 1 ? "Portion" : "Portionen"}</summary>
+      ${body}
+    </details>`;
+}
+
+// Inhalt eines eigenen Gerichts: Zutatenliste, Gewicht, Werte und Knöpfe
+function myDishBody(food, withUse) {
   if (!food || food.src !== "rezept" || !Array.isArray(food.zutaten) || !food.zutaten.length) return "";
   const n = Math.max(1, food.port || 1);
   const sum = food.zutaten.reduce((total, z) => total + num(z.g), 0);
@@ -4087,15 +4104,12 @@ function myDishHtml(food, open, withUse) {
     return `<li><b>${Math.round(num(z.g))} ${unit}</b> ${escapeHtml(z.n)}${ingredient ? "" : ' <span class="recipe-amount">(nicht mehr in der Liste)</span>'}</li>`;
   }).join("");
   return `
-    <details class="recipe my-dish"${open ? " open" : ""}>
-      <summary>📖 Zutaten · für ${n} ${n === 1 ? "Portion" : "Portionen"}</summary>
       <ul class="recipe-ing my-dish-ing">${rows}</ul>
       <p class="recipe-values">${food.gekocht > 0 ? `Fertig gewogen ${Math.round(food.gekocht)} g` : `Zusammen ${Math.round(sum)} g`} · 1 Portion ≈ ${Math.round(total / n)} g<br>je 100 g: ${Math.round(food.k100)} kcal · ${dec1(food.p100)} g P · ${gCO2(food.co2 * 100)} g CO₂</p>
       <div class="recipe-actions">
         ${withUse ? `<button type="button" class="btn" data-dish-use="${escapeHtml(food.n)}">Eintragen</button>` : ""}
         <button type="button" class="btn ghost" data-my-dish-edit="${escapeHtml(food.n)}">✏️ Bearbeiten</button>
-      </div>
-    </details>`;
+      </div>`;
 }
 
 function openMyDishEditor(name) {
@@ -6609,6 +6623,7 @@ function setupListeners() {
     const use = e.target.closest("[data-dish-use]");
     const edit = e.target.closest("[data-dish-edit]");
     const del = e.target.closest("[data-dish-delete]");
+    if (del) e.preventDefault(); // × in der Karte: nicht aufklappen
     if (use) { const f = foodByName(use.dataset.dishUse); if (f) openFoodInList(f); }
     if (edit) { const f = foodByName(edit.dataset.dishEdit); if (f) editDish(f); }
     if (del) {
