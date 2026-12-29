@@ -4539,6 +4539,86 @@ function setupKochen() {
   renderPantryChips();
 }
 
+// ---------- Diktieren: Spracherkennung des Geräts ----------
+// Schreibt Gesprochenes in ein Textfeld. Kein eigener Server und keine Kosten; je nach Gerät
+// wandelt aber der Browser-Anbieter (Google, Apple) die Sprache um.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const DICTATE_HELP = "Diktieren klappt hier gerade nicht. Tipp: Nimm das Mikrofon auf der Tastatur.";
+let dictation = null; // {rec, field, button, timer}
+
+// Beendet das Diktat sofort; was schon im Feld steht, bleibt stehen.
+function stopDictation() {
+  if (!dictation) return;
+  const {rec, button, timer} = dictation;
+  dictation = null;
+  clearTimeout(timer);
+  button.classList.remove("listening");
+  button.setAttribute("aria-pressed", "false");
+  try { rec.abort(); } catch (e) { /* war schon beendet */ }
+}
+
+function toggleDictation(field, button) {
+  if (dictation && dictation.button === button) {
+    // Zweites Tippen: letzte Wörter noch abwarten, aber nicht ewig (manche iPhones melden kein Ende)
+    const running = dictation;
+    try { running.rec.stop(); } catch (e) { /* war schon beendet */ }
+    clearTimeout(running.timer);
+    running.timer = setTimeout(() => { if (dictation === running) stopDictation(); }, 1500);
+    return;
+  }
+  stopDictation();
+  const rec = new SpeechRec();
+  rec.lang = "de-DE";
+  rec.interimResults = true;
+  const before = field.value.trim();
+  const session = {rec, field, button, timer: 0};
+  let heard = false;
+  const active = () => dictation === session;
+  rec.onstart = () => { if (active()) clearTimeout(session.timer); };
+  rec.onresult = e => {
+    if (!active()) return;
+    const spoken = Array.from(e.results).map(res => res[0].transcript.trim()).filter(Boolean).join(" ");
+    if (!spoken) return;
+    heard = true;
+    const text = before ? before + " " + spoken : spoken;
+    field.value = field.maxLength > 0 ? text.slice(0, field.maxLength) : text;
+    field.scrollLeft = field.scrollWidth;
+    field.scrollTop = field.scrollHeight;
+    field.dispatchEvent(new Event("input", {bubbles: true}));
+  };
+  rec.onerror = e => {
+    if (!active()) return;
+    stopDictation();
+    if (e.error === "aborted") return;
+    showToast(e.error === "no-speech" ? "Ich habe nichts gehört. Tippe nochmal auf 🎤."
+      : e.error === "not-allowed" ? "Das Mikrofon ist nicht erlaubt. Bitte in den Einstellungen freigeben."
+      : e.error === "network" ? "Zum Diktieren brauchst du Internet." : DICTATE_HELP, null);
+  };
+  rec.onend = () => {
+    if (!active()) return;
+    stopDictation();
+    if (!heard) showToast("Ich habe nichts verstanden. Tippe nochmal auf 🎤.", null);
+  };
+  dictation = session;
+  button.classList.add("listening");
+  button.setAttribute("aria-pressed", "true");
+  // Startet nichts (bekannt bei manchen iPhones), nicht stumm hängen bleiben. Lang genug für die Mikrofon-Frage.
+  session.timer = setTimeout(() => { if (active()) { stopDictation(); showToast(DICTATE_HELP, null); } }, 15000);
+  try { rec.start(); } catch (e) { stopDictation(); showToast(DICTATE_HELP, null); }
+}
+
+function setupDictation() {
+  // Jedes andere Tippen (Senden, Ausrechnen, Schließen …) und eigenes Schreiben beendet das Diktat.
+  document.addEventListener("click", e => {
+    if (dictation && !dictation.button.contains(e.target)) stopDictation();
+  }, true);
+  document.addEventListener("input", e => { if (dictation && e.isTrusted && e.target === dictation.field) stopDictation(); }, true);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopDictation(); });
+  const mic = document.getElementById("chatMic");
+  mic.hidden = !SpeechRec;
+  mic.addEventListener("click", () => toggleDictation(document.getElementById("chatIn"), mic));
+}
+
 // ---------- Chat mit der kleinen Planet-Figur ----------
 // Verlauf bleibt nur auf diesem Gerät (Schlüssel beginnt nicht mit „mein-tag“, wird also nicht abgeglichen).
 const CHAT_KEY = "pt-chat";
@@ -4590,7 +4670,7 @@ async function sendChat(text) {
     return;
   }
   chatBusy = true;
-  document.querySelector("#chatForm button").disabled = true;
+  document.querySelector("#chatForm button[type=submit]").disabled = true;
   renderChat(true);
   try {
     const rezepte = typeof RECIPES === "undefined" ? [] : Object.keys(RECIPES).filter(n => recipeFits(RECIPES[n]) && !isHidden(n)).map(n => {
@@ -4611,7 +4691,7 @@ async function sendChat(text) {
   } finally {
     writeChat(list);
     chatBusy = false;
-    document.querySelector("#chatForm button").disabled = false;
+    document.querySelector("#chatForm button[type=submit]").disabled = false;
     renderChat();
   }
 }
@@ -4622,17 +4702,20 @@ function openChat() {
   renderChat(chatBusy);
 }
 function closeChat() {
+  stopDictation();
   document.getElementById("chatSheet").hidden = true;
   document.body.style.overflow = "";
 }
 
 function setupChat() {
+  setupDictation();
   document.querySelectorAll(".planet-fig").forEach(el => { el.innerHTML = planetSvg(parseInt(el.dataset.size) || 36); });
   document.getElementById("fabChat").addEventListener("click", openChat);
   document.getElementById("chatClose").addEventListener("click", closeChat);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("chatSheet").hidden) closeChat(); });
   document.getElementById("chatForm").addEventListener("submit", e => {
     e.preventDefault();
+    stopDictation();
     const input = document.getElementById("chatIn");
     const text = input.value;
     input.value = "";
@@ -5389,7 +5472,7 @@ function renderPhotoCompose() {
     <label class="photo-label" for="photoNoteIn">Erzähl kurz, was und wie viel</label>
     <div class="photo-ta">
       <textarea id="photoNoteIn" maxlength="${PHOTO_NOTE_MAX}" rows="4" placeholder="z. B. Brot mit ca. 70 g Lammfleisch, Gurken und Mayo. Dazu ⅔ Schale Pommes.">${escapeHtml(photoNote)}</textarea>
-      <button type="button" class="photo-mic" data-photo="mic" aria-label="Diktieren: Mikrofon der Tastatur nutzen">🎤</button>
+      <button type="button" class="photo-mic" data-photo="mic" aria-label="${SpeechRec ? "Diktieren" : "Diktieren: Mikrofon der Tastatur nutzen"}">🎤</button>
     </div>
     <div class="photo-hint">${withPhoto ? "Freiwillig. Was du schreibst, gilt mehr als das Foto." : "Mit Mengen wird es genauer, z. B. 70 g, ⅔ Schale, 2 Stück."}</div>
     <button type="button" class="btn go" id="photoGo" data-photo="go">✨ Ausrechnen</button>
@@ -5795,7 +5878,11 @@ function setupPhoto() {
       if (area) photoNote = area.value;
       pickPhoto();
     }
-    if (what === "mic") { const area = document.getElementById("photoNoteIn"); if (area) area.focus(); }
+    if (what === "mic") {
+      const area = document.getElementById("photoNoteIn");
+      if (SpeechRec) toggleDictation(area, action);
+      else area.focus(); // ohne Spracherkennung: Tastatur öffnen, dort gibt es ein Mikrofon
+    }
     if (what === "go") recognizePhoto(true);
     if (what === "quick") recognizePhoto(false);
     if (what === "retry") recognizePhoto(true);
@@ -6030,6 +6117,7 @@ function openSheet(id) {
   document.body.classList.add("sheet-open");
 }
 function closeSheets() {
+  stopDictation();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   document.querySelectorAll(".entry-sheet").forEach(el => { el.hidden = true; el.style.transform = ""; el.classList.remove("dragging", "snap"); });
   document.getElementById("sheetShade").hidden = true;
