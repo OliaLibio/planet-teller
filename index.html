@@ -419,7 +419,7 @@
   .mehr-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
   .mehr-list > button, .mehr-info summary { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px; text-align: left; border: none; border-radius: 14px; background: none; cursor: pointer; font-family: 'Inter', sans-serif; list-style: none; }
   .mehr-info summary::-webkit-details-marker { display: none; }
-  .mehr-list > button:hover, .mehr-info summary:hover { background: var(--bg); }
+  @media (hover: hover) { .mehr-list > button:hover, .mehr-info summary:hover { background: var(--bg); } }
   .mehr-list .mi { font-size: 24px; width: 32px; text-align: center; }
   .mehr-list strong { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
   .mehr-list small { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
@@ -923,6 +923,12 @@
   .plist { margin-bottom: 18px; }
   .gl { font-size: 15px; font-weight: 700; color: #4b6660; margin: 18px 4px 8px; }
   .gl:first-child { margin-top: 4px; }
+  .co2-mode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .co2-mode button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 4px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 1px 3px rgba(20,60,50,.08); font-family: 'Inter', sans-serif; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .2s, border-color .2s; }
+  .co2-mode b { font-size: 15px; font-weight: 700; }
+  .co2-mode small { font-size: 12.5px; color: var(--ink-faint); }
+  .co2-mode button.on { background: #dcf5eb; border-color: var(--leaf); }
+  .co2-mode button.on small { color: #17664c; }
   .goals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
   .goals > div { border-radius: 16px; padding: 12px 4px; font-size: 13px; color: #4b6660; }
   .goals b { display: block; font-size: 21px; font-weight: 700; color: #12302a; margin-bottom: 2px; }
@@ -1229,7 +1235,6 @@
   <div class="section mehr-list" id="mehrSection" data-bereich="mehr">
     <button type="button" data-view-go="profil"><span class="mi">👤</span><span><strong>Profil &amp; Ziele</strong><small>Ziele, Körper, Allergien, Ernährungsweise</small></span></button>
     <button type="button" data-mehr-go="syncDetails"><span class="mi">🔄</span><span><strong>Sync &amp; Sicherung</strong><small>Mac &amp; Handy, Sicherung als Datei</small></span></button>
-    <button type="button" data-mehr-go="gerichte"><span class="mi">🍲</span><span><strong>Meine Gerichte</strong><small>Eigene Gerichte und Rezepte</small></span></button>
     <details class="mehr-info">
       <summary><span class="mi">🌍</span><span><strong>So rechnet Planet Plate</strong><small>Kalorien, Protein und CO₂ kurz erklärt</small></span></summary>
       <p>Jedes Lebensmittel hat Werte pro 100 g: Kalorien, Protein und CO₂. CO₂ heißt hier: alle Treibhausgase vom Feld bis in den Laden, umgerechnet in CO₂. Besonders wichtig ist uns die Fläche: Wo viel Weide und Futter nötig ist, wird Wald gerodet. Darum zählen Fleisch und Milchprodukte viel, Gemüse, Hülsenfrüchte und Getreide wenig.</p>
@@ -1244,6 +1249,12 @@
       <div class="gp"><b><span id="calcProt">60</span> g</b>Protein</div>
       <div class="gc"><b><span id="calcCO2">2.500</span> g</b>CO₂</div>
     </div>
+    <div class="gl">Mein CO₂-Ziel</div>
+    <div class="co2-mode" id="co2Mode" role="radiogroup" aria-label="CO₂-Ziel">
+      <button type="button" role="radio" data-co2-mode="1800"><b>🌱 Streng</b><small>1.800 g am Tag</small></button>
+      <button type="button" role="radio" data-co2-mode="2500"><b>🌍 Mittel</b><small>2.500 g am Tag</small></button>
+      <button type="button" role="radio" data-co2-mode="3200"><b>☀️ Entspannt</b><small>3.200 g am Tag</small></button>
+    </div>
     <details class="grp-more" id="targetsDetails">
       <summary>Ziele anpassen</summary>
       <div class="grp">
@@ -1252,10 +1263,10 @@
           <option value="1.2" selected>ausgewogen · 1,2 g/kg</option>
           <option value="1.6">sportlich · 1,6 g/kg</option>
         </select></span></label>
-        <label class="row">Erde-Ziel<span><select id="planetModeIn">
+        <label class="row" hidden>CO₂-Ziel<span><select id="planetModeIn">
           <option value="1800">streng · 1.800 g</option>
-          <option value="2500" selected>balanciert · 2.500 g</option>
-          <option value="3200">sanft · 3.200 g</option>
+          <option value="2500" selected>mittel · 2.500 g</option>
+          <option value="3200">entspannt · 3.200 g</option>
         </select></span></label>
         <label class="row">Kalorien<span><input type="number" id="tKcalIn" value="1800" inputmode="numeric"> kcal</span></label>
         <label class="row">Protein<span><input type="number" id="tProtIn" value="60" inputmode="numeric"> g</span></label>
@@ -1467,7 +1478,7 @@
 
 <script src="./foods.js?v=64"></script>
 <script src="./recipes.js?v=24"></script>
-<script src="./app.js?v=90"></script>
+<script src="./app.js?v=91"></script>
 <script src="./sync.js?v=14"></script>
 </body>
 </html>
