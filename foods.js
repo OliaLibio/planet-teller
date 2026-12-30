@@ -411,6 +411,11 @@ const FOOD_ROWS = [
   ["Marzipan", "suess", 450, 8, 2.5, "20", "N", "marzipankartoffel marzipanbrot mandel"],
   // Marzipan mit Zartbitter (Niederegger: 518 kcal, 11,8 g Eiweiß). ≈ 25 % Schokolade: 0,25 × 46,65 + 0,75 × 2,5 ≈ 13,5 bzw. ≈ 7 kg je kg.
   ["Marzipan mit Zartbitter", "suess", 518, 11.8, 13.5, "1 Stück=20;1 Brot=40;1 Riegel=40", "N", "marzipanbrot marzipan schokolade zartbitter schwarzbrot mandel", "schoko"],
+  // hu·care Dattelriegel (St. Hippolyt, bio, vegan), Werte von der Packung (Foto der Nutzerin, 30.12.2026):
+  // je 100 g 374 kcal, 12,4 g Fett, 54,2 g KH (37,6 g Zucker), 5,5 g Ballaststoffe, 9,0 g Eiweiß; 1 Riegel = 50 g.
+  // CO₂ aus den Zutaten geschätzt: ~45 % Datteln (1,5), ~25 % Mandeln/Mandelmus/-protein (1), ~10 % Glycerin (2,5),
+  // ~10 % dunkle Bio-Rohkostschokolade (20), Rest Kokosmehl, Rote Bete, Gewürze → ≈ 3,3 kg je kg.
+  ["hu·care Dattelriegel Mandel-Schoko", "suess", 374, 9, 3.3, "1 Riegel=50", "N", "hucare hu care huecare service servis cervis cerves powerriegel power riegel proteinriegel energieriegel dattelriegel datteln mandel schoko schokolade riegel snack vegan bio st hippolyt"],
   ["Marzipan mit Zartbitter (handgemacht)", "suess", 518, 11.8, 7, "1 Stück=20;1 Brot=40;1 Riegel=40", "N", "marzipanbrot marzipan schokolade zartbitter schwarzbrot mandel handgemacht handgemachte handarbeit manufaktur chocolatier confiserie konditorei bean to bar", "schoko"],
   // Weihnachtsgebäck (Werte geschätzt)
   ["Lebkuchen (Elisen)", "suess", 400, 6, 3, "1 Stück=40", "GEN", "lebkuchen elisenlebkuchen pfefferkuchen weihnachten gebaeck"],
