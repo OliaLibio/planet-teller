@@ -1339,6 +1339,8 @@ function renderRings() {
   setRing("ringKcal", t.k / targets.kcal, false);
   setRing("ringProt", t.p / targets.prot, false);
   setRing("ringCO2", t.c / targets.co2, true); // CO₂: weniger ist besser
+  // Farbe des CO₂-Kreises nach festen Stufen: grün bis 1.800 g, blau bis 3.200 g, rot darüber
+  document.getElementById("ringCO2").style.stroke = t.c > 0 ? `var(--${co2Rate(t.c)})` : "";
   const caption = document.getElementById("ringsCaption");
   if (!caption) return;
   caption.style.display = weekly ? "" : "none";
@@ -1378,8 +1380,12 @@ function co2InfoText(food) {
 const RATE_ZONES = {
   k: {max: 1.5, zones: [[0, .75, "bad"], [.75, .9, "ok"], [.9, 1.1, "good"], [1.1, 1.25, "ok"], [1.25, 1.5, "bad"]]},
   p: {max: 1.5, zones: [[0, .8, "bad"], [.8, 1, "ok"], [1, 1.5, "good"]]},
-  c: {max: 2, zones: [[0, 1, "good"], [1, 1.3, "ok"], [1.3, 2, "bad"]]}
+  // CO₂ in festen Gramm (nicht als Anteil vom Ziel): bis 1.800 g grün (Streng), bis 3.200 g blau (Mittel bis
+  // Entspannt), darüber rot – egal welches Ziel gewählt ist, damit man sich daran ausbalancieren kann.
+  c: {abs: true, max: 4800, zones: [[0, 1800, "good"], [1800, 3200, "ok"], [3200, 4800, "bad"]]}
 };
+const CO2_GOOD_MAX = 1800, CO2_OK_MAX = 3200;
+function co2Rate(grams) { return grams <= CO2_GOOD_MAX ? "good" : grams <= CO2_OK_MAX ? "ok" : "bad"; }
 const RATE_LABEL = {good: "hervorragend", ok: "ganz okay", bad: "nicht gut", idle: "läuft noch"};
 const METRIC_INFO = {
   k: {label: "Kalorien", short: "Energie", unit: "kcal", target: () => targets.kcal},
@@ -1390,6 +1396,7 @@ const METRIC_INFO = {
 function rateValue(metric, value, running) {
   const target = METRIC_INFO[metric].target();
   if (!(target > 0)) return "idle";
+  if (metric === "c") return co2Rate(value); // feste Stufen, 1.800 g zählt noch als grün, 3.200 g noch als blau
   const ratio = value / target;
   const zone = RATE_ZONES[metric].zones.find(([a, b]) => ratio < b) || RATE_ZONES[metric].zones[RATE_ZONES[metric].zones.length - 1];
   // Am laufenden Tag ist „zu wenig“ noch kein schlechtes Zeichen.
@@ -1414,7 +1421,7 @@ function gaugeSvg(metric, value, rate) {
   const cx = 60, cy = 58, r = 46, gap = 0.012;
   const segs = zones.map(([a, b, z]) =>
     `<path d="${arcPath(cx, cy, r, a / max + gap, b / max - gap)}" stroke="var(--${z})" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.9"/>`).join("");
-  const t = Math.max(0, Math.min(1, target > 0 ? value / target / max : 0));
+  const t = Math.max(0, Math.min(1, RATE_ZONES[metric].abs ? value / max : target > 0 ? value / target / max : 0));
   const [mx, my] = arcPoint(cx, cy, r, t);
   const color = rate === "idle" ? "var(--idle)" : `var(--${rate})`;
   return `<svg viewBox="0 0 120 70" role="img" aria-label="${METRIC_INFO[metric].label}: ${RATE_LABEL[rate]}">
@@ -1530,6 +1537,7 @@ function gaugeSentence(data, rates) {
     if (low) parts.push(`Protein an ${low} von ${data.days} Tagen deutlich unter dem Ziel.`);
     if (kOff) parts.push(`Kalorien an ${kOff} von ${data.days} Tagen weit weg vom Ziel.`);
   }
+  parts.push("CO₂-Farben: grün bis 1.800 g, blau bis 3.200 g, rot darüber.");
   const good = ["k", "p", "c"].filter(m => rates[m] === "good").length;
   if (data.running && Object.values(rates).includes("idle")) parts.push("Der Tag läuft noch – Kalorien und Protein bewerte ich erst richtig, wenn mehr eingetragen ist.");
   else if (good === 3) parts.push("Alles im grünen Bereich – richtig gut!");
