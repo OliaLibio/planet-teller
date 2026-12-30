@@ -1380,12 +1380,22 @@ function co2InfoText(food) {
 const RATE_ZONES = {
   k: {max: 1.5, zones: [[0, .75, "bad"], [.75, .9, "ok"], [.9, 1.1, "good"], [1.1, 1.25, "ok"], [1.25, 1.5, "bad"]]},
   p: {max: 1.5, zones: [[0, .8, "bad"], [.8, 1, "ok"], [1, 1.5, "good"]]},
-  // CO₂ in festen Gramm (nicht als Anteil vom Ziel): bis 1.800 g grün (Streng), bis 3.200 g blau (Mittel bis
-  // Entspannt), darüber rot – egal welches Ziel gewählt ist, damit man sich daran ausbalancieren kann.
-  c: {abs: true, max: 4800, zones: [[0, 1800, "good"], [1800, 3200, "ok"], [3200, 4800, "bad"]]}
+  // CO₂ in Gramm, nach dem eigenen Ziel: bis 1.800 g grün (Streng geschafft), bis zum Ziel blau, darüber rot.
+  // Beim Ziel „Streng“ (1.800 g) gibt es kein Blau: bis 1.800 g grün, darüber rot.
+  get c() {
+    const goal = co2Goal(), green = Math.min(CO2_GREEN_MAX, goal), max = Math.max(goal * 1.6, green + 1000);
+    const zones = [[0, green, "good"]];
+    if (goal > green) zones.push([green, goal, "ok"]);
+    zones.push([goal, max, "bad"]);
+    return {abs: true, max, zones};
+  }
 };
-const CO2_GOOD_MAX = 1800, CO2_OK_MAX = 3200;
-function co2Rate(grams) { return grams <= CO2_GOOD_MAX ? "good" : grams <= CO2_OK_MAX ? "ok" : "bad"; }
+const CO2_GREEN_MAX = 1800;
+function co2Goal() { return num(targets.co2) > 0 ? num(targets.co2) : 2500; }
+function co2Rate(grams) {
+  const goal = co2Goal();
+  return grams <= Math.min(CO2_GREEN_MAX, goal) ? "good" : grams <= goal ? "ok" : "bad";
+}
 const RATE_LABEL = {good: "hervorragend", ok: "ganz okay", bad: "nicht gut", idle: "läuft noch"};
 const METRIC_INFO = {
   k: {label: "Kalorien", short: "Energie", unit: "kcal", target: () => targets.kcal},
@@ -1396,7 +1406,7 @@ const METRIC_INFO = {
 function rateValue(metric, value, running) {
   const target = METRIC_INFO[metric].target();
   if (!(target > 0)) return "idle";
-  if (metric === "c") return co2Rate(value); // feste Stufen, 1.800 g zählt noch als grün, 3.200 g noch als blau
+  if (metric === "c") return co2Rate(value); // 1.800 g zählt noch als grün, genau das Ziel noch als blau
   const ratio = value / target;
   const zone = RATE_ZONES[metric].zones.find(([a, b]) => ratio < b) || RATE_ZONES[metric].zones[RATE_ZONES[metric].zones.length - 1];
   // Am laufenden Tag ist „zu wenig“ noch kein schlechtes Zeichen.
@@ -1537,7 +1547,12 @@ function gaugeSentence(data, rates) {
     if (low) parts.push(`Protein an ${low} von ${data.days} Tagen deutlich unter dem Ziel.`);
     if (kOff) parts.push(`Kalorien an ${kOff} von ${data.days} Tagen weit weg vom Ziel.`);
   }
-  parts.push("CO₂-Farben: grün bis 1.800 g, blau bis 3.200 g, rot darüber.");
+  {
+    const goal = co2Goal();
+    parts.push(goal > CO2_GREEN_MAX
+      ? `CO₂-Farben: grün bis 1.800 g, blau bis zu deinem Ziel von ${gCO2(goal)} g, rot darüber.`
+      : `CO₂-Farben: grün bis zu deinem Ziel von ${gCO2(goal)} g, rot darüber.`);
+  }
   const good = ["k", "p", "c"].filter(m => rates[m] === "good").length;
   if (data.running && Object.values(rates).includes("idle")) parts.push("Der Tag läuft noch – Kalorien und Protein bewerte ich erst richtig, wenn mehr eingetragen ist.");
   else if (good === 3) parts.push("Alles im grünen Bereich – richtig gut!");
