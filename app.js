@@ -703,12 +703,16 @@ function correctedEntryValues(e) {
     const shares = dishGroupShares(food);
     if (shares) fixed.anteile = shares;
   }
+  // Schon richtig (z. B. Apfel, Butter: alt und neu unterscheiden sich nur beim Eiweiß) → nichts tun,
+  // sonst würde derselbe Eintrag bei jedem Start erneut „korrigiert“.
+  const same = (a, b) => Math.abs(num(a) - num(b)) <= Math.max(0.05, Math.abs(num(b)) * 0.005);
+  if (same(e.k, fixed.k) && same(e.p, fixed.p) && same(e.c, fixed.c)
+    && (!fixed.anteile || JSON.stringify(e.anteile || null) === JSON.stringify(fixed.anteile))) return null;
   return fixed;
 }
 
 // Einmal beim Start: gespeicherte Tage mit alten Listenwerten nachrechnen und zurückschreiben,
 // damit auch der Abgleich mit dem anderen Gerät die richtigen Werte bekommt.
-let correctedToastShown = false;
 function correctStoredEntries() {
   let count = 0;
   allStoredKeys().filter(key => /^mein-tag:\d{4}-\d{2}-\d{2}$/.test(key)).forEach(key => {
@@ -724,10 +728,7 @@ function correctStoredEntries() {
     });
     if (changed) writeStoredValue(key, JSON.stringify(list));
   });
-  if (count && !correctedToastShown) {
-    correctedToastShown = true;
-    setTimeout(() => showToast(`✓ ${count} ${count === 1 ? "früherer Eintrag" : "frühere Einträge"} mit den korrigierten Werten neu berechnet`, ""), 600);
-  }
+  // Still im Hintergrund – keine Meldung beim Öffnen der App.
   return count;
 }
 
