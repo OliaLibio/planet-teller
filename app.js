@@ -1748,11 +1748,22 @@ function fillProfileForm() {
   document.getElementById("activityIn").value = String(profile.activity);
   document.getElementById("proteinFactorIn").value = String(profile.proteinFactor);
   document.getElementById("planetModeIn").value = String(profile.planetMode);
+  syncCo2Mode();
   document.getElementById("sexIn").value = profile.sex === "m" ? "m" : "w";
   document.getElementById("dietIn").value = profile.diet || "alles";
   document.getElementById("kochPortionenIn").value = String(kochPortionen());
   updateCalculatedPreview(targets);
   renderProfileSummaries();
+}
+
+// CO₂-Ziel als drei Kacheln (Streng / Mittel / Entspannt) – steuern das versteckte Auswahlfeld
+function syncCo2Mode() {
+  const value = document.getElementById("planetModeIn").value;
+  document.querySelectorAll("[data-co2-mode]").forEach(btn => {
+    const on = btn.dataset.co2Mode === value;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-checked", on);
+  });
 }
 
 // Kurzwerte rechts in den aufklappbaren Zeilen (Allergien, Meiden)
@@ -6658,6 +6669,21 @@ function setupListeners() {
     profile = readProfileForm();
     await saveProfile(profile);
     renderDiscover(); // Rezepte auf die neue Portionenzahl umrechnen
+  });
+  document.getElementById("co2Mode").addEventListener("click", async e => {
+    const btn = e.target.closest("[data-co2-mode]");
+    if (!btn) return;
+    const sel = document.getElementById("planetModeIn");
+    sel.value = btn.dataset.co2Mode;
+    syncCo2Mode();
+    // Nur das CO₂-Ziel ändern – selbst eingetippte kcal/Protein bleiben
+    profile = readProfileForm();
+    await saveProfile(profile);
+    targets = {...targets, co2: profile.planetMode};
+    updateCalculatedPreview(targets);
+    document.getElementById("tCO2In").value = targets.co2;
+    await saveSettings(targets);
+    render();
   });
   ["ageIn", "weightIn", "heightIn", "activityIn", "proteinFactorIn", "planetModeIn", "sexIn"].forEach(id => {
     const el = document.getElementById(id);
