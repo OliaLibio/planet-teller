@@ -1144,6 +1144,21 @@ const RECIPES = {
     ],
     tipp: "Nur ganz frischen Fisch nehmen, am besten als „Sushi-Qualität“ gekauft oder vorher tiefgefroren (−20 °C, mind. 24 Std.) – das macht mögliche Parasiten unschädlich. Erst kurz vor dem Essen anmachen, sonst „gart“ die Säure den Fisch. Geht genauso mit Lachs (dann etwas mehr kcal). Thunfisch lieber mit MSC-Siegel oder aus Angelfang (Pole & Line) kaufen."
   },
+  "Thunfisch-Ceviche": {
+    portionen: 2, zeit: "20 Min.", kalt: true, art: "roher Thunfisch in Limette mit Avocado, Gurke und Koriander",
+    zutaten: [
+      ["Thunfisch, roh", 300, "300 g sehr frischer Thunfisch (Sushi-Qualität)"], ["Zitronensaft", 60, "Saft von 3 Limetten"],
+      ["Zwiebeln", 50, "½ rote Zwiebel"], ["Chili / Peperoni", 10, "1 rote Chili"], ["Kräuter, frisch", 10, "1 Handvoll Koriander"],
+      ["Avocado", 100, "½ Avocado"], ["Gurke", 80, "⅓ Gurke"], ["Olivenöl", 10, "1 EL Olivenöl"], ["Gewürze, getrocknet", 1, "Salz, Pfeffer"]
+    ],
+    schritte: [
+      "Thunfisch gut kühlen und in 1 cm große Würfel schneiden.",
+      "Zwiebel in feine Streifen schneiden, kurz in kaltes Wasser legen. Chili fein hacken, Avocado und Gurke würfeln.",
+      "Thunfisch mit Limettensaft, Zwiebel, Chili und Salz mischen und 5–10 Minuten ziehen lassen – die Säure „gart“ ihn außen.",
+      "Avocado, Gurke, Öl und Koriander unterheben, abschmecken und sofort kalt essen."
+    ],
+    tipp: "Nur ganz frischen Fisch nehmen, als „Sushi-Qualität“ gekauft oder vorher tiefgefroren (−20 °C, mind. 24 Std.). Nicht länger als 10 Minuten in der Limette lassen, sonst wird er trocken. Thunfisch lieber mit MSC-Siegel oder aus Angelfang (Pole & Line)."
+  },
   "Rinder-Tatar": {
     portionen: 2, zeit: "20 Min.", kalt: true, art: "klassisch mit Eigelb, Kapern und Gurke",
     zutaten: [

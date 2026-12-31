@@ -568,6 +568,9 @@ const FOOD_ROWS = [
   ["Pasta mit Cherrytomaten und Knoblauchöl", "gericht", 166.8, 3.4, 1.54, "1 Teller=350;1 Portion=390", "G", "nudeln spaghetti pasta mit tomaten kirschtomaten cherrytomaten knoblauch olivenoel aglio olio pomodorini vegan"],
   ["Spaghetti Carbonara", "gericht", 226.8, 8.5, 3.43, "1 Teller=360", "GMET", "nudeln pasta speck carbonara pasta carbonara guanciale", "Spaghetti mit Tomatensauce|Pasta mit Pesto"],
   ["Thunfisch-Tatar", "gericht", 142, 12.7, 2.03, "1 Portion=280", "FGSX", "fischtatar fisch tatar tartar tartare tuna thunfischtatar roh", ""],
+  // Thunfisch-Ceviche: aus dem Rezept (2 Portionen, 621 g): 300 g Thunfisch roh, 60 g Limettensaft, 50 g rote Zwiebel,
+  // 10 g Chili, 10 g Koriander, 100 g Avocado, 80 g Gurke, 10 g Olivenöl → je 100 g 102 kcal, 12,2 g Eiweiß, 1,89 kg CO₂.
+  ["Thunfisch-Ceviche", "gericht", 102.4, 12.2, 1.89, "1 Portion=310", "F", "ceviche cebiche seviche sebiche tuna tunfisch tunefish tunafish thunfischceviche peru peruanisch roh limette koriander", ""],
   ["Rinder-Tatar", "gericht", 148.3, 12.5, 28.87, "1 Portion=270", "GET", "rindertatar rinder tartar tartare beef tartare steak tartar tatar roh", "Thunfisch-Tatar"],
   ["Lasagne (Rind)", "gericht", 160, 8.5, 11, "1 Portion=400", "GMET", "nudelauflauf hackfleisch", "Gemüselasagne"],
   ["Gemüselasagne", "gericht", 130, 5.5, 2.2, "1 Portion=400", "GM", "vegetarisch nudelauflauf"],
