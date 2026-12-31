@@ -3536,14 +3536,12 @@ async function saveEntryEdit(box) {
   editingEntryId = null;
   await saveDay(currentDate, entries);
   render();
-  showToast(`✓ ${updated.n} geändert`);
 }
 
 async function addEntry(entry) {
   entries.push(entry);
   await saveDay(currentDate, entries);
   render();
-  showToast(`✓ ${entry.n} eingetragen (${entry.u.replace(/ · .*$/, "")})`);
 }
 
 // ---------- Schnellleiste und Bestätigung ----------
@@ -6055,7 +6053,6 @@ async function addPhotoSuggestions() {
   saveLastPhoto();
   closeSheets();
   resetPhoto();
-  showToast(`✓ ${chosen.length} eingetragen` + (learned.length ? ` · gemerkt unter „Meine“: ${learned.join(", ")}` : ""));
 }
 
 // Alles Erkannte als ein Gericht in „Gericht“ übernehmen: Zutaten aus der Liste, Neues wird gemerkt.
@@ -6957,7 +6954,6 @@ function setupListeners() {
     entries.push(...meal.items.map(item => ({...item, n: `${item.n} (Vorschlag)`, src: "vorschlag"})));
     await saveDay(currentDate, entries);
     render();
-    showToast(`✓ ${meal.title} eingetragen (${meal.items.length} Lebensmittel)`);
   };
   document.getElementById("balanceSuggestions").addEventListener("click", balanceClick);
   document.getElementById("balanceDetail").addEventListener("click", balanceClick);
