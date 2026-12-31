@@ -291,6 +291,10 @@ const FOOD_ROWS = [
   ["Spargel", "gemuese", 20, 2.2, 0.8, "200", "", ""],
   ["Aubergine", "gemuese", 25, 1, 0.53, "150", "", ""],
   ["Champignons", "gemuese", 22, 3.1, 1, "150", "", "pilze"],
+  // Austernpilze roh: 33 kcal, 3,3 g Eiweiß je 100 g (Pilzland, fddb); CO₂ wie Champignons.
+  // Gebraten: 100 g roh verlieren ~40 % Wasser, dazu ½ EL Öl (5 g) → 65 g mit ~78 kcal → je 100 g 120 kcal, 5 g Eiweiß, 2 kg CO₂.
+  ["Austernpilze, roh", "gemuese", 33, 3.3, 1, "100;1 Schale=150;1 Handvoll=50", "", "austernpilz austernpilze austernseitling austernseitlinge osterpilze ostern pilze pleurotus kraeuterseitling pilz"],
+  ["Austernpilze, gebraten (mit Öl)", "gemuese", 120, 5, 2, "1 Portion=100;1 Schale gebraten=95", "", "austernpilz austernpilze austernseitling austernseitlinge osterpilze pilze gebraten pfanne angebraten oel pilz"],
   ["Zwiebeln", "gemuese", 40, 1.1, 0.5, "1 Stück=80", "", "zwiebel"],
   ["Lauch", "gemuese", 30, 1.5, 0.5, "100", "", "porree"],
   // Tausch-Zutaten für „Meiden & Vorlieben“ (FODMAP): nur das Grün der Frühlingszwiebel gilt als verträglich.
