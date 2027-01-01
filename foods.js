@@ -461,6 +461,14 @@ const FOOD_ROWS = [
   ["Zimtschnecke / süßes Teilchen", "suess", 360, 6.5, 3, "1 Stück=100", "GME", "gebaeck plunder"],
   // Bäckerei-Gebäck: Werte je 100 g, Stückgewichte typische Bäckerware (geschätzt)
   ["Nussecke", "suess", 480, 8, 3.5, "1 Stück=100;½ Stück=50", "GMEN", "nussecken haselnuss gebaeck baeckerei schokolade"],
+  // Tartelettes aus der Konditorei (z. B. PAUL), je 100 g gerechnet:
+  // Mürbeteig (Mehl, 30 % Butter, Zucker, Ei) ≈ 480 kcal, 6 g Eiweiß, 4,4 kg CO₂ je kg.
+  // Schoko: 39 % Teig + 30 % dunkle Schokolade + 22 % Sahne (Ganache) + 9 % Krokant → 459 kcal, 6 g Eiweiß;
+  //   CO₂ 0,39 × 4,4 + 0,30 × Schokolade + 0,22 × 6 + 0,09 × 2 → normal (46,65) ≈ 17,2, handgemacht (20) ≈ 9,2 kg je kg.
+  // Karamell: 45 % Teig + 50 % Karamell (Zucker, Sahne, Butter ≈ 413 kcal, 4,35 kg) + 5 % gute Schokolade → 450 kcal, 3,7 g, ≈ 5,2 kg.
+  ["Schokotartelette", "suess", 459, 6, 17.2, "1 kleine=46;1 Stück=80", "GME", "tartelette tarte schokolade schoko ganache tortelett toertchen paul konditorei patisserie baeckerei kuchen", "schoko"],
+  ["Schokotartelette (handgemacht)", "suess", 459, 6, 9.2, "1 kleine=46;1 Stück=80", "GME", "tartelette tarte schokolade schoko ganache tortelett toertchen paul konditorei patisserie baeckerei kuchen handgemacht handgemachte handarbeit manufaktur chocolatier confiserie", "schoko"],
+  ["Karamelltartelette", "suess", 450, 3.7, 5.2, "1 kleine=46;1 Stück=80", "GME", "tartelette tarte karamell caramel salzkaramell salted caramel tortelett toertchen paul konditorei patisserie baeckerei kuchen", "schoko"],
   // Florentiner (22.12.2026): ≈ 22 % Zartbitter (≈ 4 g von 18 g) + 78 % Mandel-Karamell (Mandeln, Zucker, Sahne, Butter, Honig, ≈ 3,6 kg).
   // Normal: 0,22 × 46,65 + 0,78 × 3,6 ≈ 13 kg je kg (≈ 235 g je Stück). Handgemacht: 0,22 × 20 + 2,8 ≈ 7,2 kg je kg (≈ 130 g je Stück).
   ["Florentiner (halb mit Zartbitter)", "suess", 530, 7.5, 13, "1 Stück=18;1 großes Stück=30;3 Stück=54", "MN", "florentiner florentine florentinen keks kekse mandelgebaeck mandel gebaeck plaetzchen zartbitter schokolade", "schoko"],
